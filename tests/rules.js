@@ -175,6 +175,51 @@ for(let [f,i,a,target] of [
  castAbility(u,{vehicle:v,enemy:v,self:u,empty,tree:empty,friend:w}[target])
  ok(u.used,u.name+' '+skillsFor(u.name,i)[a])
 }
+// Hero movement is specific to Boris, including after an online state rebuild.
+{
+ mode='local';setup=true;finished=false;side=0;phase=0;round=1;victoryMode='annihilation'
+ $('map').value='dutch';$('f1').value='Russia';$('f2').value='USA';build()
+ setup=false
+ spawn(4,0,0,12);spawn(4,1,29,12)
+ const boris=units[0]
+ ok(boris.move===6&&movementCost(boris,tile(6,12))===6&&!reachable(boris,tile(7,12)),'Boris moves six clear hexes')
+ ok(units[1].move===3&&unitStats(4,'Manaia')[0]===3&&unitStats(5,'Maxim')[0]===4,'other heroes keep their movement')
+ boris.stun=round
+ ok(moveLimit(boris)===0,'Boris still respects stun')
+ boris.stun=0
+ spawn(0,0,12,12);spawn(0,1,13,12);spawn(1,1,12,11);spawn(2,0,12,13)
+ const [,,assault,aim,left,right]=units
+ phase=1;selected=assault;ability=2;update()
+ ok($('detail').textContent.includes('Aim 2+ · Sides 3+'),'shotgun aim hint')
+ castAbility(assault,tile(14,12))
+ ok(!assault.used&&ability===2,'shotgun rejects non-adjacent aim')
+ const savedDie=die
+ try{
+  for(let roll=1;roll<=6;roll++){
+   die=()=>roll
+   for(const v of [aim,left,right])v.hp=v.max
+   assault.used=false;assault.cool={};ability=2
+   castAbility(assault,aim)
+   ok(aim.max-aim.hp===Number(roll>=2)&&[left,right].every(v=>v.max-v.hp===Number(roll>=3)),'shotgun hit thresholds on '+roll)
+  }
+  for(const v of [aim,left,right])v.hp=v.max
+  const dice=[2,1,4]
+  die=()=>dice.shift()
+  assault.used=false;assault.cool={};ability=2
+  castAbility(assault,tile(13,12))
+  ok(assault.used&&assault.cool[2]===round+2&&aim.hp===2&&left.hp===3&&right.hp===2,'independent aimed and flank damage')
+  ok(diceOverlay.querySelectorAll('.rollDie').length===3&&$('log').textContent.includes('Aim 2 −1 HP')
+     &&$('log').textContent.includes('Left 1 Miss')&&$('log').textContent.includes('Right 4 Ally −1 HP'),'shotgun dice feedback')
+  ok(shotgunArc(tile(0,0),tile(1,0)).length===2,'spread stops at map edge')
+  const state=JSON.parse(JSON.stringify(snapshot()))
+  lastRoll=null;receive(state)
+  ok(units[0].move===6&&units[3].hp===2&&lastRoll.shots[0].roll===2&&diceOverlay.textContent.includes('Aim · 2+'),'shotgun and Boris state restored')
+  const u=units[2]
+  die=()=>6;u.used=false;u.cool={};ability=2
+  castAbility(u,tile(11,12))
+  ok(lastRoll.shots.every(s=>s.amount===0)&&$('log').textContent.includes('No contact'),'empty shotgun spread reports no damage')
+ }finally{die=savedDie}
+}
 // The unit finder includes living units that have acted or taken cover.
 mode='local';setup=true;finished=false;side=0;phase=1;round=1;victoryMode='annihilation'
 $('map').value='dutch';$('f1').value='USA';$('f2').value='Russia';build()

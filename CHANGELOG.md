@@ -34,7 +34,10 @@
 - Static parts are batched per joint. Balanced reduces model detail. Remote animation playback no longer sends an old game state back to the active player.
 - Unit costs, combat stats and victory rules are unchanged.
 
-## Unreleased · Unit finder
+## v0.57 · Unit finder and close combat
 
 - The top-left counter shows your surviving units, including drones, garrisons and units that have already acted. Tap to select and center the next friendly unit without changing zoom or rotation. Repeated taps cycle through the army.
 - In local multiplayer the counter follows the active side. In solo and online matches it stays with your army. During the opponent’s turn you can inspect your units without issuing orders.
+- Boris now has 6 movement points, up from 3. He can keep pace with Assault and Medic units on open ground.
+- Shotgun Spree hits the aimed adjacent hex on 2+ (5 in 6). Each side hex still hits on 3+ (4 in 6). Each hit deals 1 HP, including friendly fire. The dice panel and log show separate results for the aimed shot and each flank.
+- On the map boundary, the shotgun spread stops at the edge instead of substituting an unrelated hex.
