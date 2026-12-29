@@ -1,5 +1,6 @@
 """Run from the root with Python Playwright, Chromium and npm three@0.170.0 installed."""
 import os
+import sys
 from pathlib import Path
 from shutil import which
 from playwright.sync_api import sync_playwright
@@ -7,6 +8,8 @@ from playwright.sync_api import sync_playwright
 
 def serve(route):
     url = route.request.url
+    if url.endswith('/environment.js') or '/terrain/' in url:
+        return route.fulfill(path=url.split('localhost/')[1])
     if 'peerjs' in url:
         return route.fulfill(body='', content_type='application/javascript')
     if 'three.module' in url:
@@ -28,7 +31,9 @@ with sync_playwright() as pw:
     page.on('pageerror', lambda err: errors.append(err.stack))
     page.route('**/*', serve)
     page.goto('http://localhost/')
-    checks = page.evaluate('code => run(code)', Path('tests/rules.js').read_text())
+    suite = 'balance' if '--balance' in sys.argv else 'rules'
+    checks = page.evaluate('code => run(code)', Path(f'tests/{suite}.js').read_text())
     assert not errors, errors
-    print(len(checks), 'checks passed', checks)
+    print(len(checks), 'simulated matches' if suite == 'balance' else 'checks passed', checks)
+    page.wait_for_timeout(800)
     browser.close()

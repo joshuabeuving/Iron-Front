@@ -1,0 +1,252 @@
+import * as T from 'https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js';
+
+// Texture objects are shared by all rebuilds, including incoming multiplayer states.
+const cache=new Map()
+const loader=new T.ImageLoader()
+function photo(id,normal=false){
+ const key=id+(normal?'-n':'')
+ if(cache.has(key))return cache.get(key)
+ const canvas=document.createElement('canvas')
+ canvas.width=canvas.height=2
+ const ctx=canvas.getContext('2d')
+ ctx.fillStyle=normal?'#8080ff':({grass:'#5b8836',snow_02:'#c9d7e5',leafy_grass:'#687e38'}[id]||'#998772')
+ ctx.fillRect(0,0,2,2)
+ const map=new T.CanvasTexture(canvas)
+ cache.set(key,map)
+ if(!normal)map.colorSpace=T.SRGBColorSpace
+ map.wrapS=map.wrapT=T.RepeatWrapping
+ map.anisotropy=4
+ loader.load('./terrain/'+key+'.webp',img=>{map.image=img;map.needsUpdate=true},undefined,()=>console.warn('Missing terrain texture',key))
+ return map
+}
+export function keepTexture(map){return map&&Array.from(cache.values()).includes(map)}
+export function surface(id,ultra){
+ return {map:photo(id),normalMap:ultra?photo(id,true):null}
+}
+export function groundType(map,t){
+ if(t.water||t.bridge)return map==="amazon"?"leafy_grass":"grass"
+ if(map==='snow')return 'snow_02'
+ if(map==='fort')return t.street?'cobblestone_floor_05':'aerial_ground_rock'
+ if(map==='amazon')return t.street?'cobblestone_floor_05':'leafy_grass'
+ return 'grass'
+}
+
+export function paintGround(material,ultra){
+ const hasNormal=!!material.normalMap
+ if(hasNormal)material.normalScale.setScalar(.68)
+ material.customProgramCacheKey=()=>[ultra,hasNormal].join(':')
+ material.onBeforeCompile=shader=>{
+  shader.vertexShader='varying vec2 worldXZ;\n'+shader.vertexShader.replace('#include <uv_vertex>',`
+   #include <uv_vertex>
+   worldXZ=position.xz+instanceMatrix[3].xz;
+   vMapUv+=instanceMatrix[3].xz/9.;
+   #ifdef USE_BUMPMAP
+    vBumpMapUv+=instanceMatrix[3].xz/9.;
+   #endif
+   #ifdef USE_NORMALMAP
+    vNormalMapUv=vMapUv;
+   #endif
+  `)
+  shader.fragmentShader='varying vec2 worldXZ;\n'+shader.fragmentShader.replace('#include <map_fragment>',`
+   #include <map_fragment>
+   vec2 p=worldXZ;
+   float lightPatch=sin(.22*p.x+.16*p.y+sin(.39*p.y))*cos(.28*p.y-.08*p.x);
+   diffuseColor.rgb*=1.+lightPatch*.16;
+   float cloud=sin(p.x*.095+cos(p.y*.14))*sin(p.y*.128+p.x*.03);
+   diffuseColor.rgb*=1.-.24*smoothstep(.35,.91,cloud);
+   ${ultra?`
+   vec3 detail=texture2D(map,mat2(.8,.6,-.6,.8)*p*.38).rgb;
+   diffuseColor.rgb*=.87+.28*detail;
+   `:''}
+  `)
+ }
+}
+
+// Irregular ridgelines beyond the playable cells give the board a landscape horizon.
+export function outskirts(world,map,ultra,rand){
+ const snow=map==='snow',dry=map==='fort',flat=map==='dutch'
+ const size=ultra?168:84
+ const plane=new T.PlaneGeometry(205,205,size,size)
+ plane.rotateX(-Math.PI/2)
+ const p=plane.attributes.position,uv=plane.attributes.uv,colors=[]
+ const tint=new T.Color()
+ for(let i=0;i<p.count;i++){
+  const x=p.getX(i),z=p.getZ(i),border=Math.max(Math.abs(x+.55)-32,Math.abs(z+.75)-20)
+  const ridge=Math.max(0,Math.min(1,(border-1)/17))
+  const v=.5+.24*Math.cos(x*.21+z*.15)+.15*Math.sin(z*.39-x*.18)+.11*rand(i,13)
+  let y=border<0?-.24:-.22+ridge*(flat?.48:snow?14:dry?6:9)*v
+  if(!dry&&!snow&&!flat&&Math.abs(x)<1.9)y=-.35
+  p.setY(i,y);uv.setXY(i,x/10,z/10)
+  tint.setHex(snow?0xb6cce2:dry?0xffdda6:0xabc582).multiplyScalar((.54+.34*ridge)*(.73+.4*v))
+  colors.push(tint.r,tint.g,tint.b)
+ }
+ plane.setAttribute('color',new T.Float32BufferAttribute(colors,3));plane.computeVertexNormals()
+ const landscape=new T.Mesh(plane,new T.MeshStandardMaterial({map:photo(snow?'snow_02':dry?'aerial_ground_rock':'grass'),vertexColors:true}))
+ landscape.receiveShadow=true;landscape.raycast=()=>{};world.add(landscape)
+}
+
+// Each tree is assembled from facing clusters of cutout twigs. Multiple angles
+// keep silhouettes full in a rotating camera without rendering a mesh per leaf.
+function foliageMap(pine){
+ const key=pine?'needle':'leaf'
+ if(cache.has(key))return cache.get(key)
+ const c=document.createElement('canvas');c.width=c.height=256
+ const ctx=c.getContext('2d')
+ let seed=105
+ const r=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296)
+ function branch(x,y,angle,length,depth){
+  let x2=x+Math.sin(angle)*length,y2=y-Math.cos(angle)*length
+  ctx.lineWidth=depth+1;ctx.strokeStyle='#7c7454'
+  ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x2,y2);ctx.stroke()
+  if(depth>0){
+   for(let j=-1;j<2;j++)branch(x2,y2,angle+j*(.43+.42*r()),length*.68,depth-1)
+  }else for(let j=0;j<20;j++){
+   let l=r()*19,a=angle+(r()-.5)*2.5
+   ctx.fillStyle=['#a2ac85','#d6e5ad','#77855b','#ececcb','#bccc8b'][Math.floor(r()*5)]
+   ctx.beginPath();ctx.ellipse(x2+l*Math.sin(a),y2-l*Math.cos(a),pine?1.7:4,pine?11:6,a,0,Math.PI*2);ctx.fill()
+  }
+ }
+ for(let i=-1;i<2;i++)branch(128,254,i*.42,82,3)
+ const tex=new T.CanvasTexture(c);tex.colorSpace=T.SRGBColorSpace
+ cache.set(key,tex);return tex
+}
+function scatter(world,geo,mat,items,shadow=true){
+ if(!items.length){geo.dispose();mat.dispose();return}
+ const batch=new T.InstancedMesh(geo,mat,items.length),o=new T.Object3D()
+ items.forEach(([t,x,y,z,w,h,d,pitch,yaw,roll,color],index)=>{
+  o.position.set(x,y,z);o.rotation.set(pitch,yaw,roll,'YXZ');o.scale.set(w,h,d);o.updateMatrix()
+  batch.setMatrixAt(index,o.matrix);batch.setColorAt(index,new T.Color(color))
+  if(t)(t.scenery??=[]).push([batch,index])
+ })
+ batch.castShadow=shadow;batch.receiveShadow=true;batch.raycast=()=>{};world.add(batch)
+}
+export function clearScenery(t){
+ for(const [batch,index] of t.scenery||[]){
+  batch.setMatrixAt(index,new T.Matrix4().makeScale(0,0,0));batch.instanceMatrix.needsUpdate=true
+ }
+ t.scenery=[]
+}
+export function plant(world,tiles,map,ultra,rand,width){
+ const trunks=[],crowns=[],branches=[],shrubs=[],blades=[],stones=[],pine=map==='snow',tropical=map==='amazon',dry=map==='fort'
+ for(const t of tiles){
+  const {q,r,x,z}=t
+  const rng=i=>rand(q,r,200+i)
+  if(t.tree){
+   const h=(pine?2.45:tropical?2.22:1.9)*(.84+.35*rng(0))
+   trunks.push([t,x,h*.43,z,.108,h*.86,.108,0,0,0,0x64503b])
+   if(!pine){
+    for(let i=0;i<9;i++){
+     let a=2.4*i,radius=.18+.29*rng(i+44),w=.33+.22*rng(i+70)
+     crowns.push([t,x+radius*Math.sin(a),h*(.62+.31*rng(i+8)),z+radius*Math.cos(a),w,w*.94,w,.12,a,.33,
+      tropical?[0x416f33,0x598d3a,0x275437][i%3]:[0x4a702f,0x728a34,0x5a7825][i%3]])
+    }
+   }
+   const n=ultra?(pine?32:26):12
+   for(let i=0;i<n;i++){
+    const a=2.4*i+rng(1)*6,k=i/n
+    const radius=pine?.42*(1-k):.61*Math.sqrt(rng(i+82))*(1-k*.55)
+    const y=h*(pine?.24+.72*k:.58+.47*k)
+    const w=pine?1.18-.77*k:1.23-.13*k
+    const color=pine?(i%3===0?0x30524b:0xe9f3ff):tropical?[0x41865d,0x70a653,0x3f7857,0xa2c65b][i%4]:[0x558744,0x92ac54,0x426e44][i%3]
+    branches.push([t,x+radius*Math.sin(a),y,z+radius*Math.cos(a),w,w*1.14,1,pine?1.85:2.5-rng(i+22)*2.1,a+1.9*rng(i+30)-.95,rng(i+4)*1.2-.6,color])
+   }
+  }
+  if(t.bush){
+   t.foliage=[]
+   for(let j=0;j<(ultra?10:5);j++){
+    let a=j*2.4
+    shrubs.push([t,x+.18*Math.sin(a),.24+rng(j+31)*.15,z+.16*Math.cos(a),.85,.88,1,.88,a+.89,j,dry?0x928142:0x5f852c])
+   }
+  }
+  if(t.rock||t.tree||t.bush||t.hp||t.building||t.fence||t.bridge||t.street||t.water)continue
+  let bank=tiles[r*width+q-1]?.water||tiles[r*width+q+1]?.water
+  let count=bank?15:ultra?4:1
+  if(map==='dutch'&&!bank)continue
+  for(let i=0;i<count;i++){
+   let dx=bank?(tiles[r*width+q-1]?.water?-1:1)*(.68+rng(i)*.27):(rng(i)-.5)*1.48,dz=(rng(i+21)-.5)*1.3
+   if(pine||dry||bank&&i%3===0){
+    let s=.03+.09*rng(i+12)
+    stones.push([null,x+dx,.015,z+dz,s*1.4,s*.61,s,.3,i,.1,dry?0xaf8d6a:pine?0xc2d0d6:0x81785e])
+   }
+   if(!pine&&(bank||rng(i+34)>.48))blades.push([null,x+dx,.045,z+dz,.17,bank?.36:.145,.17,.22,i,.06,dry?0xcfaa5c:i%2?0x829e3f:0x496432])
+  }
+ }
+ const crown=new T.IcosahedronGeometry(1,1),p=crown.attributes.position
+ for(let k=0;k<p.count;k++){
+  const f=.85+.29*rand(Math.round(100*p.getX(k)),Math.round(100*p.getY(k)))
+  p.setXYZ(k,p.getX(k)*f,p.getY(k)*f,p.getZ(k)*f)
+ }
+ crown.computeVertexNormals()
+ scatter(world,crown,new T.MeshStandardMaterial({map:photo('leafy_grass'),roughness:1}),crowns)
+ const leaves=()=>{
+  const mat=new T.MeshStandardMaterial({side:T.DoubleSide,map:foliageMap(pine),alphaTest:.39,roughness:.89})
+  mat.onBeforeCompile=shader=>{
+   shader.fragmentShader=shader.fragmentShader.replace('#include <normal_fragment_begin>',`
+    #include <normal_fragment_begin>
+    normal=normalize(normal*.36+mat3(viewMatrix)*vec3(0.,.85,0.));
+   `)
+  }
+  return mat
+ }
+ scatter(world,new T.CylinderGeometry(.46,1,1,7),new T.MeshStandardMaterial(),trunks)
+ scatter(world,new T.PlaneGeometry(),leaves(),branches)
+ scatter(world,new T.PlaneGeometry(),leaves(),shrubs)
+ scatter(world,new T.DodecahedronGeometry(1),new T.MeshStandardMaterial(),stones,false)
+ const tuft=new T.BufferGeometry(),vertices=[]
+ for(let i=0;i<7;i++){
+  let a=i*2.4,x=.48*Math.sin(a),z=.48*Math.cos(a)
+  vertices.push(x,-.3,z,x+.14,-.3,z+.1,x*1.5,.4+rand(i,7)*.7,z*1.5)
+ }
+ tuft.setAttribute('position',new T.Float32BufferAttribute(vertices,3));tuft.computeVertexNormals()
+ scatter(world,tuft,new T.MeshStandardMaterial({side:T.DoubleSide}),blades,false)
+}
+
+// A continuous ribbon with a shallow gravel shelf. Tile legality stays on the
+// hex grid and the bridge deck covers the entire wetted width at crossings.
+export function waterways(world,tiles,map,flow,rand,width){
+ const dutch=map==='dutch'
+ if(map==='snow'||map==='fort')return
+ for(const q of dutch?[9,25]:[17]){
+  const first=tiles[(dutch?2:0)*width+q],last=tiles[(dutch?22:24)*width+q]
+  const start=first.z-(dutch?.72:9),end=last.z+(dutch?.72:9)
+  const data=[],colors=[],uv=[],indices=[],steps=300
+  const bands=[-1.23,-1.11,-.98,-.84,-.63,0,.63,.84,.98,1.11,1.23]
+  const water=map==='amazon'?0x18413f:dutch?0x254338:0x1a4652
+  for(let i=0;i<=steps;i++){
+   let z=start+(end-start)*i/steps,k=(z-first.z)/1.5
+   let x=first.x+.43-(dutch?.08:.20)*Math.cos(k*Math.PI)+.084*Math.sin(z*1.35)
+   let w=(dutch?.56:.78)*(1+.045*Math.sin(z*3)+.04*rand(q,i))
+   if(dutch)w*=Math.min(1,Math.sqrt(Math.min(i,steps-i)*.29))
+   bands.forEach((v,j)=>{
+    let a=Math.abs(v),shore=a>=.98
+    let edge=shore?.1*(rand(i,q,j)-.5):0
+    data.push(x+w*v+edge,a>1.2?.006:a>1?.056+.036*rand(q,i,j):.035,z)
+    let color=new T.Color(a>1.2?0x384722:a>1?0x57432b:shore?0x455842:water)
+    color.multiplyScalar((shore?.9+rand(i,q,j)*.4:.75+.6*a)*1.6)
+    colors.push(color.r,color.g,color.b);uv.push(v*.34,z/7)
+    if(i>0&&j){
+     let b=i*bands.length+j,c=b-bands.length
+     indices.push(c-1,b-1,c,c,b-1,b)
+    }
+   })
+  }
+  const geo=new T.BufferGeometry()
+  geo.setAttribute('position',new T.Float32BufferAttribute(data,3))
+  geo.setAttribute('uv',new T.Float32BufferAttribute(uv,2))
+  geo.setAttribute('color',new T.Float32BufferAttribute(colors,3))
+  geo.setIndex(indices);geo.computeVertexNormals()
+  const mat=new T.MeshStandardMaterial({vertexColors:true,map:flow,bumpMap:flow,bumpScale:.035,roughness:.27})
+  mat.onBeforeCompile=shader=>{
+   shader.fragmentShader=shader.fragmentShader.replace('#include <map_fragment>',`
+    vec2 p=vMapUv;
+    float shore=1.-smoothstep(.04,.08,vColor.r);
+    float wave=sin(p.y*290.+sin(p.x*53.+p.y*22.)*2.7+sin(p.x*117.));
+    float glint=pow(max(0.,wave),9.)*pow(max(0.,sin(p.x*78.+p.y*141.)),4.);
+    diffuseColor.rgb*=1.+shore*(wave*.075+.09*sin(p.x*13.+p.y*61.));
+    diffuseColor.rgb+=shore*glint*vec3(.32,.45,.52);
+   `)
+  }
+  const river=new T.Mesh(geo,mat)
+  river.receiveShadow=true;river.raycast=()=>{};world.add(river)
+ }
+}

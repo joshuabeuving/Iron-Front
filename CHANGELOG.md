@@ -15,3 +15,12 @@
 - Updated the shared preview and battlefield models with articulated legs, equipment, faces and hero proportions. Motorcyclists have bent limbs, gloves and footrests.
 - Added a north reset, elevated movement overlays, structural roll feedback, synchronized damage and appearance state, and placement previews for Maxim.
 - Tanks clear fences and bushes along their paths. Ground rendering now batches hexes by texture, combines grid lines and caches terrain textures.
+
+## v0.57 Ultra map and balance update
+
+- Ultra is the default terrain quality. Balanced reduces foliage density, shadows and texture work. The setting is saved locally and does not change movement, obstacles or objectives.
+- Added CC0 scanned surfaces and normal maps, continuous waterways with gravel banks, instanced trees, ridgelines beyond the playable area, and detailed farmhouses, defensive towers and windmill. Sources are listed in [terrain credits](terrain/CREDITS.md).
+- Standard armies deploy in matching lanes around rows 12, 5 and 19. The AI accounts for detours to objectives, hunts for firing positions in late battles, and switches to combat when its last eligible flag carrier falls.
+- Reinforced Armour grants one temporary HP. The unused point expires with the armour. Tanks prioritize shooting over repeated scans and defensive actions during duels.
+- Fixed tulips growing through bridge decks, shots with a bazooka through buildings, an invalid wound-roll label on house hits, and flag height during elevated movement.
+- Expanded Chromium tests for both graphics presets, army deployment, terrain persistence, all crossings, special abilities and temporary armour. Run `python tests/browser.py` for rules or `python tests/browser.py --balance` for seeded Domination and Siege simulations.

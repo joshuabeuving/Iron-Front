@@ -1,0 +1,13 @@
+# Terrain sources
+
+The game serves local WebP conversions of the following CC0 material scans. Albedo maps are 1024 pixels square and OpenGL normal maps are 512 pixels square.
+
+- [Grass001](https://ambientcg.com/view?id=Grass001) from ambientCG, saved as grass
+- [Snow 02](https://polyhaven.com/a/snow_02) from Poly Haven
+- [Leafy Grass](https://polyhaven.com/a/leafy_grass) from Poly Haven
+- [Aerial Ground Rock](https://polyhaven.com/a/aerial_ground_rock) from Poly Haven
+- [Cobblestone Floor 05](https://polyhaven.com/a/cobblestone_floor_05) from Poly Haven
+- [Rock Face 03](https://polyhaven.com/a/rock_face_03) from Poly Haven
+- [Sandstone Blocks 04](https://polyhaven.com/a/sandstone_blocks_04) from Poly Haven
+
+[CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/)

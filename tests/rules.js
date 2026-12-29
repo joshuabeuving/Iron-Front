@@ -103,5 +103,77 @@ ok(!setup&&units.length===5&&units.filter(u=>u.s===1).every(u=>radius(u)>6),'all
 units[0].hp=0;update();ok(resultScreen?.innerText.includes('RED VICTORY'),'local results')
 mode='solo';finished=false;setup=true;update();setup=false;finished=true;winnerText='Red wins';update()
 ok(resultScreen?.innerText.includes('DEFEAT'),'solo defeat')
+// Initial positions and rules cannot vary with the local rendering preset.
+for(let map of ['snow','grass','dutch','amazon']){
+ let signature
+ for(let quality of ['ultra','balanced']){
+  graphics.value=quality
+  for(let id of ['annihilation','domination','ctf']){
+   setup=true;finished=false;winnerText='';round=1;phase=0;side=0
+   victoryMode=id;$('map').value=map;vp=[0,0]
+   picks=[0,1].map(()=>[2,1,1,1,0,0,1,1])
+   buildStep='map';$('buildNext').onclick()
+   ok(!setup&&!finished&&units.length===14,map+' '+id+' '+quality)
+   let terrain=tiles.map(t=>[t.water,t.bridge,t.tree,t.rock,t.bush,t.fence,t.building,t.kind])
+   let current=JSON.stringify(terrain)
+   signature??=current
+   ok(signature===current,'map consistency '+map+' '+id+' '+quality)
+   if(id==='ctf')ok(flagSafe(tile(flagState.q,flagState.r)),'safe flag '+map)
+   if(id==='domination')ok(objectives.length===3&&objectives.every(o=>!height(o)),'ground objectives '+map)
+   if(id==='annihilation'){
+    let rows=s=>units.filter(u=>u.s===s).map(u=>u.r)
+    ok(rows(0).join()===rows(1).join()&&[5,12,19].every(r=>rows(0).includes(r)),'deployment lanes '+map)
+   }
+  }
+ }
+}
+setup=true;finished=false;side=0;phase=0;victoryMode='annihilation';$('map').value='dutch';build()
+spawn(6,0,8,5)
+let tank=units[0]
+for(let q of [9,25])for(let r of [5,12,19]){
+ Object.assign(tank,{q:q-1,r})
+ ok(reachable(tank,tile(q+1,r))&&tank.route.some(p=>tile(p.q,p.r).bridge),'crossing '+q+','+r)
+ ok(!reachable(tank,tile(q,r+1)),'ditch '+q+','+r)
+}
+$('map').value='grass';build()
+let tree=tiles.find(t=>t.tree)
+ok(tree.scenery.length>0,'trees have visual instances')
+addEffect({kind:'cleared',s:0,q:tree.q,r:tree.r,until:0})
+ok(!tree.tree&&!tree.scenery.length&&!tree.block,'cleared tree opens route')
+setup=false
+spawn(0,0,0,5);spawn(0,1,34,5)
+let state=snapshot()
+receive(state)
+ok(!tile(tree.q,tree.r).tree&&!tile(tree.q,tree.r).scenery.length,'cleared tree stays gone')
+graphics.value='ultra';$('map').value='dutch';setup=true;victoryMode='annihilation';build()
+setup=false;mode='local';phase=1;side=0;priority=1;round=1;finished=false
+spawn(6,0,12,12);spawn(0,1,14,12)
+units[0].hp=4;ability=1;castAbility(units[0],units[0])
+ok(units[0].hp===5&&units[0].shield,'temporary hull point')
+receive(snapshot())
+ok(units[0].shield&&units[0].def===7,'armour sync')
+next()
+ok(units[0].hp===4&&units[0].def===5&&!units[0].shield,'armour expiry')
+side=0;priority=1;phase=1;units[0].used=false;units[0].cool={};ability=1
+castAbility(units[0],units[0]);hurt(units[0],2);next()
+ok(units[0].hp===3,'armour absorbs exactly one point')
+for(let [f,i,a,target] of [
+ ['Russia',4,0,'enemy'],['Russia',4,1,'tree'],['Russia',5,0,'empty'],['Russia',5,1,'self'],
+ ['USA',4,1,'vehicle'],['USA',5,1,'empty'],['USA',5,2,'friend'],
+ ['New Zealand',4,2,'enemy'],['New Zealand',5,2,'empty'],
+ ['USA',0,0,'enemy'],['USA',0,1,'empty'],['USA',0,2,'enemy'],
+ ['USA',1,0,'empty'],['USA',1,1,'empty'],['USA',1,2,'empty'],
+ ['USA',2,0,'vehicle'],['USA',2,1,'empty'],['USA',2,2,'empty'],
+ ['USA',3,0,'self'],['USA',3,1,'self'],['USA',6,0,'enemy'],['USA',6,2,'self'],
+ ['USA',7,1,'enemy'],['USA',7,2,'enemy'],['USA',8,0,'enemy']
+]){
+ units=[];effects=[];finished=false;phase=1;side=0;round=1;ability=a;$('f1').value=f
+ spawn(i,0,12,12);spawn(target==='vehicle'?6:0,1,13,12);spawn(0,0,11,12)
+ let [u,v,w]=units;w.hp=1
+ let empty=tile(12,11)
+ if(target==='tree')empty.tree=true
+ castAbility(u,{vehicle:v,enemy:v,self:u,empty,tree:empty,friend:w}[target])
+ ok(u.used,u.name+' '+skillsFor(u.name,i)[a])
+}
 return checks
 })()
