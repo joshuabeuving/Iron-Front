@@ -24,3 +24,12 @@
 - Reinforced Armour grants one temporary HP. The unused point expires with the armour. Tanks prioritize shooting over repeated scans and defensive actions during duels.
 - Fixed tulips growing through bridge decks, shots with a bazooka through buildings, an invalid wound-roll label on house hits, and flag height during elevated movement.
 - Expanded Chromium tests for both graphics presets, army deployment, terrain persistence, all crossings, special abilities and temporary armour. Run `python tests/browser.py` for rules or `python tests/browser.py --balance` for seeded Domination and Siege simulations.
+
+## v0.57 Ultra miniatures
+
+- All four infantry classes and six named heroes now share the same articulated models in the army builder and on the battlefield. Look for Boris’s six-barrel minigun, Maxim’s peaked cap, Tom’s suppressed rifle, Jack’s rescue kit, Manaia’s shoulder plates and Jackson’s mere pounamu.
+- Each battlefield supplies a camouflage palette, textured bases and a local finish on boots, tyres and tracks. Snow collects on Arctic units and dust settles on Siege armour. Team rings, gold hero rims and class markings remain visible.
+- Reworked tank hulls, track links, sights and turret fittings. Destroyed tanks leave selectable burnt-out hulls for Maxim’s Last Stand. Motorcycle wheels roll and riders lean with the chassis. Recon drones have spinning rotors and a camera pod.
+- Added closer pinch and wheel zoom, improved lighting in the rotatable previews, and kept weapons and hands together during movement. Stair climbs account for elevation. Bridge decks support models and selection markers. Tulips clear visible bases without exposing hidden units.
+- Static parts are batched per joint. Balanced reduces model detail. Remote animation playback no longer sends an old game state back to the active player.
+- Unit costs, combat stats and victory rules are unchanged.

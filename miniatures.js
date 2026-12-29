@@ -1,0 +1,394 @@
+import * as T from 'https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js'
+import {bake,paintKit} from './finish.js'
+import {soldierHead} from './heads.js'
+import {vehicle} from './vehicles.js'
+
+const tau=2*Math.PI,black=0x202628,sole=0x181b1c,iron=0x424a4d,alloy=0x818682
+const gold=0xf5c15b,warm=0xeee1c6,red=0xb92320,glass=0x24818e,jade=0x198369
+const silhouettes={
+ Boris:[1.21,1.08],Maxim:[1.10,1.02],Tom:[.94,1.05],Jack:[1.02,1.02],
+ Manaia:[1.14,1.07],Jackson:[.98,1.02]
+}
+function group(parent,name,x=0,y=0,z=0,moving=false){
+ const o=new T.Group()
+ o.position.set(x,y,z);o.name=name;o.userData.joint=moving;parent.add(o)
+ return o
+}
+
+function tools(kit){
+ const cube=new T.BoxGeometry(),ball=new T.SphereGeometry(1,kit.ultra?10:7,kit.ultra?7:5)
+ const materials=new Map(),tubes=new Map()
+ const up=new T.Vector3(0,1,0)
+ function solid(p,geo,c,f,x=0,y=0,z=0){
+  if(!materials.has(c))materials.set(c,new T.MeshStandardMaterial({color:c}))
+  const o=new T.Mesh(geo,materials.get(c))
+  o.position.set(x,y,z);o.userData.finish=f;p.add(o);return o
+ }
+ function box(p,c,x,y,z,w,h,d,f){
+  const o=solid(p,cube,c,f,x,y,z)
+  o.scale.set(w,h,d);return o
+ }
+ function oval(p,c,x,y,z,w,h,d,f){
+  const o=solid(p,ball,c,f,x,y,z)
+  o.scale.set(w,h,d);return o
+ }
+ function rod(p,c,a,b,r,f='steel',sides=kit.ultra?10:7){
+  if(!tubes.has(sides))tubes.set(sides,new T.CylinderGeometry(1,1,1,sides))
+  const o=solid(p,tubes.get(sides),c,f)
+  const v=new T.Vector3(...b).sub(new T.Vector3(...a))
+  o.position.set(...a).addScaledVector(v,.5)
+  o.scale.set(r,v.length(),r);o.quaternion.setFromUnitVectors(up,v.normalize())
+  return o
+ }
+ // Cloth sections, in local space. The last two values move the seam forward
+ // and laterally, so the trouser cuff and toe can share one continuous surface.
+ function loft(p,c,rows,f='cloth',power=.85,steps=kit.ultra?12:8){
+  const positions=[],indices=[],bend=n=>Math.sign(n)*Math.abs(n)**power
+  rows.forEach(([y,w,d,z=0,x=0],i)=>{
+   for(let j=0;j<steps;j++){
+    const a=tau*j/steps
+    positions.push(x+w*bend(Math.sin(a)),y,z+d*bend(Math.cos(a)))
+    if(i){
+     const u=(i-1)*steps+j,v=(i-1)*steps+(j+1)%steps
+     indices.push(u,v,u+steps,v,v+steps,u+steps)
+    }
+   }
+  })
+  const geo=new T.BufferGeometry()
+  geo.setAttribute('position',new T.Float32BufferAttribute(positions,3));geo.setIndex(indices);geo.computeVertexNormals()
+  return solid(p,geo,c,f)
+ }
+ function sleeve(p,c,a,b,w,f='cloth'){
+  const v=new T.Vector3(...b).sub(new T.Vector3(...a)),l=v.length()
+  const o=loft(p,c,[[-w*.57,.001,.001],[-w*.3,w*.84,w*.86],[.02,w,w*.98],
+   [l*.52,w*.91,w*.87],[l*.7,w*.8,w*.83],[l*.77,w*.88,w*.86],
+   [l,w*.72,w*.7],[l+w*.46,.002,.001]],f,.9,kit.ultra?10:7)
+  o.position.set(...a);o.quaternion.setFromUnitVectors(up,v.normalize());return o
+ }
+ function pocket(p,c,x,y,z,w,h,d,angle=0){
+  const bag=group(p,'pouch',x,y,z);bag.rotation.y=angle
+  box(bag,c,0,0,0,w,h,d,'leather')
+  box(bag,kit.dark,0,h*.27,d*.48,w*1.03,h*.39,d*.32,'cloth').rotation.x=-.14
+  box(bag,black,0,.001,d*.62,w*.21,h*.62,.009,'rubber')
+  if(kit.ultra)box(bag,alloy,0,h*.055,d*.7,w*.24,.009,.009,'steel')
+ }
+ return {box,oval,rod,loft,sleeve,pocket,solid}
+}
+
+function plinth(g,kit,h){
+ const {i,team,dirt}=kit,hero=i===4||i===5,r=i===6?.685:i===7?.56:.397
+ // Keep the side disc separate. The concealment overlay changes its depth test.
+ const base=new T.Mesh(new T.CylinderGeometry(r,r+.012,.032,40),new T.MeshStandardMaterial({color:team,roughness:.48,metalness:.18}))
+ base.position.y=.016;base.userData.isBase=true;base.name='team';base.receiveShadow=true;g.add(base)
+ h.rod(g,black,[0,.031,0],[0,.045,0],r-.037,'rubber',40)
+ h.rod(g,dirt,[0,.045,0],[0,.049,0],r-.052,'earth',40)
+ const lip=h.solid(g,new T.TorusGeometry(r-.026,hero?.024:.011,5,40),hero?gold:team,hero?'brass':'plain',0,.038,0)
+ lip.rotation.x=Math.PI/2
+ for(let k=-1;k<=1;k++){
+  const a=k*.165
+  h.box(g,hero?gold:warm,(r-.05)*Math.sin(a),.049,(r-.05)*Math.cos(a),.021,.009,k===0?.077:.042).rotation.y=a
+ }
+ if(kit.ultra&&i<6)for(let k=0;k<11;k++){
+  const a=k*2.39,d=.236+.076*Math.sin(k*7.7)
+  h.oval(g,k%2?dirt:kit.dark,d*Math.sin(a),.05,d*Math.cos(a),.023,.012,.017,'leather')
+ }
+}
+
+function legs(g,kit,h){
+ const {uniform,dark,ultra}=kit
+ for(let s of [-1,1]){
+  const thigh=group(g,'hip',s*.093,.537,-s*.039,true)
+  thigh.userData.stride=s
+  const knee=group(thigh,'knee',s*.023,-.226,.036,true)
+  h.loft(thigh,uniform,[[-.255,.031,.034,.033,s*.022],[-.217,.067,.077,.034,s*.021],
+   [-.191,.064,.073,.03,s*.017],[-.155,.076,.085,.03,s*.016],[-.149,.07,.08,.026,s*.013],
+   [-.092,.078,.09,.014,s*.009],[-.044,.086,.099,.009],[.025,.078,.089],[.05,.001,.001]])
+  h.pocket(thigh,dark,s*.075,-.104,.017,.106,.108,.048,s*1.44)
+  h.loft(knee,uniform,[[-.19,.052,.059,-.023],[-.145,.066,.068,-.024],[-.13,.052,.065,-.028],
+   [-.114,.061,.071,-.034],[-.074,.067,.083,-.025],[-.052,.063,.071,-.019],[.005,.064,.063],[.04,.001,.001]])
+  h.rod(knee,dark,[0,-.055,-.017],[0,-.034,-.012],.073,'leather')
+  h.oval(knee,black,0,-.007,.056,.067,.074,.032,'rubber')
+  h.oval(knee,dark,0,-.006,.068,.058,.066,.029,'paint')
+  const boot=group(knee,'boot',0,-.263,-.028)
+  boot.rotation.y=s*.15
+  h.loft(boot,sole,[[0,.001,.001],[0,.064,.115,.033],[.022,.066,.119,.034],[.031,.063,.116,.034],[.032,.001,.001]],'rubber',.53)
+  h.loft(boot,dark,[[.019,.061,.114,.032],[.052,.061,.11,.031],[.066,.058,.102,.026],[.086,.058,.075,.005],[.118,.06,.073],[.139,.058,.07],[.14,.001,.001]],'leather',.62)
+  if(ultra){
+   for(let j=0;j<3;j++)h.box(boot,black,0,.078+j*.014,.085-j*.008,.072,.009,.012,'leather')
+   for(let j=0;j<3;j++)h.box(knee,iron,0,-.031+j*.024,.096,.062,.007,.006,'steel')
+   for(let j=0;j<5;j++)h.box(boot,sole,0,.004,-.055+j*.043,.128,.012,.018,'rubber')
+  }
+ }
+}
+
+function armour(body,kit,a,h){
+ const {uniform,dark,team,trim,name,i,ultra}=kit
+ h.loft(body,uniform,[[.456,.09,.077],[.49,.161,.103],[.55,.16,.107],[.598,.131,.096],[.667,.148,.11],[.745,.165,.112],[.837,.178,.105],[.888,.147,.079],[.918,.065,.054]],'cloth')
+ h.rod(body,a.skin,[0,.866,0],[0,1.012,.025],.068,'skin')
+ h.loft(body,dark,[[.56,.136,.096],[.569,.153,.127],[.625,.162,.137],[.708,.161,.141],[.799,.158,.138],[.86,.13,.115],[.878,.093,.094],[.879,.083,.086]],'leather',.63)
+ h.loft(body,black,[[.519,.161,.109],[.55,.163,.114],[.564,.144,.103]],'leather',.7)
+ h.box(body,alloy,0,.542,.116,.067,.034,.016,'steel')
+ h.box(body,black,0,.542,.125,.046,.017,.008)
+ for(let s of [-1,1]){
+  h.pocket(body,dark,s*.139,.537,.06,.084,.085,.051,s*.95)
+  h.sleeve(body,uniform,[s*.115,.799,.105],[s*.128,.868,-.059],.04,'leather')
+  h.box(body,black,s*.11,.806,.128,.043,.037,.023,'rubber')
+  h.box(body,trim,s*.112,.806,.142,.03,.021,.005)
+  if(ultra)for(let k=0;k<5;k++)h.box(body,dark,s*.073,.682+k*.025,.145,.116,.012,.01,'cloth')
+ }
+ for(let k=-1;k<=1;k++)h.pocket(body,k===0?dark:uniform,k*.087,.638,.16,.079,.12,.061,k*.15)
+ h.box(body,black,0,.811,.144,.128,.039,.014,'rubber')
+ for(let j=-1;j<2;j++)h.box(body,i>=4?gold:team,.031*j,.811,.154,.021,.021,.009)
+ // Folded neck gaiter and the upper edge of the plate carrier.
+ h.loft(body,name==='Tom'?black:dark,[[.833,.092,.093],[.877,.112,.103],[.887,.103,.098],[.917,.115,.09],[.938,.076,.073]],'cloth')
+ const pack=group(body,'pack',0,.723,-.177)
+ const medic=i===1||name==='Jack',large=medic||name==='Boris'||name==='Maxim'
+ const c=i===1?0xc2bca4:uniform
+ h.loft(pack,c,[[-.172,.095,.044],[-.154,.13,.079],[.091,.131,.081],[.139,.112,.066],[.143,.002,.001]],'cloth',.5)
+ h.pocket(pack,dark,0,-.086,-.078,.201,.106,.07,Math.PI)
+ for(let s of [-1,1]){
+  h.box(pack,black,s*.09,0,-.082,.021,.28,.013,'leather')
+  if(large)h.pocket(pack,dark,s*.135,.023,0,.091,.157,.052,s*1.6)
+ }
+ if(medic){
+  for(const [w,d] of [[.132,.038],[.038,.132]])h.box(pack,red,0,.048,-.093,w,d,.012)
+  h.box(body,warm,-.1,.762,.154,.072,.072,.012)
+  h.box(body,red,-.1,.762,.164,.057,.015,.007)
+  h.box(body,red,-.1,.762,.165,.015,.057,.007)
+ }
+ if(i===2){
+  const tube=group(pack,'launcher',.115,.025,-.103);tube.rotation.z=-.42
+  h.rod(tube,0x656841,[0,-.32,0],[0,.34,0],.059,'paint')
+  for(let y of [-.32,-.205,.218,.314])h.rod(tube,black,[0,y,0],[0,y+.031,0],.065,'rubber')
+  h.rod(tube,0xfac246,[0,.271,0],[0,.295,0],.06,'plain')
+  h.rod(tube,sole,[0,.344,0],[0,.35,0],.052,'rubber')
+ }
+ if(name==='Maxim'||name==='Jack'||i===3){
+  h.box(pack,iron,-.098,.124,0,.09,.114,.076,'steel')
+  h.rod(pack,black,[-.12,.161,0],[-.144,.514,-.064],.006)
+  h.box(pack,glass,-.094,.135,-.045,.061,.041,.018,'light')
+ }
+ if(i===3||name==='Tom'||name==='Jackson'){
+  const n=ultra?42:16
+  for(let j=0;j<n;j++){
+   const t=j*2.4,r=.14+.032*Math.sin(j*101)
+   const leaf=h.box(body,[uniform,dark,kit.shade][j%3],Math.sin(t)*r,.81+.067*Math.sin(j*5),-.14+Math.cos(t)*.12,.031,.135+.058*Math.cos(j),.015,'cloth')
+   leaf.rotation.set(Math.cos(t)*.59,j*.31,Math.sin(t)*.7)
+  }
+ }
+ if(name==='Jack'){
+  // Rescue sling and exposed trauma shears.
+  h.rod(body,warm,[.075,.869,.092],[.133,.717,.158],.019,'leather')
+  for(let j=0;j<2;j++){
+   const hoop=h.solid(body,new T.TorusGeometry(.014,.005,5,10),alloy,'steel',.102+.031*j,.742,.177)
+   hoop.rotation.x=-.18
+   h.rod(body,iron,[.102+.031*j,.729,.177],[.139-.031*j,.649,.18],.005)
+  }
+ }
+ if(name==='Tom'){
+  h.loft(body,0x263230,[[.821,.135,.117,.028],[.871,.143,.126,.041],[.888,.119,.122,.041],[.915,.125,.129,.03],[.956,.093,.092,.032]],'cloth')
+  for(let j=-1;j<2;j++)h.rod(body,kit.trim,[-.08,.888+.011*j,.135],[.054,.853+.011*j,.158],.006,'leather')
+ }
+ if(name==='Boris'){
+  for(let j=0;j<12;j++){
+   const f=j/11
+   h.rod(body,0xc79548,[-.143+.26*f,.845-.225*f,.181],[-.116+.26*f,.881-.225*f,.181],.011,'brass',6)
+  }
+ }
+ if(name==='Manaia'||name==='Jackson'){
+  for(let s of [-1,1])h.rod(body,sole,[s*.083,.925,.058],[0,.832,.165],.005,'leather')
+  h.oval(body,jade,0,.824,.171,.016,.034,.01,'glass')
+ }
+}
+
+function glove(p,h,x,y,z,grip){
+ h.oval(p,black,x,y,z,.045,.052,.059,'leather')
+ if(grip)for(let k=0;k<4;k++)h.oval(p,iron,x-.013,y+.028-k*.017,z+.033,.031,.011,.021,'leather')
+ h.oval(p,black,x+.025,y+.027,z-.019,.021,.021,.041,'leather')
+}
+
+function weapon(p,kit,h){
+ const {name,i,uniform,ultra}=kit
+ const heavy=name==='Boris',sniper=i===3||name==='Tom',short=i===1||name==='Jack'
+ const gun=group(p,'weapon',.149,heavy?.65:.755,.209)
+ gun.rotation.set(heavy?.076:short?.245:.14,heavy?-.29:-.62,0,'YXZ')
+ const contact=(x,y,z)=>new T.Vector3(x,y,z).applyQuaternion(gun.quaternion).add(gun.position).toArray()
+ if(name==='Jackson'){
+  // Pounamu mere with a graduated neck and a flared, flattened blade.
+  const mere=group(p,'mere',.206,.717,.242)
+  mere.rotation.set(.41,0,-.22)
+  h.loft(mere,jade,[[-.119,.002,.001],[-.108,.039,.025],[-.087,.029,.019],[-.052,.021,.017],[.038,.023,.025],[.12,.068,.026],[.227,.079,.019],[.268,.065,.016],[.291,.021,.012],[.293,.001,.001]],'glass')
+  for(let j=0;j<4;j++)h.rod(mere,0x125441,[0,-.116+j*.008,0],[0,-.11+j*.008,0],.035,'leather')
+  // A cord threaded through the butt loops back around the wrist.
+  for(let s of [-1,1])h.rod(p,black,[.186,.602,.199],[.203+s*.035,.695,.18],.006,'leather')
+  h.rod(p,alloy,[.147,.604,.193],[.224,.604,.193],.007,'steel')
+  h.rod(p,black,[-.226,.651,.151],[-.202,.709,.202],.068,'leather')
+  h.oval(p,kit.dark,-.254,.703,.201,.031,.061,.052,'paint')
+  return [[-.178,.766,.255],[.206,.717,.242]]
+ }
+ if(heavy){
+  h.box(gun,iron,0,0,.063,.149,.158,.205,'steel')
+  h.rod(gun,black,[0,0,.15],[0,0,.33],.103)
+  h.rod(gun,iron,[-.102,-.106,.094],[.102,-.106,.094],.109)
+  h.rod(gun,black,[0,.09,.134],[0,.09,.331],.022,'rubber')
+  for(let j=0;j<6;j++){
+   let x=Math.sin(j*tau/6)*.059,y=Math.cos(j*tau/6)*.059
+   h.rod(gun,iron,[x,y,.263],[x,y,.656],.021,'steel',8)
+   h.rod(gun,sole,[x,y,.655],[x,y,.66],.014,'rubber',8)
+  }
+  for(const z of [.29,.384,.57,.609])h.rod(gun,z>.6?alloy:black,[0,0,z],[0,0,z+.022],.092)
+  h.rod(gun,black,[-.02,.109,.253],[-.156,.109,.253],.025,'rubber')
+  return [contact(-.11,.107,.253),contact(.075,.012,.014)]
+ }
+ const receiver=name==='Manaia'?0x566348:iron
+ h.box(gun,black,0,-.008,-.099,.062,.066,.19,'rubber')
+ h.box(gun,kit.dark,0,-.029,-.157,.068,.087,.113,'paint')
+ h.box(gun,sole,0,-.027,-.219,.07,.111,.023,'rubber')
+ h.box(gun,receiver,0,0,.059,.073,.085,.202,'steel')
+ h.box(gun,iron,0,.037,.089,.065,.024,.22,'steel')
+ h.box(gun,black,0,-.068,0,.042,.095,.044,'rubber').rotation.x=.22
+ h.box(gun,black,0,-.072,.09,.05,.106,.064,'steel').rotation.x=-.14
+ h.box(gun,iron,0,-.126,.103,.051,.035,.065,'steel').rotation.x=-.28
+ h.box(gun,kit.dark,0,0,.235,.065,.068,.169,'paint')
+ h.box(gun,black,0,.043,.245,.052,.014,.153,'steel')
+ const length=sniper?.615:short?.373:.468
+ h.rod(gun,black,[0,0,.276],[0,0,length],.019)
+ h.rod(gun,iron,[0,0,length-.044],[0,0,length+.018],.027)
+ h.rod(gun,sole,[0,0,length+.017],[0,0,length+.02],.017,'rubber')
+ h.box(gun,black,0,.03,.317,.019,.082,.022)
+ if(name==='Tom')h.rod(gun,black,[0,0,length-.09],[0,0,length+.064],.036)
+ if(sniper||name==='Maxim'){
+  for(let z of [.043,.153])h.box(gun,iron,0,.068,z,.05,.051,.026,'steel')
+  h.rod(gun,black,[0,.1,-.027],[0,.1,.207],.025)
+  for(const z of [-.038,.178])h.rod(gun,iron,[0,.1,z],[0,.1,z+.056],.039)
+  h.rod(gun,glass,[0,.1,.235],[0,.1,.239],.032,'glass')
+  h.rod(gun,iron,[0,.118,.074],[0,.143,.074],.023)
+ }else{
+  h.box(gun,black,0,.066,.068,.058,.049,.051,'rubber')
+  h.box(gun,glass,0,.071,.097,.034,.027,.009,'glass')
+ }
+ if(ultra){
+  for(let j=0;j<9;j++)h.box(gun,black,0,.056,.177+j*.016,.061,.009,.008)
+  for(let s of [-1,1]){
+   h.box(gun,sole,s*.037,.013,.067,.006,.02,.078,'rubber')
+   for(let j=0;j<5;j++)h.box(gun,sole,s*.033,.008,.18+j*.027,.005,.014,.015)
+  }
+ }
+ if(i===0||name==='Manaia')h.rod(gun,iron,[0,-.046,.18],[0,-.046,.338],.027)
+ return [contact(-.019,-.041,.263),contact(.019,-.062,0)]
+}
+
+function arms(p,kit,h){
+ const {name,uniform,trim,team,dark,ultra,i}=kit
+ const hands=weapon(p,kit,h)
+ for(let s of [-1,1]){
+  const shoulder=[s*.172,.835,0],elbow=[s*.232,.636,s<0?.126:.043]
+  const hand=hands[s>0?1:0]
+  h.sleeve(p,uniform,shoulder,elbow,name==='Boris'?.087:.074)
+  h.sleeve(p,uniform,elbow,hand,.062)
+  h.oval(p,dark,...elbow,.064,.06,.065,'rubber')
+  h.oval(p,uniform,s*.184,.826,0,.078,.079,.093,'cloth')
+  if(name==='Boris'||name==='Manaia')h.oval(p,dark,s*.194,.842,-.003,.094,.069,.113,'paint')
+  if(name==='Manaia'){
+   h.oval(p,0xb6c4ac,s*.199,.858,-.002,.092,.059,.112,'steel')
+   h.oval(p,0x1d3b32,s*.203,.864,-.002,.021,.063,.115,'leather')
+  }
+  if(name==='Maxim'){
+   h.box(p,dark,s*.17,.899,.001,.108,.021,.103,'leather').rotation.z=-s*.18
+   for(let j=0;j<3;j++)h.box(p,gold,s*(.184+.013*j),.912-j*.002,.002,.007,.008,.087,'brass')
+  }
+  const x=s*(name==='Boris'||name==='Manaia'?.28:.257)
+  h.box(p,i===1?warm:trim,x,.809,.01,.014,.072,.089)
+  if(i===1){
+   h.box(p,red,x+s*.009,.809,.01,.009,.057,.015)
+   h.box(p,red,x+s*.009,.809,.01,.009,.015,.066)
+  }else if(name==='Maxim'){
+   for(let j=0;j<3;j++)h.box(p,gold,x+.009*s,.792+.017*j,.012,.007,.008,.061,'brass')
+  }else{
+   h.box(p,team,x+s*.009,.821,.01,.007,.016,.081)
+   h.box(p,warm,x+s*.009,.805,.01,.007,.009,.08)
+  }
+  if(ultra){
+   const wrist=new T.Vector3(...hand).lerp(new T.Vector3(...elbow),.31)
+   const cuff=new T.Vector3(...hand).lerp(new T.Vector3(...elbow),.19)
+   h.rod(p,black,wrist.toArray(),cuff.toArray(),.054,'rubber')
+  }
+  glove(p,h,...hand,ultra)
+ }
+}
+function infantry(g,kit,a,h){
+ legs(g,kit,h)
+ const torso=group(g,'torso',0,.48,0,true)
+ const body=group(torso,'carrier',0,-.48,0)
+ armour(body,kit,a,h)
+ const head=group(torso,'neck',0,.561,.024,true)
+ soldierHead(head,a,kit)
+ const grip=group(torso,'shoulders',0,.354,0,true)
+ grip.userData.runningArms=true
+ arms(group(grip,'assembly',0,-.834,0),kit,h)
+ const [width,height]=silhouettes[kit.name]||[1,1]
+ torso.scale.set(width,height,1)
+}
+function rider(g,kit,a,h){
+ const {uniform,dark,team,ultra}=kit
+ const body=group(g,'rider',0,.612,-.167)
+ body.rotation.x=.44
+ h.loft(body,uniform,[[-.059,.079,.084],[0,.112,.103],[.126,.134,.102],[.224,.168,.111],[.271,.105,.087],[.295,.041,.045]])
+ h.loft(body,dark,[[.031,.126,.118],[.165,.156,.118],[.24,.146,.119],[.26,.108,.104]],'leather',.68)
+ h.rod(body,dark,[0,.222,0],[0,.342,.035],.071,'leather')
+ h.pocket(body,uniform,0,.158,-.161,.247,.249,.114,Math.PI)
+ h.box(body,team,0,.179,-.236,.195,.024,.012)
+ soldierHead(group(g,'helmet',0,1.022,.025),a,kit)
+ for(let s of [-1,1]){
+  const knee=[s*.178,.453,.125],ankle=[s*.188,.264,-.056],elbow=[s*.218,.69,.096],hand=[s*.157,.65,.34]
+  h.sleeve(g,uniform,[s*.093,.614,-.17],knee,.085)
+  h.sleeve(g,uniform,knee,ankle,.067)
+  h.oval(g,dark,...knee,.076,.067,.086,'rubber')
+  h.oval(g,black,s*.19,.262,-.013,.064,.062,.109,'leather')
+  h.box(g,sole,s*.19,.218,-.009,.122,.025,.203,'rubber')
+  h.sleeve(g,uniform,[s*.138,.815,-.053],elbow,.073)
+  h.sleeve(g,uniform,elbow,hand,.053)
+  glove(g,h,...hand,ultra)
+ }
+}
+
+export function miniature(i,s,faction,name,appearance,terrain,ultra){
+ const g=new T.Group(),kit=paintKit(i,s,name,faction,terrain,ultra),h=tools(kit)
+ plinth(g,kit,h)
+ if(i<6)infantry(g,kit,appearance,h)
+ else{
+  const model=i===7?group(g,'chassis',0,0,0,true):g
+  vehicle(model,i,kit)
+  if(i===7)rider(model,kit,appearance,h)
+ }
+ bake(g,kit)
+ return g
+}
+
+// A burnt-out hull stays selectable for Maxim. The intact tank is kept hidden
+// so reviving it restores the original livery and identification marks.
+export function wreckModel(side,faction,terrain,ultra){
+ const g=new T.Group(),kit=paintKit(6,side,'Tank',faction,terrain,ultra)
+ const h=tools(kit),char=0x302f2b,rust=0x7d492e
+ h.box(g,char,0,.172,0,.798,.21,1.08,'steel')
+ h.box(g,0x51443b,0,.275,0,.806,.09,1.18,'steel').rotation.x=-.055
+ for(let s of [-1,1]){
+  const x=s*.421
+  h.box(g,sole,x,.146,0,.175,.235,1.148,'rubber')
+  for(let n=0;n<6;n++){
+   const z=-.47+n*.188
+   h.rod(g,iron,[x,.138,z],[s*.52,.138,z],.092)
+   h.rod(g,rust,[x,.138,z],[s*.54,.138,z],.044)
+   h.box(g,n===3?rust:char,x,.282,z,.208,.045,.179,'steel').rotation.z=s*.07*n
+  }
+  h.box(g,kit.team,x,.298,.408,.18,.019,.091)
+ }
+ const turret=group(g,'turret',-.06,.367,-.03)
+ turret.rotation.set(.21,.76,-.153)
+ h.rod(turret,char,[0,-.074,0],[0,.106,0],.348,'steel',10)
+ h.rod(turret,sole,[0,.106,0],[0,.114,0],.177,'rubber')
+ for(let s of [-1,1])h.rod(turret,rust,[s*.095,0,.245],[s*.095,-.052,s>0?.55:.808],.044)
+ for(let j=0;j<5;j++)h.box(g,0xe85216,.076*j-.196,.322,-.491,.035,.017,.089,'light')
+ bake(g,kit)
+ return g
+}

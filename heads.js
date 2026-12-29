@@ -1,0 +1,228 @@
+import * as T from 'https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js';
+
+// Height, half-width, depth at the back and depth at the face. The last two
+// columns are measured from the ear axis, not the midpoint of each slice.
+const profile = [
+  [-123, 8, 41, 79], [-118, 35, 16, 97], [-104, 60, -26, 105],
+  [-83, 80, -57, 101], [-68, 87, -77, 104], [-57, 90, -90, 106],
+  [-44, 94, -98, 106], [-30, 97, -106, 105], [-18, 99, -110, 108],
+  [-6, 100, -113, 109], [6, 100, -115, 106], [16, 100, -115, 104],
+  [27, 101, -114, 110], [36, 102, -112, 111], [56, 103, -106, 106],
+  [81, 96, -94, 95], [105, 78, -78, 76], [122, 49, -55, 53],
+  [132, 2, -4, 4]
+];
+
+const portraits = {
+  Boris:   {jaw:1.13, nose:1.13, hair:0x49332b, beard:2, brow:7},
+  Maxim:   {jaw:1.03, nose:1.07, hair:0x7d7770, beard:1, brow:4},
+  Tom:     {jaw:.95,  nose:.97,  hair:0x352823, beard:3, brow:5},
+  Jack:    {jaw:.99,  nose:.94,  hair:0x92613c, beard:0, brow:3},
+  Manaia:  {jaw:1.09, nose:1.2,  hair:0x201e1c, beard:2, brow:6},
+  Jackson: {jaw:.96,  nose:1.08, hair:0x251f1a, beard:1, brow:5}
+};
+const tau = Math.PI * 2;
+const tint = (color,k)=>new T.Color(color).multiplyScalar(k).getHex();
+
+export function soldierHead(g, appearance, kit) {
+  const {name,i,uniform,ultra} = kit;
+  const hero = portraits[name];
+  const skin = appearance.skin, hair = hero?.hair ?? appearance.hair;
+  const beard = hero?.beard ?? appearance.facial;
+  const seed = ((skin ^ hair) & 255) / 255;
+  const jaw = hero?.jaw ?? .93 + .14 * seed;
+  const nose = hero?.nose ?? .92 + .16 * (1-seed);
+  const brow = hero?.brow ?? (3 + 3*seed);
+  const dark = 0x222525, black = 0x111717, brass = 0xe7b864;
+  const head = new T.Group();
+  head.name = 'head';
+  head.scale.setScalar(.001);
+  g.add(head);
+  const materials = new Map();
+  function add(geometry,color,finish,x=0,y=0,z=0){
+    if (!materials.has(color)) materials.set(color,new T.MeshStandardMaterial({color}));
+    const m=new T.Mesh(geometry,materials.get(color));
+    if(finish)m.userData.finish=finish;
+    m.position.set(x,y,z);
+    m.castShadow=m.receiveShadow=true;
+    head.add(m);
+    return m;
+  }
+  function oval(x,y,z,w,h,d,c,finish){
+    const m=add(new T.SphereGeometry(1,ultra?8:6,ultra?5:4),c,finish,x,y,z);
+    m.scale.set(w,h,d);
+    return m;
+  }
+  function box(x,y,z,w,h,d,c,finish){
+    return add(new T.BoxGeometry(w,h,d),c,finish,x,y,z);
+  }
+  // Loft a surface from left to right and bottom to top, or weld its seam
+  // for a continuous circumference. Normals are shared at the seam.
+  function patch(rows,cols,point,c,finish,closed=false){
+    const vertices=[],indices=[],stride=closed?cols:cols+1;
+    for(let row=0; row<=rows; row++)for(let col=0; col<stride; col++){
+      vertices.push(...point(col/cols,row/rows,row));
+      if(row===rows||col===cols)continue;
+      const a=row*stride+col,b=row*stride+(col+1)%stride;
+      indices.push(a,b,a+stride,b,b+stride,a+stride);
+    }
+    const geo=new T.BufferGeometry();
+    geo.setAttribute('position',new T.Float32BufferAttribute(vertices,3));
+    geo.setIndex(indices);
+    geo.computeVertexNormals();
+    return add(geo,c,finish);
+  }
+  // Radial garment slices accept independent x and z offsets, plus a tilt
+  // toward the right temple. Rear edges of ballistic shells extend lower.
+  function shell(rows,color,finish,drop=0){
+    return patch(rows.length-1,ultra?20:14,(u,v,j)=>{
+      const [y,w,d,x=0,z=0,tilt=0]=rows[j], a=u*tau;
+      return [x+Math.sin(a)*w,y+Math.sin(a)*tilt-drop*(1-Math.cos(a))*(1-v),z+Math.cos(a)*d];
+    },color,finish,true);
+  }
+  const biker=i===7;
+  const helmet=!hero;
+  if(!biker){
+    const slices=ultra?32:22;
+    patch(profile.length-1,slices,(u,v,j)=>{
+      const [y,r,back,front]=profile[j],angle=u*tau;
+      const cs=Math.cos(angle),sn=Math.sin(angle);
+      const x=r*sn*(1+Math.max(0,-y/110)*(jaw-1));
+      let z=(back+front+(front-back)*cs)*.5;
+      if(cs>0){
+        const dx=Math.abs(x);
+        const ridge=Math.max(0,1-Math.abs(y-27)/13);
+        const socket=Math.max(0,1-Math.abs(y-10)/15);
+        const cheek=Math.max(0,1-Math.abs(y+13)/31);
+        const falloff=(at,width)=>Math.max(0,1-((dx-at)/width)**2);
+        z+=falloff(44,34)*(ridge*5-socket*6)+falloff(59,38)*cheek*9;
+        z+=Math.max(0,1-Math.abs(y+55)/52)*falloff(48,38)*5;
+        // continuous nose bridge to the tip
+        z+=Math.max(0,1-dx/(22*nose))*Math.max(0,Math.min(1,(40-y)/57,(y+35)/17))*25;
+      }
+      return [x,y,z];
+    },skin,'skin',true);
+    oval(0,-18,124,14*nose,12,13,skin,'skin');
+    const lip=new T.Color(skin).lerp(new T.Color(0x802c24),.32).getHex();
+    oval(0,-63,102,25,5,6,lip,'skin');
+    oval(0,-57,104,30,2,4,tint(lip,.37));
+    for(const s of [-1,1]){
+      oval(14*s*nose,-23,113,10*nose,8,10,skin,'skin');
+      if(ultra)oval(12*s*nose,-28,120,5,2.4,4,tint(skin,.16));
+      oval(100*s,-9,-3,14,30,16,skin,'skin').rotation.z=-s*.12;
+      if(ultra)oval(111*s,-8,-2,4,18,8,tint(skin,.56),'skin');
+      // Almond-shaped eye aperture, iris and upper lash line follow the
+      // cheek curvature. Slightly recessed sclera avoids a staring gaze.
+      if(name!=='Tom'&&name!=='Jack'&&name!=='Jackson'){
+        const eye=(u,v)=>{
+          const k=u*2-1;
+          return [s*39+18*k,10+1.6*s*k+v*(1-k*k),98-7*s*k-3*k*k];
+        };
+        patch(1,6,(u,v)=>eye(u,v*12-5),0xd3c2a8);
+        oval(s*39,11,98,6.6,6,3,0x211c19);
+        if(ultra)oval(s*39-2,13,101,1.7,1.7,1,0xe9e6d9);
+        patch(1,6,(u,v)=>eye(u,v*4+7),tint(hair,.42));
+        const eyebrow=oval(s*42,27,105,30,brow,6,tint(hair,.72));
+        eyebrow.rotation.set(0,s*.38,s*.14);
+      }
+    }
+    if(beard===1||beard===2){
+      for(const s of [-1,1]){
+        const m=oval(17*s,-46,107,21,beard===1?8:10,7,hair);
+        m.rotation.set(0,s*.17,-s*.23);
+      }
+    }
+    if(beard>=2){
+      // A shaped beard hugs the jaw and tapers back to the sideburns.
+      const close=beard===3, color=close?new T.Color(hair).lerp(new T.Color(skin),.24).getHex():hair;
+      patch(5,ultra?24:16,(u,v,j)=>{
+        const a=(u-.5)*Math.PI*1.08,k=Math.abs(Math.sin(a));
+        const [y,w,d,offset]=[
+          [-133,38,53,21],[-121,67,84,20],[-100,86,98,14],
+          [-75,94,105,7],[-55,98,108,2],[-38,100,107,1]
+        ][j];
+        const rise=k**1.5;
+        return [w*Math.sin(a)*jaw,y+rise*(45+v*15)-(j>=4?(j-3)*14*(1-rise)**2:0)+(close?7:0),
+          offset+d*Math.cos(a)+(j===5?1:0)];
+      },color,null);
+    }
+    // Hair hugs the rear cranium and drops behind the ears.
+    shell([[41,103,114,0,-6],[76,104,110,0,-6],[108,82,89,0,-7],[131,34,41],[134,0,0]],hair,null,45);
+    if(name==='Manaia'||name==='Jackson'){
+      oval(0,58,-117,52,48,42,hair);
+      if(name==='Manaia')oval(0,76,-137,46,43,35,hair);
+    }
+  }
+
+  if(helmet){
+    const shellColor=biker?0x3e4640:uniform;
+    shell([[44,116,132,0,-7],[45,128,144,0,-7],[65,129,141,0,-7],
+      [103,116,124,0,-10],[133,87,94,0,-11],[151,48,56,0,-12],[156,0,0,0,-12]],shellColor,'paint',biker?56:35);
+    shell([[39,124,145,0,-6],[44,130,148,0,-7],[53,129,148,0,-7]],dark,'rubber',2);
+    // Drop the trim consistently around the brow and low nape.
+    const trim=head.children.at(-1),p=trim.geometry.attributes.position;
+    for(let j=0;j<p.count;j++){
+      const n=ultra?20:14;
+      p.setY(j,p.getY(j)-(biker?54:33)*(1-Math.cos(tau*(j%n)/n)));
+    }
+    trim.geometry.computeVertexNormals();
+    if(biker){
+      shell([[-106,76,89,0,23],[-79,115,142,0,15],[-25,122,149,0,5],[52,124,145,0,-4]],dark,'rubber');
+      shell([[-37,126,151,0,5],[12,132,157,0,3],[37,127,154]],0x285660,'glass');
+      shell([[-111,83,98,0,24],[-94,108,143,0,23],[-61,120,156,0,17],[-37,121,153,0,11]],uniform,'paint');
+      for(let j=-1;j<=1;j++)box(0,-82+j*10,170+j*2,69,5,6,black,'rubber');
+    }else if(i===1){
+      box(0,79,129,47,45,7,0xf2eee0);
+      box(0,79,134,13,36,4,0xab2828);
+      box(0,79,134,36,13,4,0xab2828);
+    }else if(i===2){
+      for(let s of [-1,1]){
+        oval(50*s,78,121,55,31,20,dark,'rubber').rotation.y=s*.39;
+        oval(50*s,78,127,47,24,20,0xa45b27,'glass').rotation.y=s*.39;
+      }
+    }else{
+      box(0,77,133,44,43,12,dark,'steel');
+      box(0,77,142,23,26,10,0x62685c,'steel');
+      if(i===3)for(let k=0;k<8;k++){
+        const a=tau*k/8;
+        const strip=box(101*Math.sin(a),94,104*Math.cos(a)-7,17,89,6,k%2?0x7b8254:0x4c5c37,'cloth');
+        strip.rotation.set(-.61,a,k%2?.28:-.3,'YXZ');
+      }
+    }
+  }else if(name==='Boris'||name==='Manaia'){
+    shell([[53,107,114],[59,109,117]],dark,'leather');
+    shell([[58,107,117],[76,134,128,11,0,-18],[103,137,123,17,-4,-27],
+      [132,105,98,11,-7,-24],[148,48,56,0,-12,-12],[152,0,0]],
+      name==='Boris'?0xb52525:0x19553f);
+    box(-44,95,119,23,26,7,brass,'steel').rotation.y=-.32;
+  }else if(name==='Maxim'){
+    shell([[50,107,117],[67,116,120],[93,123,124],[126,134,132],[139,116,115],[142,0,0]],0x344636,'cloth');
+    oval(0,48,104,104,9,65,black,'leather').rotation.x=.13;
+    shell([[57,112,122],[69,119,124]],0x171b18,'leather');
+    box(0,98,128,34,36,7,brass,'steel').rotation.z=.785;
+    box(0,98,133,22,22,4,0x9e3028).rotation.z=.785;
+  }else{
+    const c=name==='Tom'?0x252928:name==='Jack'?0xb89c6e:0x344b39;
+    shell([[45,106,119],[76,110,120],[115,90,104],[143,44,55],[150,0,0]],c,'cloth',30);
+    if(name==='Jack')oval(0,51,106,101,7,63,c,'cloth').rotation.x=.14;
+    const lens=name==='Tom'?0x43cba3:name==='Jack'?0x477f96:0x213436;
+    for(let s of [-1,1]){
+      oval(49*s,13,100,57,31,23,black,'rubber').rotation.y=s*.38;
+      oval(49*s,13,107,49,24,21,lens,name==='Tom'?'light':'glass').rotation.y=s*.38;
+      box(102*s,10,28,12,21,93,dark,'rubber').rotation.y=-s*.14;
+    }
+  }
+  if(helmet||name==='Tom'||name==='Jack'){
+    for(let s of [-1,1]){
+      const x=s*(biker?127:113);
+      oval(x,-4,-1,22,40,36,dark,'rubber');
+      oval(x+s*9,-4,-1,19,32,28,uniform,'paint');
+      if(!biker)box(s*85,-55,38,11,106,17,dark,'leather').rotation.z=-s*.52;
+    }
+    if(!biker&&ultra){
+      const a=new T.Vector3(-124,-16,11),b=new T.Vector3(-45,-65,112);
+      const arm=add(new T.CylinderGeometry(3,3,a.distanceTo(b),6),black,'rubber',...a.clone().lerp(b,.5));
+      arm.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),b.sub(a).normalize());
+      oval(-39,-65,114,16,8,9,dark,'rubber');
+    }
+  }
+}
