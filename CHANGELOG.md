@@ -33,3 +33,8 @@
 - Added closer pinch and wheel zoom, improved lighting in the rotatable previews, and kept weapons and hands together during movement. Stair climbs account for elevation. Bridge decks support models and selection markers. Tulips clear visible bases without exposing hidden units.
 - Static parts are batched per joint. Balanced reduces model detail. Remote animation playback no longer sends an old game state back to the active player.
 - Unit costs, combat stats and victory rules are unchanged.
+
+## Unreleased · Unit finder
+
+- The top-left counter shows your surviving units, including drones, garrisons and units that have already acted. Tap to select and center the next friendly unit without changing zoom or rotation. Repeated taps cycle through the army.
+- In local multiplayer the counter follows the active side. In solo and online matches it stays with your army. During the opponent’s turn you can inspect your units without issuing orders.
