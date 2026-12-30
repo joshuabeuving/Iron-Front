@@ -1,0 +1,215 @@
+import {territories as land,avalon} from './territories.js'
+import {defs,hero,unitCost,available} from './definitions.js'
+
+const sides=[0,1],pick=a=>a[Math.floor(Math.random()*a.length)]
+export const levels=['Recruit','Veteran','Elite']
+const modeList=['annihilation','domination','ctf']
+function legal(ok,reason='Order unavailable'){
+ if(!ok)throw Object.assign(Error(reason),{status:422})
+}
+const record=()=>({fought:0,won:0,lost:0,conquered:0,ceded:0,recruited:0,casualties:0,heroesLost:0,income:0,spent:0,peak:0,rounds:0})
+export function newCampaign(){
+ return {version:62,solo:false,difficulty:'Veteran',countries:[],nations:[null,null],owners:{},neutral:{},
+  players:sides.map(()=>({money:1500,army:[],skipped:false,stats:record()})),round:0,turn:0,priority:null,
+  pending:null,battle:null,seq:0,history:[],ledger:[],stage:'conquest',finished:false,winner:null,
+  recent:[[],[]],votes:[false,false]}
+}
+export const owned=(c,s)=>c.countries.filter(id=>c.owners[id]===s)
+export const income=(c,s)=>owned(c,s).length*250
+const rank=c=>levels.indexOf(c.difficulty)
+function roll(c){
+ let a,b
+ do{a=1+Math.floor(Math.random()*6);b=1+Math.floor(Math.random()*6)}while(a===b)
+ c.roll=[a,b];c.turn=c.priority=a>b?0:1;c.round++
+}
+function credit(c,s,amount,reason,id){
+ const p=c.players[s]
+ legal(p.money+amount>=0,'Insufficient treasury')
+ p.money+=amount
+ c.ledger.push({round:c.round,side:s,amount,reason,id})
+}
+function peak(c){for(const i of sides)c.players[i].stats.peak=Math.max(c.players[i].stats.peak,owned(c,i).length)}
+function initialize(c,s,m){
+ legal(!c.round&&c.nations[s]===null&&(s===0||c.nations[0]))
+ if(!s){
+  const list=m.countries
+  legal(Array.isArray(list)&&list.length>=2&&new Set(list).size===list.length&&list.every(id=>typeof id==='string'&&Object.hasOwn(land,id)),'Choose at least two countries')
+  c.countries=list.slice()
+  legal(levels.includes(m.difficulty))
+  c.difficulty=m.difficulty
+ }
+ legal(c.countries.includes(m.nation)&&!c.nations.includes(m.nation),'Select a different homeland')
+ c.nations[s]=m.nation
+ if(c.solo)c.nations[1]=pick(c.countries.filter(id=>id!==m.nation))
+ if(!c.nations[1])return
+ c.nations.forEach((id,i)=>c.owners[id]=i)
+ const rest=c.countries.filter(id=>!c.nations.includes(id))
+ for(let i=rest.length-1;i>0;i--){
+  const j=Math.floor(Math.random()*(i+1));[rest[i],rest[j]]=[rest[j],rest[i]]
+ }
+ if(!c.solo&&rest.length%2){
+  const id=rest.pop();c.owners[id]=null
+  c.neutral[id]=assemble(c,native(id),1000,20,[],id)
+ }
+ rest.forEach((id,i)=>c.owners[id]=c.solo?1:i%2)
+ roll(c);peak(c)
+}
+function choices(nation,holdings){
+ const homeland=land[nation]
+ const unlocks=new Set(holdings.map(id=>land[id].specialist))
+ const specialist=new Set(Object.values(land).map(v=>v.specialist))
+ return defs.filter(d=>d.persistent&&(specialist.has(d.i)?unlocks.has(d.i):available(d.i,homeland.name))).map(d=>{
+  const src=specialist.has(d.i)?[nation,...holdings].find(id=>holdings.includes(id)&&land[id].specialist===d.i):nation
+  return {i:d.i,name:hero(d)?homeland.heroes[defs.filter(hero).indexOf(d)]:d.name,nation:land[src].name,cost:unitCost(d.i,homeland.name)}
+ })
+}
+const native=id=>choices(id,[id])
+export function options(c,s){
+ return c.stage!=='conquest'&&s===c.resistance?native(c.nations[s]):choices(c.nations[s],owned(c,s))
+}
+function newUnit(c,d){return {...d,id:'u'+(++c.seq)}}
+const unique=(army,d)=>!hero(d)||!army.some(v=>v.name===d.name)
+function buy(c,s,i){
+ const p=c.players[s],d=options(c,s).find(d=>d.i===i)
+ legal(d&&unique(p.army,d),'Recruitment unavailable')
+ const v=newUnit(c,d);credit(c,s,-v.cost,'Recruit',v.id)
+ p.army.push(v);p.stats.spent+=v.cost;p.stats.recruited++
+}
+function refund(c,s,v,reason){
+ const amount=Math.floor(v.cost/2)
+ credit(c,s,amount,reason,v.id)
+ return amount
+}
+function assemble(c,menu,cash,slots,base,target){
+ const force=[],map=land[target]?.map
+ const strength=rank(c)
+ while(slots-->0){
+  const available=menu.filter(d=>d.cost<=cash&&unique([...base,...force],d))
+  if(!available.length)break
+  function score(d){
+   const count=base.concat(force).filter(v=>v.i===d.i).length
+   const utility=(d.i===land[target]?.specialist?6:0)+(map==='guadalcanal'&&d.kind==='amphibious'?4:0)
+   return (d.cost/45+utility*strength+Math.random()*3)/(1+count)
+  }
+  const d=strength?available.map(d=>[score({...d,kind:defs[d.i].kind}),d]).sort((a,b)=>b[0]-a[0])[0][1]:pick(available)
+  force.push(newUnit(c,d));cash-=d.cost
+ }
+ return force
+}
+function finishOpportunity(c){
+ if(c.turn===c.priority){c.turn=1-c.turn;return}
+ const amounts=sides.map(s=>income(c,s))
+ for(const s of sides){
+  credit(c,s,amounts[s],'Income')
+  c.players[s].stats.income+=amounts[s];c.players[s].stats.rounds++
+ }
+ const last=c.history.at(-1)
+ if(last?.round===c.round)last.income=amounts
+ roll(c)
+}
+export const allowanceFor=(c,s)=>c.pending?.funds[s]||0
+export const costOf=list=>list.reduce((sum,v)=>sum+v.cost,0)
+export function force(c,s){
+ const p=c.pending
+ return [...c.players[s].army.filter(u=>p.selected[s].includes(u.id)),...p.temporary[s]]
+}
+function invasion(c,s,target){
+ const stage=c.stage,final=stage!=='conquest',siege=stage==='avalon'
+ if(!final)legal(c.countries.includes(target)&&c.owners[target]!==s&&c.players[s].army.length&&owned(c,s).length,'Choose a hostile territory and field an army')
+ const defender=final?1-s:c.owners[target]
+ const funds=sides.map(i=>final?siege&&i!==s?1000:1250:i===defender?500:0)
+ c.pending={id:'b'+(++c.seq),target,stage,attack:s,defender,funds,map:siege?avalon.map:land[target].map,
+  mode:siege?'siege':final?'annihilation':pick(modeList),ready:[false,false],selected:[[],[]],temporary:[[],[]]}
+ c.turn=s
+ if(defender===null)c.pending.ready[1-s]=true
+}
+function prepare(c,s,m){
+ const p=c.pending
+ legal(!p.ready[s]&&!c.battle,'Army already confirmed')
+ const regular=c.stage==='conquest'
+ if(m.op==='toggle'){
+  legal(regular&&c.players[s].army.some(u=>u.id===m.idUnit))
+  const list=p.selected[s],index=list.indexOf(m.idUnit)
+  if(index<0)list.push(m.idUnit);else list.splice(index,1)
+ }else if(m.op==='temp'){
+  const d=options(c,s).find(v=>v.i===m.i)
+  legal(d&&costOf(p.temporary[s])+d.cost<=p.funds[s]&&unique(regular?c.players[s].army.concat(p.temporary[s]):p.temporary[s],d))
+  p.temporary[s].push(newUnit(c,d))
+ }else if(m.op==='removeTemp'){
+  p.temporary[s]=p.temporary[s].filter(u=>u.id!==m.idUnit)
+ }else if(m.op==='auto'){
+  autoPrepare(c,s)
+ }else{
+  legal(m.op==='confirm'&&force(c,s).length>0,'Choose at least one unit')
+  p.ready[s]=true
+ }
+ legal(force(c,s).length<=20,'Deploy at most 20 units')
+}
+function autoPrepare(c,s){
+ const p=c.pending
+ let army=c.stage==='conquest'?c.players[s].army.slice():[]
+ const reserve=rank(c)===2&&army.length>12&&owned(c,s).length>1?2:0
+ const defending=p.funds[s]===500
+ const weight=v=>v.cost+(v.i===land[p.target]?.specialist?130:0)+(p.mode==='ctf'&&defs[v.i].kind==='infantry'?50:0)
+ army.sort((a,b)=>weight(b)-weight(a))
+ p.selected[s]=army.slice(0,Math.min(defending?15:20,army.length-reserve)).map(v=>v.id)
+ p.temporary[s]=assemble(c,options(c,s),p.funds[s],20-p.selected[s].length,army,p.target)
+}
+function skip(c,s){
+ const player=c.players[s]
+ const forced=!owned(c,s).length||!player.army.length&&options(c,s).every(v=>v.cost>player.money)
+ legal(!player.skipped||forced,'Recruit and invade before skipping again')
+ player.skipped=!forced
+ finishOpportunity(c)
+}
+function computer(c){
+ const s=1,p=c.players[s]
+ if(c.pending){
+  if(c.pending.ready[s])return
+  autoPrepare(c,s);prepare(c,s,{op:'confirm'});return
+ }
+ const targets=c.countries.filter(id=>c.owners[id]!==s)
+ if(!owned(c,s).length||!targets.length)return skip(c,s)
+ const difficulty=rank(c)
+ const weight=id=>{
+  const d=land[id]
+  return (options(c,s).some(v=>v.i===d.specialist)?0:4)+p.army.filter(v=>v.i===d.specialist).length*2+
+   (id===c.nations[0]?difficulty:0)+(c.owners[id]===null?1:0)+Math.random()
+ }
+ const target=difficulty?targets.map(t=>[weight(t),t]).sort((a,b)=>b[0]-a[0])[0][1]:pick(targets)
+ const danger=owned(c,s).length===1||c.players[0].army.length>p.army.length
+ const reserve=danger?0:[0,80,180][difficulty]
+ const planned=assemble(c,options(c,s),Math.max(0,p.money-reserve),Math.max(0,22-p.army.length),p.army,target)
+ for(const d of planned)buy(c,s,d.i)
+ if(!p.army.length){
+  const cheap=options(c,s).find(d=>d.cost<=p.money)
+  if(!cheap)return skip(c,s)
+  buy(c,s,cheap.i)
+ }
+ invasion(c,s,target)
+}
+export function proceed(c){
+ // Only advance an AI opportunity. Human preparation and tactics are stable pause points.
+ if(!c.solo||c.finished||!c.round||c.battle)return
+ for(let i=0;i<6&&(c.pending?!c.pending.ready[1]:c.turn===1);i++)computer(c)
+}
+export function strategic(c,s,m){
+ legal(!c.finished&&!c.battle&&(!c.solo||s===0))
+ if(!c.round){legal(m.op==='choose');initialize(c,s,m)}
+ else if(c.pending)prepare(c,s,m)
+ else{
+  legal(c.turn===s&&c.stage==='conquest','Wait for your opportunity')
+  const p=c.players[s]
+  switch(m.op){
+   case 'buy':buy(c,s,m.i);break
+   case 'dismiss':{
+    const j=p.army.findIndex(u=>u.id===m.idUnit)
+    legal(j>=0);refund(c,s,p.army.splice(j,1)[0],'Dismissal');break
+   }
+   case 'invade':invasion(c,s,m.target);p.skipped=false;break
+   case 'skip':skip(c,s);break
+   default:legal(false)
+  }
+ }
+ proceed(c)
+}

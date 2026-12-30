@@ -47,3 +47,9 @@
 
 - Started after the local v0.61 checkpoint. Added an extensible registry and generated 240 geographic features from world-atlas 2 / Natural Earth at 1:50m with the Natural Earth projection. Included the upstream license. Added zoom, pan, ownership shading and accessible pin targets. USA temporarily uses Amazon Frontier.
 - Generated the asset successfully. Campaign state, country list, tactical integration and tests still pending.
+
+## v0.62 • Strategic turns and persistent forces
+
+- Implemented two-sided priority, a unified solo AI, equal online distribution and neutral defence, army inventory, recruiting, dismissal, skips, invasion mode selection, mobilisation and deployment validation. All spending uses current tactical prices.
+- node tests/strategy.js passed creation, economic, AI difficulty, mobilisation, foreign recruitment and extension assertions, including a sixth registry entry.
+- Next integrate tactical AI, durable battle resolution, final scenarios and browser interface.
