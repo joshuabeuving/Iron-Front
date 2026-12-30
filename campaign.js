@@ -213,3 +213,123 @@ export function strategic(c,s,m){
  }
  proceed(c)
 }
+
+function startBattle(c,game){
+ const p=c.pending
+ const neutral=p.defender===null
+ p.seats=neutral?[p.attack,null]:sides.slice()
+ const armies=p.seats.map(s=>{
+  const list=s===null?c.neutral[p.target]:force(c,s)
+  return {faction:land[s===null?p.target:c.nations[s]].name,force:list,
+   picks:defs.map(d=>list.filter(u=>u.i===d.i).length)}
+ })
+ c.battle=game.deploy({map:p.map,mode:p.mode,attacker:p.seats.indexOf(p.attack),wildlife:true},armies)
+ c.battle.battleId=p.id
+}
+function winner(b){
+ if(/blue/i.test(b.winnerText))return 0
+ if(/red/i.test(b.winnerText))return 1
+ if(/draw/i.test(b.winnerText))return null
+ const alive=sides.map(s=>b.units.some(v=>v.s===s&&v.hp&&v.campaignId))
+ return alive[0]===alive[1]?null:alive[0]?0:1
+}
+function champion(c,s,outcome){
+ c.finished=true;c.winner=s;c.outcome=outcome;c.stage='complete'
+}
+export function settle(c,id){
+ const p=c.pending,b=c.battle
+ legal(p&&p.id===id&&b?.finished&&b.battleId===id&&!c.history.some(h=>h.id===id),'Result already processed or battle unfinished')
+ const tactical=winner(b),won=tactical===null?null:p.seats[tactical],taken=won===p.attack
+ const loss=[[],[]],refunds=[0,0],dead=new Set(b.units.filter(v=>!v.hp&&v.campaignId).map(v=>v.campaignId))
+ for(const s of p.seats){
+  if(s===null)continue
+  const player=c.players[s],stats=player.stats
+  stats.fought++
+  if(s===won)stats.won++
+  else if(tactical!==null)stats.lost++
+  player.army=player.army.filter(v=>{
+   if(!dead.has(v.id))return true
+   loss[s].push({id:v.id,name:v.name})
+   stats.casualties++
+   if(hero(v))stats.heroesLost++
+   refunds[s]+=refund(c,s,v,'Casualty')
+   return false
+  })
+ }
+ if(p.defender===null){
+  if(taken)delete c.neutral[p.target]
+  else c.neutral[p.target]=c.neutral[p.target].filter(v=>!dead.has(v.id))
+ }
+ if(taken&&p.stage!=='avalon'){
+  c.owners[p.target]=p.attack;c.players[p.attack].stats.conquered++
+  if(p.defender!==null)c.players[p.defender].stats.ceded++
+  peak(c)
+ }
+ const prev=c.history.at(-1)?.expenditure||[0,0]
+ const expenditure=c.players.map(v=>v.stats.spent)
+ c.history.push({id,round:c.round,stage:p.stage,attack:p.attack,defender:p.defender,target:p.target,
+  mode:p.mode,winner:won,draw:tactical===null,taken,loss,refunds,expenditure,
+  purchases:expenditure.map((v,i)=>v-prev[i]),income:[0,0],turns:b.round})
+ c.pending=null;c.battle=null
+ if(p.stage==='avalon'){
+  c.avalonResult=taken?'Citadel captured':'Resistance held'
+  if(taken)champion(c,p.attack,'Avalon conquered')
+  else{
+   c.stage='counterattack'
+   invasion(c,c.resistance,c.nations[c.dominant])
+  }
+ }else if(p.stage==='counterattack'){
+  c.counterResult=taken?'Empire collapsed':'Resistance defeated'
+  champion(c,taken?c.resistance:c.dominant,c.counterResult)
+ }else{
+  const owner=sides.find(s=>owned(c,s).length===c.countries.length)
+  if(owner!==undefined){
+   c.stage='avalon';c.dominant=owner;c.resistance=1-owner
+   invasion(c,owner,'AV')
+  }else finishOpportunity(c)
+ }
+ proceed(c)
+}
+// The enclosing database transaction or local copy-on-write commits the whole
+// transition, including a decisive battle, economy and next strategic priority.
+export function campaignAction(c,s,m,engine){
+ legal(c.version===62&&!c.finished&&(!c.solo||s===0))
+ const playing=!!c.battle
+ if(!playing)strategic(c,s,m)
+ if(!c.pending?.ready.every(Boolean))return
+ const p=c.pending,game=engine()
+ if(!playing)startBattle(c,game)
+ else{
+  const b=c.battle
+  legal(m.op==='order'&&p.seats[b.side]===s&&m.order?.revision===b.revision&&m.order.round===b.round&&m.order.phase===b.phase,'Stale or inactive order')
+  game.load(b)
+  const result=game.order(m.order,b.side)
+  const changed=t=>JSON.stringify([t.side,t.round,t.phase,t.units.map(u=>[u.hp,u.q,u.r,u.spent,u.partner,u.carrier,u.used,u.cool,u.command]),t.effects.length])
+  legal(changed(b)!==changed(result))
+  c.battle=result
+ }
+ if(!c.battle.finished&&(c.solo||p.defender===null)&&c.battle.side===1)c.battle=game.computer(c.difficulty)
+ c.battle.battleId=p.id
+ if(c.battle.finished)settle(c,p.id)
+}
+export function campaignView(row,seat,summary,engine){
+ const c=row.state,p=c.pending
+ const turn=c.battle?p.seats[c.battle.side]:p?p.ready[seat]?1-seat:seat:!c.round?Number(!!c.nations[0]):c.turn
+ const out={id:row.id,pin:row.pin,seat,revision:row.revision,joined:!!row.red,votes:c.votes,turn,solo:c.solo,
+  nations:c.nations,counts:sides.map(s=>owned(c,s).length),stage:c.stage,round:c.round,finished:c.finished,target:p?.target,
+  tactical:c.battle?{round:c.battle.round,phase:c.battle.phase}:null}
+ if(summary)return out
+ // Exclude the other side's purchase ledger, undeployed army and choices.
+ const {battle,neutral,recent,ledger,...rest}=c
+ out.campaign={...rest,ledger:ledger.filter(t=>t.side===seat),players:c.players.map((v,i)=>i===seat?v:{stats:v.stats,count:v.army.length})}
+ if(p){
+  const hide=a=>a.map((v,i)=>i===seat?v:[])
+  out.campaign.pending={...p,temporary:hide(p.temporary),selected:hide(p.selected)}
+ }
+ if(battle&&p.seats.includes(seat)){
+  const game=engine()
+  game.load(battle)
+  out.role=p.seats.indexOf(seat);out.battle=game.view(out.role)
+ }
+ return out
+}

@@ -53,3 +53,9 @@
 - Implemented two-sided priority, a unified solo AI, equal online distribution and neutral defence, army inventory, recruiting, dismissal, skips, invasion mode selection, mobilisation and deployment validation. All spending uses current tactical prices.
 - node tests/strategy.js passed creation, economic, AI difficulty, mobilisation, foreign recruitment and extension assertions, including a sixth registry entry.
 - Next integrate tactical AI, durable battle resolution, final scenarios and browser interface.
+
+## v0.62 • Tactical integration and endgame
+
+- Tactical deployments carry stable strategic IDs and native nationality, with AI phases using the existing planner. Results process permanent losses, refunds, territory transfer, history and final resistance stages together. Scenario formations use separate budgets. A tied final scenario favours its defender.
+- node tests/conquest.js passed strategic assertions and scripted settlements for all three final outcomes, duplicate settlement rejection, and several actual tactical phases with Recruit, Veteran and Elite solo AI.
+- Online campaign storage, UI, local saves, extended end-to-end testing and hosted verification still pending.
