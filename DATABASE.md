@@ -2,6 +2,21 @@
 
 Use the existing Supabase **Iron side** project. No additional subscription or account system is needed. The hosted database is separate from the local test databases.
 
+## Hosted status
+
+Iron side has both migrations installed. No manual SQL setup remains for this project.
+
+| Supabase migration version | Repository SQL |
+|---|---|
+| 20261230214224 · iron_front_061_battles | migrations/061_battles.sql |
+| 20261230214225 · iron_front_062_campaigns | migrations/062_campaigns.sql |
+
+The three tables are private. RLS without public policies is intentional. The server connects as the table owner and validates game membership. Browser clients never need direct table grants. See the [Supabase advisory](https://supabase.com/docs/guides/database/database-linter?lint=0008_rls_enabled_no_policy).
+
+Direct hosted SQL checks passed for tactical and campaign state, revision protection and cleanup. Production has a sensitive POSTGRES_URL associated with the matching Supabase integration. No preview binding was present. A protected preview still needs a server-only pooled connection to verify the deployed API and two-browser reconnection. Keep access limited to trusted preview code.
+
+## Provisioning a fresh environment
+
 1. Open the Supabase SQL Editor for Iron side. As the database owner, run [061_battles.sql](migrations/061_battles.sql) in full, then [062_campaigns.sql](migrations/062_campaigns.sql) in full. Both transactions are safe to repeat. The second migration depends on the first.
 2. Keep the iron_front schema outside the exposed Data API schemas. The table owner runs the server queries. The application does not need anonymous, authenticated or service-role Data API access.
 3. In the Vercel iron-front project, keep POSTGRES_URL server-only. Use the existing transaction pooler connection with TLS. The application uses unnamed queries and pins a connection for each transaction. Configuring a protected preview requires a corresponding server-only preview environment variable. Production-only settings are not automatically present on previews.
