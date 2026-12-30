@@ -13,7 +13,7 @@ export const territories={}
 export function registerTerritory(name,f,region){
  const [feature,x,y,map,art]=region
  territories[f.territory]={id:f.territory,name,feature,x,y,map,flag:f.flag,flagAsset:f.flagAsset,
-  specialist:f.specialist,unitName:defs[f.specialist]?.name,heroes:f.heroes,ai:f.doctrines||name,art:'victory-'+art+(['usa','aotearoa','russia'].includes(art)?'-2':'')+'.jpg'}
+  specialist:f.specialist,unitName:defs[f.specialist]?.name,heroes:f.heroes,ai:f.doctrines||name,art:'victory-'+art+(['aotearoa','russia'].includes(art)?'-2':'')+'.jpg'}
 }
 for(const [name,f] of Object.entries(factions))registerTerritory(name,f,regions[f.territory])
 export const avalon={id:'AV',name:'Avalon',x:490,y:191,map:'fort',flag:'⚑'}
