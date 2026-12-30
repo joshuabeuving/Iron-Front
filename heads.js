@@ -13,6 +13,8 @@ const profile = [
 ];
 
 const portraits = {
+  Kaleo:{jaw:1.04,nose:1.22,hair:0x171415,beard:1,brow:6},
+  Tavita:{jaw:1.14,nose:1.15,hair:0x241d1c,beard:2,brow:5},
   Birendra:{jaw:1.04,nose:1.12,hair:0x493733,beard:1,brow:6},
   Arjun:{jaw:1.1,nose:.98,hair:0x251d1a,beard:0,brow:7},
   Boris:   {jaw:1.13, nose:1.13, hair:0x49332b, beard:2, brow:7},
@@ -201,6 +203,21 @@ export function soldierHead(g, appearance, kit) {
     oval(0,84,129,18,14,4,brass,'brass');
   }else if(i===10){
     oval(0,78,-6,89,55,96,skin);
+  }else if(name==='Kaleo'||name==='Tavita'){
+    const tall=name==='Kaleo'
+    shell([[53,108,116],[96,108,113],[131,85,81],[154,0,0]],hair,'plain',36)
+    for(let n=0;n<(ultra?29:16);n++){
+      const a=n*2.4,r=Math.sqrt(n/(ultra?29:16))
+      oval(Math.sin(a)*98*r,147-67*r*r,Math.cos(a)*107*r-9,24,tall?38:21,25,hair)
+    }
+    if(!tall){
+      box(0,8,109,66,8,9,black,'steel')
+      for(let s of [-1,1]){
+        oval(45*s,5,106,49,33,11,black,'rubber').rotation.y=s*.37
+        oval(45*s,5,111,43,26,10,0x152732,'glass').rotation.y=s*.37
+        box(91*s,9,58,8,10,83,black,'rubber')
+      }
+    }
   }else if(name==='Arjun'){
     shell([[49,104,116],[67,108,119],[72,103,114]],0x651e26,'leather',23);
     for(let n=-3;n<=3;n++)oval(18*n,111-Math.abs(n)*4,-16,23,29,81,hair).rotation.x=.29;

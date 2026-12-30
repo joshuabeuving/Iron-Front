@@ -24,6 +24,7 @@ export function surface(id,ultra){
  return {map:photo(id),normalMap:ultra?photo(id,true):null}
 }
 export function groundType(map,t){
+ if(t.beach)return 'aerial_ground_rock'
  if(t.water||t.bridge)return map==="amazon"?"leafy_grass":"grass"
  if(map==='snow')return 'snow_02'
  if(map==='fort')return t.street?'cobblestone_floor_05':'aerial_ground_rock'

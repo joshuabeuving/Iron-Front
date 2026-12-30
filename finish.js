@@ -5,6 +5,7 @@ import {surface,groundType} from './environment.js'
 // Palette values are pigment colours. Badges, optics and team colours keep
 // their own albedo irrespective of the surface underneath a miniature.
 const palettes = {
+ guadalcanal:[0x657241,0x354337,0xe6ca85,0x484534,0xc0ad79],
  highlands:[0x738144,0x333e32,0xc3b27e,0x53473b,0x75634a],
  snow:   [0xd6e0e1,0x849ca8,0x54606b,0x495465,0xe6f4ff],
  grass:  [0x7f8753,0x414d32,0xc3ac78,0x4b4e34,0x75563a],
@@ -14,6 +15,7 @@ const palettes = {
  studio: [0x859060,0x475542,0xb7af87,0x525647,0x906f4a]
 }
 const doctrines = {
+ 'Solomon Islands':[0x436440,0x232e2e,0xf5c63b],
  Nepal:[0x647240,0x41432d,0xc21836],
  Russia: [0x758253,0x464d3d,0x91241e],
  USA: [0xbdab80,0x61584a,0x305477],
@@ -60,7 +62,7 @@ function grain(){
  noise.needsUpdate=true
  return noise
 }
-const finishes={cloth:1,paint:2,steel:3,rubber:4,glass:5,light:6,skin:7,leather:8,brass:9,earth:10}
+const finishes={cloth:1,paint:2,steel:3,rubber:4,glass:5,light:6,skin:7,leather:8,brass:9,earth:10,hibiscus:11}
 
 function material(kit){
  const mat=new T.MeshStandardMaterial({vertexColors:true,roughness:.83,metalness:0})
@@ -68,7 +70,7 @@ function material(kit){
  mat.customProgramCacheKey=()=>kit.ultra?'field-finish-v1':'field-finish-basic-v1'
  mat.onBeforeCompile=shader=>{
   Object.assign(shader.uniforms,{
-   pigment:{value:grain()},earth:{value:earth},field:{value:kit.terrain==='studio'?0:1},shade:{value:new T.Color(kit.shade)},
+   printSeed:{value:kit.pattern||0},pigment:{value:grain()},earth:{value:earth},field:{value:kit.terrain==='studio'?0:1},shade:{value:new T.Color(kit.shade)},
    flecks:{value:new T.Color(kit.fleck)},dirt:{value:new T.Color(kit.dirt)},
    chunky:{value:kit.i===9||kit.i===10?-1:kit.faction==='Russia'?1:0}
   })
@@ -76,13 +78,23 @@ function material(kit){
    #include <begin_vertex>
    vFinish=finish;
   `)
-  shader.fragmentShader='varying vec4 vFinish; uniform sampler2D pigment,earth; uniform float field; uniform vec3 shade, flecks, dirt; uniform float chunky;\n'+shader.fragmentShader
+  shader.fragmentShader='varying vec4 vFinish; uniform sampler2D pigment,earth; uniform float field; uniform vec3 shade, flecks, dirt; uniform float chunky,printSeed;\n'+shader.fragmentShader
   shader.fragmentShader=shader.fragmentShader.replace('#include <color_fragment>',`
    #include <color_fragment>
    float kind=floor(vFinish.w+.5);
    vec3 surf=vFinish.xyz;
    vec2 st=vec2(surf.x*.89+surf.z*.54, surf.y+surf.z*.69-surf.x*.35);
    float maskWear=0.;
+   if(kind==11.){
+    vec2 uv=st*(8.+mod(printSeed,4.))+printSeed;
+    uv.x+=.5*mod(floor(uv.y),2.);
+    vec2 petal=fract(uv)-.5;
+    float angle=atan(petal.y,petal.x)+floor(uv.x)*.71;
+    float r=length(petal);
+    float edge=.26+.10*cos(5.*angle);
+    diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.95,.83,.54),1.-smoothstep(edge-.025,edge+.025,r));
+    diffuseColor.rgb=mix(vec3(.96,.41,.035),diffuseColor.rgb,smoothstep(.04,.09,r));
+   }
    if(kind==10.){
     vec2 uv=surf.xz*.39+.5;
     float grain=texture2D(pigment,uv*1.72).g;

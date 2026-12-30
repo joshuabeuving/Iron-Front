@@ -1,3 +1,29 @@
+# Iron Front v0.60 — Solomon Islands Expansion
+
+## Solomon Islands
+
+- Recruit the Island Raider for 100 points, Kaleo for 200 and Tavita for 175. They join Assault, Medic, Engineer, Recon, Tank, Motorcycle and Amphibious APC in the Solomon Islands roster. The usual army limits and unique hero restrictions apply.
+- Island Hopper lets the three specialists swim for 2 MP per water hex. Submerged units can fire and can be hurt by area attacks. Neighbours alone cannot spot them. An attack reveals the attacker for the rest of the round, even if they leave the water and swim back in.
+- Drowning kills a visible adjacent enemy on foot in the water or on a beach. Sabotage deals 2 HP and stops a vehicle from moving next round. Both recharge in three rounds.
+- Kaleo summons a reef shark. In the movement phase, select an adjacent friendly swimmer or shark and use **Swim with** to combine the two remaining budgets. Preview both routes and confirm, separate or switch riders. A bite deals 3 HP and costs the shark.
+- Tavita summons a Sanford’s sea eagle. It reveals hidden enemies and traps within five hexes. A gunner needs a natural six to hit it. A swoop deals 2 HP to an enemy on foot within three hexes and costs the eagle.
+- Tavita can also build two permanent bunkers with 5 HP each. Turn the entrance toward an accessible land hex. Either side can occupy a bunker with one infantry unit or hero. Occupants gain two hexes of shooting range. Incoming attacks wear down the concrete. After collapse the occupant keeps their remaining health.
+- Summoning and bunker deployment unlock in round six and recharge after five rounds. Companions remain until killed or sacrificed. They cannot capture, carry flags or keep a defeated army in play.
+- The faction registry records the homeland, specialist unlock, native heroes and AI doctrines. Original nationality is independent of team. Summons have no recruitment price, persistence or refund value. No strategic campaign or persistent account system is included.
+
+## Guadalcanal
+
+- Five islands, three central objectives and five crossings support Annihilation, Domination and Capture the Flag. Siege retains its citadel.
+- West to A, east to A and east to C have wooden spans. West to B and B to C have permanent crossings. Burning a span requires a remaining land route from both deployments to every central objective. Three WWII bunkers use the same entrance and protection rules as constructed bunkers, with 3 HP.
+- Two optional saltwater crocodiles patrol under bridges after combat, pursue within three hexes and bite for 2 HP. They spare native Solomon Islands units regardless of the controlling army.
+- Island Fortress, Coastal Patrol and Tidal Ambush adapt to the fighting. The AI considers sea routes, landings, air reconnaissance, companion attacks, shark travel, bunkers and wildlife across all three difficulty levels.
+
+## Changes for all armies
+
+- Jack’s drone can dive up to three hexes and detonate on one hex. A drone and a hostile eagle colliding during movement both die without causing a ground blast.
+- Sandbags line shared hex edges. Crossing on foot costs +1 MP per wall. Tanks, motorcycles and APCs flatten only crossed segments. Amber destinations indicate a crossing. Confirm the displayed route before spending points.
+- The multiplayer host resolves guest orders, dice and neutral activations. Orders include the active turn and revision. The host withholds concealed locations, movement and hidden traps from guest snapshots. Both players need the same game version.
+
 # Iron Front v0.59 — Nepal Expansion
 
 ## Nepal

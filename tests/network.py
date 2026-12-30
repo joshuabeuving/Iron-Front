@@ -1,5 +1,5 @@
 """Two real tabs. A local channel substitutes only for PeerJS signalling and WebRTC."""
-def exercise(p, q, nepal=False):
+def exercise(p, q, nepal=False, pacific=False):
     def run(page, code):
         return page.evaluate('code=>run(code)', code)
 
@@ -18,6 +18,8 @@ def exercise(p, q, nepal=False):
         }""" % i)
     p.tap('#buildBody button:nth-child(2)')
     wait(q, "buildStep==='faction'")
+    if pacific:
+        return islands(p, q, run, wait)
     if nepal:
         return highlands(p, q, run, wait)
     run(q, "$('f2').value='Russia';picks[1]=[1,0,0,0,0,0,0,0,0,0,1,1];buildStep='roster';$('buildNext').onclick()")
@@ -62,9 +64,11 @@ def exercise(p, q, nepal=False):
     run(q, """{
         const w=units[4]
         ability=0;castAbility(w,tile(17,12))
-        hurt(units[1],4);hurt(units[2],6);update();sync()
+        update();sync()
     }""")
-    wait(p,'units[1].duck&&units[2].hp===0&&tile(17,12).water&&burning(tile(17,12))!=null')
+    wait(p,'tile(17,12).water')
+    run(p,'hurt(units[1],4);hurt(units[2],6);update();sync()')
+    wait(q,'units[1].duck&&units[2].hp===0&&tile(17,12).water&&burning(tile(17,12))!=null')
     signature="""JSON.stringify(units.map(u=>[u.uid,u.q,u.r,u.hp,u.carrier,u.spent,u.duck,u.cool,u.appearance]))"""
     assert run(p,signature)==run(q,signature)
     assert run(p,'units[1].hp===1&&!units[0].carrier&&units[0].hp===2')
@@ -145,8 +149,8 @@ def highlands(p, q, run, wait):
         for tab in [p,q]:
             wait(tab, f'phase!=={phase_id}||side!=={active}')
     assert run(q, 'phase===1&&side===1&&!finished')
-    run(q,'hurt(livingBeast(),10);update();sync()')
-    wait(p,'!livingBeast()')
+    run(p,'hurt(livingBeast(),10);update();sync()')
+    wait(q,'!livingBeast()')
     assert run(p,"""(()=>{const st=snapshot();st.units.at(-1).hp=10;return !validSnapshot(st)})()""")
     print('No client movement forgery or neutral resurrection')
     # Hand off to red movement in the next round and drive through a real forest.
@@ -158,7 +162,7 @@ def highlands(p, q, run, wait):
         for tab in [p,q]:
             wait(tab, f'phase!=={phase_id}||side!=={active}')
     assert run(q, 'round===4&&phase===0&&side===1')
-    forest = run(q, """(()=>{
+    forest = run(p, """(()=>{
         const g=units[3],tank=units[7]
         const t=tiles.find(t=>t.tree&&t.q>5&&t.q<14&&Math.abs(t.r-12)>3&&
           [-2,-1,1].every(d=>!tile(t.q+d,t.r).block))
@@ -170,11 +174,56 @@ def highlands(p, q, run, wait):
         return [t.q,t.r]
     })()""")
     x, y = forest
-    wait(p, f'units[3].r==={y}&&units[3].q==={x}')
-    assert run(q, 'units[3].hp>0&&!units[3].g.visible&&!units[3].stones?.visible')
+    wait(q, 'units[3].redacted')
+    assert run(q, 'units[3].hp===0&&units[3].q===0&&!units[3].g.visible&&!units[3].stones?.visible')
     assert run(p, 'units[3].g.visible')
     assert run(q, f'performMove(units[7],tile({x+1},{y}))')
     run(q, 'update();sync()')
     wait(p, f'units[3].hp===0&&!tile({x},{y}).tree&&units[7].q==={x+1}')
+    wait(q,"!units[3].redacted&&units[3].hp===0")
     assert run(p, signature)==run(q, signature)
     print('Tree concealment, intermediate tank crush, casualty and cleared terrain matched')
+
+
+def islands(p, q, run, wait):
+    for tab, i in [(q, 1), (p, 0)]:
+        tab.tap('#factions .solomonCard')
+        run(tab, f"picks[{i}]=[0,0,0,0,1,1,0,0,0,0,0,0,0,0,1];$('buildNext').onclick()")
+        if i:
+            wait(p, '!!remoteArmy')
+    p.tap('#pacificPick')
+    run(p, "die=(()=>{let i=0;return ()=>i++%2?1:6})();$('buildNext').onclick()")
+    wait(q, '!setup')
+    assert run(q, 'units.length===8&&wildlifeEnabled&&validSnapshot(snapshot())')
+    run(p,"""{
+        round=1;units[0].cool=units[1].cool={};units[4].cool={};phase=1
+        for(const [j,[q,r]] of [[10,19],[2,12],[11,19],[24,12],[13,19],[14,19]].entries()){
+           const u=units[j],h=tile(q,r)
+           u.q=q;u.r=r;u.g.position.set(h.x,0,h.z)
+        }
+        ability=1;castAbility(units[0],tile(10,18))
+        ability=2;placement={u:units[1],a:2,t:tile(3,12),rot:3}
+        castAbility(units[1],tile(3,12))
+        update();sync()
+    }""")
+    wait(q, 'units.length===9&&tile(3,12).hp===5')
+    assert run(q,'[0,2,8].every(j=>units[j].redacted&&!units[j].hp&&!units[j].q&&!units[j].r)')
+    assert run(p,'units[8].hp===5&&units[8].master===units[0].uid')
+    print('Host masks submerged actors and restores directional bunker')
+    p.tap('#next')
+    wait(q,'side===1&&phase===1')
+    run(q,"ability=1;castAbility(units[4],tile(12,19))")
+    wait(q,'units.length===10&&units[8].hp===5')
+    assert run(q,'units[2].g.visible&&units[0].g.visible&&units[9].master===units[4].uid')
+    print('Guest eagle order revealed all three contacts')
+    run(q,'ability=0;castAbility(units[9],units[2])')
+    wait(p,'!units[9].hp')
+    wait(q,'!units[9].hp&&units[2].redacted')
+    assert run(p,'units[2].hp===2&&units[0].hp===6')
+    run(q,"conn.send({kind:'state',state:{...snapshot(),finished:true}})")
+    q.tap('#next')
+    for tab in [p,q]:
+        wait(tab,'round===2&&phase===0')
+        assert run(tab,'!finished&&units.slice(6,8).every(v=>v.lastActivation===1)')
+    assert run(p,'JSON.stringify(units.slice(6,8).map(coord))')==run(q,'JSON.stringify(units.slice(6,8).map(coord))')
+    print('Swoop, redaction, forged state rejection and host-only crocodile patrol matched')

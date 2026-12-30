@@ -1,7 +1,28 @@
 // The numeric slot is part of the original network protocol. Never renumber it.
 // slot, identity, class, cost, move/attack/defence/HP, range, ability IDs, recharge, display names
 export const GURKHA=12,YETI=13,NEUTRAL=2
-export const flags={Russia:'🇷🇺',USA:'🇺🇸','New Zealand':'🇳🇿',Nepal:'🇳🇵'}
+export const ISLANDS='Solomon Islands', RAIDER=14, SHARK=15, EAGLE=16, CROC=17, DRONE=8
+export const factions={
+ Russia:{territory:'RU',flag:'🇷🇺',heroes:['Boris','Maxim'],specialist:10},
+ USA:{territory:'US',flag:'🇺🇸',heroes:['Tom','Jack'],specialist:9},
+ 'New Zealand':{territory:'NZ',flag:'🇳🇿',heroes:['Manaia','Jackson'],specialist:9},
+ Nepal:{territory:'NP',flag:'🇳🇵',heroes:['Birendra','Arjun'],specialist:GURKHA},
+ [ISLANDS]:{territory:'SB',flag:'🇸🇧',flagAsset:'solomons.svg',color:'#118764',homeland:'guadalcanal',
+   heroes:['Kaleo','Tavita'],nativeHeroesOnly:true,specialist:RAIDER,recruitUnlock:[RAIDER],
+   doctrines:{defensive:'Island Fortress',balanced:'Coastal Patrol',aggressive:'Tidal Ambush'}}
+}
+const byFaction=key=>Object.fromEntries(Object.entries(factions).map(([name,v])=>[name,v[key]]))
+export const flags=byFaction('flag'),names=byFaction('heroes')
+export const hopper=u=>u?.i===RAIDER||u?.name==='Kaleo'||u?.name==='Tavita'
+export const flying=u=>u?.i===DRONE||u?.i===EAGLE
+export const summoned=u=>flying(u)||u?.i===SHARK
+export const armyUnit=u=>u.s!==NEUTRAL&&!!defs[u.i]?.persistent
+export const originalNation=(i,f)=>({[RAIDER]:ISLANDS,[SHARK]:ISLANDS,[EAGLE]:ISLANDS,10:'Russia',[GURKHA]:'Nepal',[DRONE]:'USA'})[i]??f
+export const islandBriefs={
+ 'Island Raider':['Assault rifle and machete.','Swim at 2 MP and fire in water. Hidden underwater until detected or attacking this round. Native troops are safe from crocodiles.','From water, kill an adjacent visible enemy on foot in water or on a beach. 3 rounds.','Deal 2 HP to an adjacent vehicle and immobilize it next round. 3 rounds.'],
+ Kaleo:['The Sea Hunter · Assault rifle and knife.','Swim at 2 MP and shoot submerged. Hidden until detected or attacking this round. Immune to crocodiles.','Summon one reef shark within 3 water hexes. Bite once for 3 HP and lose the shark. Available after 5 rounds.','In movement select the shark beside Kaleo or a Raider in water. Pool remaining points at 2 per step. Detach or switch without refunds.'],
+ Tavita:['The Island Guardian · Light machine gun.','Swim at 2 MP and shoot submerged. Hidden until detected or attacking this round. Immune to crocodiles.',"Summon one Sanford’s sea eagle after 5 rounds. Reveal enemies and traps within 5. Evasive Flight requires a natural 6 to hit. Swoop once within 3 for 2 HP or collide with a drone.",'Build up to two 5 HP bunkers after 5 rounds. Rotate the entrance. One troop on foot gains +2 range. Occupants survive destruction.']
+}
 export const highlander=u=>u.i===GURKHA||u.name==='Birendra'||u.name==='Arjun'
 export const climbs=u=>u.i===GURKHA||u.i===YETI
 export const directTarget=(u,v)=>!(vehicle(u)&&['Tom','Arjun'].includes(v.name))&&(u.name!=='Arjun'||foot(v))
@@ -11,6 +32,10 @@ export const mountainSkills={
  Gurkha:['Mountain infantry · Assault rifle and kukri.','Occupy trees to hide until an enemy is adjacent. Tanks crush tree occupants.','Enter and stop on rocks for 1 movement point.','Enemies see a moving, targetable rock until adjacent or you attack. Restores next round.']
 }
 const rows=[
+ [RAIDER,'Island Raider','infantry',100,[7,4,3,4],10,['hopper','drown','sabotage'],[0,3,3],['Island Hopper','Drowning','Sabotage']],
+ [SHARK,'Reef Shark','companion',0,[9,3,3,5],1,['bite'],[0],['Shark Bite']],
+ [EAGLE,'Sea Eagle','companion',0,[12,2,4,3],3,['swoop'],[0],['Swoop Attack']],
+ [CROC,'Saltwater Crocodile','beast',0,[6,3,3,6],1,['snap'],[0],['Bite']],
  [GURKHA,'Gurkha','infantry',95,[7,4,3,4],10,['tree','climb','disguise'],[0,0,0],['I Am Groot','Mountain Born','Solid as a Rock']],
  [YETI,'Yeti','beast',0,[5,5,4,10],1,['detect','slam','beast'],[0,3,0],['Primal Instinct','Ground Slam','Mountain Beast']],
  [0,'Assault','infantry',60,[6,3,2,3],12,[0,1,2],[3,3,2],['Grenade Throw','Sandbag Barricade','Shotgun Spree']],
@@ -21,13 +46,15 @@ const rows=[
  [5,'Hero 2','hero',175,[4,4,3,6],12,[],[],[]],
  [6,'Tank','vehicle',260,[4,5,5,8],16,[18,19,20],[3,3,4],['Dual Shell Strike','Reinforced Armour','Personnel Scan']],
  [7,'Motorcycle','vehicle',90,[6,2,2,4],8,[21,22,23],[0,3,3],['Off-Road Traversal','Drive-by Attack','Motor Rocket']],
- [8,'Recon Drone','drone',0,[10,0,2,2],1,['detonate'],[0],['Self-Destruct']],
+ [8,'Recon Drone','drone',0,[10,0,2,2],1,['detonate'],[0],['Diving Detonation']],
  [9,'Gunslinger','infantry',85,[7,3,2,3],5,['split','knife','duck'],[2,3,0],['Split Shot',"That's Not a Knife",'Duck and Cover']],
  [10,'Gulag Warrior','infantry',100,[6,4,2,5],10,['molotov','rage','pierce'],[4,3,3],['Molotov Cocktail','Rage','Armour-Piercing Bullets']],
  [11,'Amphibious APC','amphibious',180,[7,3,4,6],12,['swim','transport','suppress'],[0,0,3],['Amphibious','Troop Transport','Suppressive Fire']]
 ]
-export const names={Nepal:['Birendra','Arjun'],Russia:['Boris','Maxim'],USA:['Tom','Jack'],'New Zealand':['Manaia','Jackson']}
+
 const heroes={
+ Kaleo:{cost:200,move:7,range:10,cool:[0,5,0],keys:['hopper','summonShark','taxi']},
+ Tavita:{cost:175,move:6,cool:[0,5,5],keys:['hopper','summonEagle','bunker']},
  Birendra:{cost:175,move:5,cool:[0,0,3]},
  Arjun:{cost:200,move:7,hp:7,atk:5,range:1,melee:2,cool:[0,3,0]},
  Boris:{cost:200,move:6,cool:[3,0,3]},Maxim:{cost:175,cool:[3,4,3]},
@@ -35,6 +62,8 @@ const heroes={
  Manaia:{cost:150,cool:[4,4,4]},Jackson:{cost:175,hp:7,range:1,cool:[3,5,3]}
 }
 const heroSkills={
+ Kaleo:['Island Hopper','Shark Summon','Shark Swimmer'],
+ Tavita:['Island Hopper','Eyes of the Eagle','Bunker Deployment'],
  Birendra:['I Am Groot','Toughen Up','Fire Squad'],
  Arjun:['I Am Groot','Kukris Tornado','One With the Earth'],
  Boris:['Minigun Barrage','Timber Clearance','Russian Nuke'],
@@ -48,27 +77,28 @@ export const skillsFor=(name,i)=>heroSkills[name]||defs[i].skills
 export const defs=[]
 for(const [i,name,kind,cost,stats,range,keys,cool,skills] of rows){
  defs[i]={i,name,kind,cost,stats,range,keys,cool,skills,shoot:i===9?2:1,melee:i===YETI?3:i===10?2:1,
-   factions:i===GURKHA?['Nepal']:i===YETI?[]:i===10?['Russia']:i===9?['USA','New Zealand']:i===8?[]:Object.keys(names)}
+   temporary:summoned({i}),persistent:!summoned({i})&&kind!=='beast',refundable:!summoned({i})&&kind!=='beast',
+   factions:summoned({i})||kind==='beast'?[]:Object.keys(factions).filter(f=>![GURKHA,RAIDER,9,10].includes(i)||factions[f].specialist===i)}
 }
 export const types=defs.map(d=>d.name),stats=defs.map(d=>d.stats)
 export const regular=u=>defs[u.i].kind==='infantry',hero=u=>defs[u.i].kind==='hero'
 export const foot=u=>regular(u)||hero(u),amphibious=u=>defs[u.i].kind==='amphibious'
 export const vehicle=u=>amphibious(u)||defs[u.i].kind==='vehicle'
 export const meleeDice=u=>heroes[u.name]?.melee??defs[u.i].melee
-export const canCapture=(u,mode)=>u.s!==NEUTRAL&&!u.carrier&&u.hp>0&&(mode==='domination'?u.i!==8:foot(u)||mode==='ctf'&&u.i===7)
+export const canCapture=(u,mode)=>armyUnit(u)&&!u.carrier&&u.hp>0&&(mode==='domination'?u.i!==8:foot(u)||mode==='ctf'&&u.i===7)
 export const available=(i,f)=>defs[i]?.factions.includes(f)
 export const unitCost=(i,f)=>heroes[names[f]?.[i-4]]?.cost??defs[i].cost
 export const weaponRange=u=>heroes[u.name]?.range??defs[u.i].range
-export const skillKey=(u,a)=>hero(u)?heroSkills[u.name]?.[a]:defs[u.i].keys[a]
+export const skillKey=(u,a)=>hero(u)?(heroes[u.name]?.keys||heroSkills[u.name])?.[a]:defs[u.i].keys[a]
 export const cooldown=(u,a)=>(heroes[u.name]||defs[u.i]).cool[a]
 export function unitStats(i,name){
  const [move,atk,def,hp]=stats[i]
  return [heroes[name]?.move??move,heroes[name]?.atk??atk,def,heroes[name]?.hp??hp]
 }
-export const canSwim=u=>amphibious(u)||u.i===3||u.name==='Manaia'
-export const stepCost=(u,t)=>u.i===8||climbs(u)||highlander(u)&&t.tree?1:t.water||((t.rock||t.tree&&(t.jungle||u.i===6))&&u.name!=='Manaia')?2:1
+export const canSwim=u=>hopper(u)||u.i===SHARK||u.i===CROC||amphibious(u)||u.i===3||u.name==='Manaia'
+export const stepCost=(u,t)=>flying(u)||u.i===SHARK||u.i===CROC||climbs(u)||highlander(u)&&t.tree?1:t.water||((t.rock||t.tree&&(t.jungle||u.i===6))&&u.name!=='Manaia')?2:1
 export function validRoster(p,f,limit){
- if(!Object.hasOwn(names,f)||!Array.isArray(p)||![8,12,defs.length].includes(p.length))return false
+ if(!Object.hasOwn(names,f)||!Array.isArray(p)||![8,12,14,15,defs.length].includes(p.length))return false
  let count=0,total=0
  for(const [i,n] of p.entries()){
   if(!Number.isInteger(n)||n<0||n&&(!available(i,f)||hero({i})&&n>1))return false

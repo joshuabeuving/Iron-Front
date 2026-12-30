@@ -37,13 +37,13 @@ with sync_playwright() as pw:
     page.on('console', lambda msg: errors.append(msg.text) if msg.type == 'error' else None)
     page.route('**/*', serve)
     page.goto('http://localhost/')
-    if '--touch' in sys.argv:
+    if '--touch' in sys.argv or '--pacific-touch' in sys.argv:
         from touch import exercise
-        exercise(page)
+        exercise(page, '--pacific-touch' in sys.argv)
         assert not errors, errors
         browser.close()
         sys.exit(0)
-    if '--network' in sys.argv or '--nepal-network' in sys.argv:
+    if '--pacific-network' in sys.argv or '--network' in sys.argv or '--nepal-network' in sys.argv:
         # Exercise peer state and controls with two independent WebGL clients.
         from network import exercise
         guest = page.context.new_page()
@@ -51,11 +51,11 @@ with sync_playwright() as pw:
         guest.on('console', lambda msg: errors.append(msg.text) if msg.type == 'error' else None)
         guest.route('**/*', serve)
         guest.goto('http://localhost/')
-        exercise(page, guest, '--nepal-network' in sys.argv)
+        exercise(page, guest, '--nepal-network' in sys.argv, '--pacific-network' in sys.argv)
         assert not errors, errors
         browser.close()
         sys.exit(0)
-    suite = next((name for name in ('balance', 'miniatures', 'expansion', 'nepal') if '--' + name in sys.argv), 'rules')
+    suite = next((name for name in ('balance', 'miniatures', 'expansion', 'nepal', 'pacific') if '--' + name in sys.argv), 'rules')
     checks = page.evaluate('code => run(code)', Path(f'tests/{suite}.js').read_text())
     page.wait_for_timeout(800)
     assert not errors, errors

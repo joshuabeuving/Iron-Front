@@ -1,5 +1,5 @@
 """Drive the real builder and battlefield controls with Chromium touchscreen input."""
-def exercise(page):
+def exercise(page, pacific=False):
     def run(code):
         return page.evaluate('code => run(code)', code)
 
@@ -18,7 +18,7 @@ def exercise(page):
     page.tap('#local')
     page.tap('#buildBody button:nth-child(2)')
     for team in [0, 1]:
-        page.tap('#factions .nepalCard')
+        page.tap('#factions .solomonCard' if pacific else '#factions .nepalCard')
         page.tap('#cards article:last-child .plus')
         page.tap('#tabs button:nth-child(2)')
         hero = page.locator('#cards article:first-child canvas')
@@ -31,8 +31,24 @@ def exercise(page):
         assert before != hero.evaluate('c=>c.toDataURL()')
         page.tap('#cards article:first-child .plus')
         page.tap('#cards article:last-child .plus')
-        assert run(f'picks[{team}][4]===1&&picks[{team}][5]===1&&picks[{team}][GURKHA]===1')
+        assert run(f'picks[{team}][4]===1&&picks[{team}][5]===1&&picks[{team}][{"RAIDER" if pacific else "GURKHA"}]===1')
         page.tap('#buildNext')
+    if pacific:
+        page.tap('#pacificPick')
+        assert run('wildlifeEnabled')
+        page.tap('#wildCheck')
+        page.tap('#buildNext')
+        assert run("!setup&&units.length===6&&!wildlifeEnabled&&$('map').value===PACIFIC")
+        page.tap('#unitFinder')
+        assert run("selected.name==='Kaleo'")
+        page.tap('#unitFinder')
+        assert run("selected.name==='Tavita'")
+        page.tap('#unitFinder')
+        assert run("selected.i===RAIDER")
+        page.tap('#next')
+        assert run('side!==priority&&phase===0')
+        print('Solomon touch rosters, hero rotation, wildlife off, unit cycling and turn handoff passed')
+        return
     page.tap('#highlandsPick')
     page.tap('#yetiToggle')
     assert not run('yetiEnabled')

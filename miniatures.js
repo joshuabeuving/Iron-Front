@@ -1,4 +1,4 @@
-import {foot,highlander,YETI,GURKHA} from './definitions.js'
+import {hopper,EAGLE,SHARK,CROC,ISLANDS,foot,highlander,YETI,GURKHA} from './definitions.js'
 import * as T from 'https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js'
 import {bake,paintKit} from './finish.js'
 import {soldierHead} from './heads.js'
@@ -7,7 +7,7 @@ import {vehicle} from './vehicles.js'
 const tau=2*Math.PI,black=0x202628,sole=0x181b1c,iron=0x424a4d,alloy=0x818682
 const gold=0xf5c15b,warm=0xeee1c6,red=0xb92320,glass=0x24818e,jade=0x198369
 const silhouettes={
- Birendra:[1.07,1.04],Arjun:[1.17,1.08],
+ Kaleo:[1.14,1.04],Tavita:[1.22,1.05],Birendra:[1.07,1.04],Arjun:[1.17,1.08],
  Boris:[1.21,1.08],Maxim:[1.10,1.02],Tom:[.94,1.05],Jack:[1.02,1.02],
  Manaia:[1.14,1.07],Jackson:[.98,1.02]
 }
@@ -191,7 +191,7 @@ function armour(body,kit,a,h){
   h.loft(body,0x263230,[[.821,.135,.117,.028],[.871,.143,.126,.041],[.888,.119,.122,.041],[.915,.125,.129,.03],[.956,.093,.092,.032]],'cloth')
   for(let j=-1;j<2;j++)h.rod(body,kit.trim,[-.08,.888+.011*j,.135],[.054,.853+.011*j,.158],.006,'leather')
  }
- if(name==='Boris'){
+ if(name==='Boris'||name==='Tavita'){
   for(let j=0;j<12;j++){
    const f=j/11
    h.rod(body,0xc79548,[-.143+.26*f,.845-.225*f,.181],[-.116+.26*f,.881-.225*f,.181],.011,'brass',6)
@@ -253,7 +253,12 @@ function weapon(p,kit,h){
  h.box(gun,iron,0,-.126,.103,.051,.035,.065,'steel').rotation.x=-.28
  h.box(gun,kit.dark,0,0,.235,.065,.068,.169,'paint')
  h.box(gun,black,0,.043,.245,.052,.014,.153,'steel')
- const length=sniper?.615:short?.373:.468
+ if(name==='Tavita'){
+  h.box(gun,0x343b2e,-.063,-.075,.103,.154,.132,.133,'paint')
+  for(let n=0;n<8;n++)h.rod(gun,0xbd9545,[-.052-n*.013,.023,.05],[-.052-n*.013,.023,.14],.006,'brass')
+  for(const s of [-1,1])h.rod(gun,iron,[s*.03,0,.32],[s*.049,-.042,.55],.009)
+ }
+ const length=name==='Tavita'?.612:sniper?.615:short?.373:.468
  h.rod(gun,black,[0,0,.276],[0,0,length],.019)
  h.rod(gun,iron,[0,0,length-.044],[0,0,length+.018],.027)
  h.rod(gun,sole,[0,0,length+.017],[0,0,length+.02],.017,'rubber')
@@ -286,6 +291,14 @@ function arms(p,kit,h){
  for(let s of [-1,1]){
   const shoulder=[s*.172,.835,0],elbow=[s*.232,.636,s<0?.126:.043]
   const hand=hands[s>0?1:0]
+  if(hopper(kit)){
+   h.sleeve(p,kit.skin,shoulder,elbow,.075,'skin')
+   h.sleeve(p,kit.skin,elbow,hand,.061,'skin')
+   if(name!=='Kaleo')h.sleeve(p,kit.shirt,shoulder,[s*.212,.727,s<0?.069:.022],.091,'hibiscus')
+   h.oval(p,name==='Kaleo'?kit.skin:kit.shirt,s*.182,.828,0,.084,.085,.098,name==='Kaleo'?'skin':'hibiscus')
+   glove(p,h,...hand,ultra)
+   continue
+  }
   h.sleeve(p,uniform,shoulder,elbow,name==='Boris'?.087:.074)
   h.sleeve(p,uniform,elbow,hand,.062)
   h.oval(p,dark,...elbow,.064,.06,.065,'rubber')
@@ -334,6 +347,18 @@ function infantry(g,kit,a,h){
   h.loft(body,0x932537,[[.54,.159,.119],[.598,.154,.118]],'leather')
   h.box(body,gold,0,.564,.122,.064,.038,.013,'brass')
   for(let n=0;n<3;n++)h.box(body,kit.dark,0,.65+.042*n,.12,.246,.033,.039,'leather')
+ }else if(hopper(kit)){
+  kit.dark=0x171d1c;kit.skin=a.skin;kit.pattern=a.pattern||0
+  kit.shirt=a.shirt||(kit.name==='Tavita'?0xc3281c:0x018688)
+  armour(body,kit,a,h)
+  h.loft(body,kit.shirt,[[.463,.176,.116],[.511,.174,.129],[.543,.168,.114]],'hibiscus')
+  for(let s of [-1,1]){
+   h.oval(body,kit.shirt,s*.145,.811,0,.061,.101,.114,'hibiscus')
+   h.sleeve(body,kit.shirt,[s*.059,.915,.035],[s*.087,.837,.12],.033,'hibiscus')
+   h.box(body,black,s*.115,.83,.094,.035,.15,.087,'leather')
+  }
+  h.box(body,sole,-.174,.485,.002,.043,.276,.071,'leather').rotation.x=-.26
+  h.rod(body,0x613817,[-.17,.57,-.04],[-.17,.695,-.062],.029)
  }else armour(body,kit,a,h)
  if(kit.faction==='Nepal')insignia(body,h,-.09,.812,.155,.05)
  if(kit.name==='Birendra'||kit.i===GURKHA){
@@ -346,7 +371,7 @@ function infantry(g,kit,a,h){
  const grip=group(torso,'shoulders',0,.354,0,true)
  grip.userData.runningArms=true
  if(kit.name==='Arjun')bladeArms(grip,kit,a,h,true)
- else if(highlander(kit)){
+ else if(highlander(kit)||hopper(kit)&&kit.name!=='Tavita'){
   const rifle=group(grip,'rifleKit',0,0,0,true)
   arms(group(rifle,'assembly',0,-.834,0),kit,h)
   const hand=group(grip,'bladeKit',0,0,0,true)
@@ -380,6 +405,9 @@ function rider(g,kit,a,h){
 
 export function miniature(i,s,faction,name,appearance,terrain,ultra){
  const g=new T.Group(),kit=paintKit(i,s,name,faction,terrain,ultra),h=tools(kit)
+ if([SHARK,EAGLE,CROC].includes(i)){
+  oceanAnimal(g,i,kit,h);bake(g,kit);return g
+ }
  if(i===YETI){kit.team=0xd6ac60;plinth(g,kit,h);beast(g,kit,h);bake(g,kit);return g}
  plinth(g,kit,h)
  if(foot({i}))infantry(g,kit,appearance,h)
@@ -388,6 +416,14 @@ export function miniature(i,s,faction,name,appearance,terrain,ultra){
   vehicle(model,i,kit)
   if(faction==='Nepal'&&i!==8)insignia(model,h,-.14,i===6?.47:i===7?.49:.492,i===6?.593:i===7?.302:.53,.103)
   if(i===7)rider(model,kit,appearance,h)
+ }
+ if(faction===ISLANDS&&i!==8){
+  const badge=foot({i})?g.getObjectByName('carrier'):g.getObjectByName('chassis')||g
+  const flag=group(badge,'island badge',-.08,foot({i})?.815:.47,foot({i})?.168:.54)
+  if(!foot({i}))flag.scale.setScalar(1.75)
+  h.box(flag,0x0851a6,0,0,0,.103,.055,.005)
+  for(let j=0;j<10;j++)h.box(flag,0x107450,(j-4.5)*.01,-.026+.0026*j,.004,.01,.0052*j+.003,.004)
+  h.rod(flag,gold,[-.05,-.026,.007],[.05,.026,.007],.003)
  }
  bake(g,kit)
  if(i===11){
@@ -590,7 +626,12 @@ function bladeArms(grip,kit,a,h,dual){
   if(dual||s>0){
    const blade=group(arm,'kukri',...palm)
    blade.rotation.set(-.56,s*.39,-.08*s)
-   kukri(blade,h)
+   if(hopper(kit)){
+    h.rod(blade,black,[0,-.074,0],[0,.074,0],.022)
+    h.box(blade,iron,0,.072,0,.082,.014,.028)
+    const len=kit.name==='Kaleo'?.235:.36
+    h.loft(blade,0xbec5be,[[.08,.025,.008],[len-.062,.033,.007],[len,.001,.001,0,-.029]],'steel')
+   }else kukri(blade,h)
   }
  }
 }
@@ -656,5 +697,79 @@ function beast(g,kit,h){
   h.oval(skull,blue,s*.088,.114,.216,.107,.041,.056).rotation.z=s*.31
   h.rod(skull,warm,[s*.074,-.105,.274],[s*.086,-.043,.29],.014)
   h.oval(skull,white,s*.158,-.013,.177,.055,.127,.056).rotation.z=s*.29
+ }
+}
+
+function oceanAnimal(g,i,kit,h){
+ const eagle=i===EAGLE,shark=i===SHARK
+ const body=group(g,'animal',0,0,0,true)
+ const color=shark?0x627f8b:0x52603c
+ function lengthwise(p,c,rows){
+  const m=h.loft(p,c,rows,'plain',.89)
+  m.rotation.x=Math.PI/2
+ }
+ if(eagle){
+  const umber=0x54382a,pearl=0xb99c77
+  h.oval(body,umber,0,0,0,.166,.137,.349)
+  h.oval(body,pearl,0,.067,.256,.124,.119,.172)
+  h.oval(body,0x967555,0,.096,.337,.108,.107,.116)
+  h.oval(body,0x463b32,0,.067,.451,.052,.045,.086)
+  h.oval(body,0x362b26,0,.039,.505,.027,.059,.028)
+  for(let k=-4;k<=4;k++)h.oval(body,0x442d22,k*.044,.006,-.351,.056,.024,.249).rotation.y=-k*.102
+  for(const s of [-1,1]){
+   h.oval(body,gold,s*.091,.113,.39,.021,.022,.023)
+   h.oval(body,black,s*.103,.114,.4,.014,.015,.013)
+   const wing=group(body,s<0?'port':'starboard',s*.095,.038,.093,true)
+   h.oval(wing,umber,s*.275,0,0,.354,.065,.187)
+   for(let j=0;j<13;j++){
+    const f=j/12
+    h.oval(wing,[0x382820,0x4e392d,0x241a18][j%3],s*(.093+f*.676),.006,-.143+.085*f,.072,.022,.237+.10*f).rotation.y=-s*(.18+f*f*1.25)
+    h.oval(wing,j%2?0x75513b:0x69402c,s*(.082+f*.647),.034,.018,.054,.03,.156).rotation.y=-s*f
+   }
+   for(let k=0;k<3;k++)h.rod(body,0xbb9353,[s*.065,-.095,-.07],[s*(.061+k*.017),-.155,-.175+k*.027],.012)
+  }
+  return
+ }
+ const tail=group(body,'tail',0,0,-.286,true)
+ if(shark){
+  lengthwise(body,color,[[-.36,.083,.093],[-.17,.151,.152],[.13,.205,.207],[.39,.158,.154],[.58,.121,.092],[.673,.044,.036],[.69,.001,.001]])
+  lengthwise(tail,color,[[-.507,.026,.063],[-.419,.046,.054],[-.22,.058,.081],[.06,.116,.122]])
+  h.oval(body,0xe2dfc9,0,-.089,.181,.173,.108,.417)
+  for(const [p,y,z,r,w] of [[body,.224,-.048,.193,-.51],[tail,.114,-.552,.222,-.48],[tail,-.09,-.53,.145,.69]]){
+   const f=h.loft(p,color,[[-r,.034,.112],[0,.021,.06],[r,.004,.012]],'plain')
+   f.position.set(0,y,z);f.rotation.x=w
+   h.oval(p,0x202c38,0,y+r*.79,z+r*.74*Math.sin(w),.012,.042,.026).rotation.x=w
+  }
+  h.oval(body,black,0,-.068,.546,.116,.014,.047)
+  for(const s of [-1,1]){
+   h.oval(body,color,s*.267,-.056,.02,.262,.024,.09).rotation.y=s*.54
+   h.oval(body,0x222836,s*.47,-.056,-.103,.057,.021,.045).rotation.y=s*.54
+   h.oval(body,black,s*.128,.041,.478,.023,.022,.027)
+   for(let j=0;j<5;j++)h.oval(body,0x354654,s*(.18+j*.005),0,.278-j*.032,.012,.057,.009)
+  }
+ }else{
+  lengthwise(body,color,[[-.391,.099,.063],[-.25,.182,.145],[.036,.21,.157],[.272,.133,.107],[.4,.11,.08]])
+  lengthwise(tail,0x596040,[[-.71,.003,.009],[-.48,.043,.045],[-.265,.082,.097],[.052,.168,.137]])
+  h.oval(body,0x65704b,0,.066,.401,.161,.102,.185)
+  h.oval(body,color,0,.035,.596,.116,.063,.217)
+  const jaw=group(body,'jaw',0,-.027,.305,true)
+  h.oval(jaw,0xaca374,0,-.034,.265,.123,.048,.249)
+  for(let s of [-1,1]){
+   h.oval(body,color,.109*s,.143,.437,.056,.053,.069)
+   h.oval(body,gold,.135*s,.156,.465,.025,.022,.029)
+   h.oval(body,black,.149*s,.16,.478,.012,.019,.011)
+   h.oval(body,black,s*.049,.084,.755,.021,.009,.031)
+   for(let k=0;k<10;k++)h.oval(body,0xf5ebca,s*(.115-.001*k*k),-.024,.421+.041*k,.011,.029,.012)
+   for(let z of [-.227,.203]){
+    const leg=group(body,'paddle',s*.122,0,z,true)
+    h.oval(leg,color,s*.103,0,0,.142,.051,.056)
+    h.oval(leg,0x454e34,s*.225,-.033,-.074,.039,.041,.131)
+    for(let j=0;j<4;j++)h.oval(leg,color,s*(.19+j*.023),-.056,-.19,.018,.016,.063).rotation.y=s*(j-2)*.22
+   }
+  }
+  for(let j=-2;j<=2;j++)for(let k=0;k<15;k++){
+   const part=k<9?body:tail,scale=k<9?1:(16-k)/7
+   h.oval(part,k%2?0x36432b:0x788057,j*.058*scale,(.156-.011*Math.abs(j))*scale,.291-.069*k+(k<9?0:.286),.027*scale,.036,.047)
+  }
  }
 }

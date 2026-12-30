@@ -8,17 +8,17 @@
  for(const f of Object.keys(names)){
   $('f1').value=f;category=0;showRoster()
   let body=$('cards')
-  ok(body.children.length===5&&body.lastElementChild.textContent.includes(f==='Nepal'?'Gurkha':f==='Russia'?'Gulag Warrior':'Gunslinger'),f+' ground roster')
+  ok(body.children.length===5&&body.lastElementChild.textContent.includes(f===ISLANDS?'Island Raider':f==='Nepal'?'Gurkha':f==='Russia'?'Gulag Warrior':'Gunslinger'),f+' ground roster')
   ok(validRoster(aiArmies[f],f,1000),f+' legal AI army')
   const bad=aiArmies[f].slice()
   bad[f==='Russia'?9:10]=1;bad[11]=0
   ok(!validRoster(bad,f,1000),f+' rejects foreign infantry')
   body.lastElementChild.querySelector('.plus').click()
-  ok($('buildBody').innerText.includes(f==='Nepal'?'905 /':f==='Russia'?'900 /':'915 /'),f+' infantry cost')
+  ok($('buildBody').innerText.includes(f==='Nepal'?'905 /':[ISLANDS,'Russia'].includes(f)?'900 /':'915 /'),f+' infantry cost')
   category=2;showRoster();body=$('cards')
   ok(body.children.length===3&&body.lastElementChild.innerText.includes('180 points'),f+' APC')
   body.lastElementChild.querySelector('.plus').click()
-  ok($('buildBody').innerText.includes(f==='Nepal'?'725 /':f==='Russia'?'720 /':'735 /'),f+' APC cost')
+  ok($('buildBody').innerText.includes(f==='Nepal'?'725 /':[ISLANDS,'Russia'].includes(f)?'720 /':'735 /'),f+' APC cost')
   picks[0]=defs.map(()=>0)
  }
  for(const i of [9,10,11]){
