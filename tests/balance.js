@@ -2,31 +2,48 @@
 // Seeded Domination and Siege smoke tests. Both teams use the red AI by reversing
 // side labels around each blue turn. Movement and effects are resolved instantly.
 (()=>{
+// The Highlands pairs alternate initial priority with the Yeti both on and off.
+renderer.setAnimationLoop(null);graphics.value='balanced'
 let results=[]
-animateTravel=()=>{};emitFX=()=>{};showRoll=()=>{};battleResult=()=>{};update=()=>{refreshFlag();refreshObjectives();if(victoryMode==='siege'&&!controlsCourt())held=false}
+animateTravel=()=>{};emitFX=()=>{};showRoll=()=>{};battleResult=()=>{};update=()=>{refreshToughness();refreshFlag();refreshObjectives();if(victoryMode==='siege'&&!controlsCourt())held=false}
+// Skip only the animation timer. Use the same patrol, detection and attack rules.
+neutralTurn=y=>{
+ if(y.lastActivation===round)throw Error('duplicate neutral turn')
+ y.lastActivation=round
+ const path=planBeast(y)
+ if(path.length)Object.assign(y,path.at(-1))
+ beastAttack(y)
+ endRound()
+}
 let swap=()=>{
  side=1-side;attacker=1-attacker
- for(let v of [...units,...effects])v.s=1-v.s
+ for(let v of [...units,...effects])if(v.s!==NEUTRAL)v.s=1-v.s
  for(let o of objectives)if(o.owner!==null)o.owner=1-o.owner
  vp.reverse()
 }
-for(let m of ['snow','grass','amazon','dutch','fort'])for(let seed=1;seed<=4;seed++){
+for(let m of ['snow','grass','amazon','dutch','fort','highlands'])for(let seed=1;seed<=(m==='highlands'?12:4);seed++){
  let rng=seed;Math.random=()=>((rng=Math.imul(rng,1664525)+1013904223>>>0)/4294967296)
  mode='local';setup=true;finished=false;winnerText='';attacker=seed%2;held=false;round=1;phase=0;priority=side=seed%2;vp=[0,0];objectives=[];aiPosture='balanced'
- victoryMode=m==='fort'?'siege':'domination';$('map').value=m;$('f1').value=$('f2').value='USA';build()
- for(let s=0;s<2;s++)[...(seed<=2?[0,0,1,2,3,6,7]:[0,0,1,2,9,11,7]),...(budget(s)>1000?[0,0,2]:[])].forEach((i,k)=>deploy(i,s,k))
+ victoryMode=m==='fort'?'siege':'domination';$('map').value=m;$('f1').value=$('f2').value=m==='highlands'?'Nepal':'USA';build()
+ for(let s=0;s<2;s++)[...(m==='highlands'?[0,1,2,4,5,11,GURKHA,GURKHA]:seed<=2?[0,0,1,2,3,6,7]:[0,0,1,2,9,11,7]),...(budget(s)>1000?[0,0,2]:[])].forEach((i,k)=>deploy(i,s,k))
  setup=false;initObjectives()
+ if(m==='highlands'&&seed%4>=2)spawnBeast()
  while(!finished&&round<=15){
   let flip=side===0;if(flip)swap()
   for(let u of aiFriends().sort((a,b)=>aiOrder(a)-aiOrder(b))){
    if(!u.used&&u.hp>0){if(phase)aiCombat(u);else aiMove(u);ability=null}
    if(finished)break
   }
+  if(phase===1&&!finished){
+   const extra=[]
+   if(aiCommand(extra))aiCombat(extra[0])
+  }
   if(flip)swap()
   update()
   if(![0,1].every(s=>units.some(v=>v.s===s&&v.hp>0&&v.i!==8)))finished=true
   if(!finished)next()
  }
+ if(!finished)throw Error('simulation failed to finish '+m+' '+seed)
  let score=[0,1].map(s=>units.filter(u=>u.s===s&&u.hp>0).length)
  results.push([m,seed,round,winnerText||score.join('/'),vp.join('/'),attacker])
 }

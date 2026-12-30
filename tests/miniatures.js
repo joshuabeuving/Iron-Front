@@ -8,6 +8,16 @@
  const counts=new Map()
  for(const preset of ['ultra','balanced']){
   graphics.value=preset
+  for(const i of [YETI,GURKHA]){
+   const u=makeUnitModel(i,i===YETI?NEUTRAL:0,'Nepal')
+   const joints=i===YETI?['beastTorso','beastHead','pawL','pawR','hindL','hindR']:['hip','knee','torso','shoulders','neck']
+   let count=0,tris=0
+   u.g.traverse(o=>{if(o.isMesh){count++;tris+=o.geometry.index.count/3}})
+   ok(joints.every(name=>u.g.getObjectByName(name)?.userData.joint)&&count<16&&tris<48000,preset+' '+u.name+' '+count+' meshes '+tris+' triangles')
+   if(preset==='ultra')counts.set(i,tris)
+   else ok(counts.get(i)>tris,'reduced detail '+u.name)
+   u.g.traverse(o=>{o.geometry?.dispose();o.material?.dispose()})
+  }
   for(const f of Object.keys(names))for(let i=0;i<9;i++){
    const u=makeUnitModel(i,0,f)
    const objects=[]
@@ -35,7 +45,7 @@
  ok(true,'peak '+maxDraws+' meshes, '+maxTris+' triangles')
  graphics.value='ultra'
  const nextFrame=()=>new Promise(resolve=>requestAnimationFrame(resolve))
- for(const [f,i] of [['Russia',4],['USA',6],['New Zealand',7]]){
+ for(const [f,i] of [['Russia',4],['USA',6],['New Zealand',7],['Nepal',4],['Nepal',5],['Nepal',GURKHA]]){
   const widget=interactivePreview(i,0,f,names[f][i-4]||types[i])
   $('buildBody').replaceChildren(widget)
   const c=widget.querySelector('canvas'),start=c.toDataURL()
@@ -45,12 +55,12 @@
  }
  $('builder').hidden=true
  const colours=new Set()
- for(const map of ['snow','grass','dutch','amazon','fort']){
+ for(const map of ['snow','grass','dutch','amazon','fort','highlands']){
   const u=makeUnitModel(2,0,'Russia',undefined,map)
   const hip=u.g.getObjectByName('hip').children.find(o=>o.isMesh)
   colours.add(hip.geometry.attributes.color.array.slice(0,3).join())
  }
- ok(colours.size===5,'five map palettes')
+ ok(colours.size===6,'six map palettes')
  mode='local';setup=true;victoryMode='annihilation';$('map').value='dutch'
  $('f1').value='Russia';$('f2').value='USA';finished=false;side=0;phase=0;build();setup=false
  spawn(7,0,8,5);spawn(0,1,16,5);spawn(5,0,12,12);spawn(6,0,11,12)

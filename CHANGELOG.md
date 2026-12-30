@@ -1,3 +1,21 @@
+# Iron Front v0.59 — Nepal Expansion
+
+## Nepal
+
+- Choose Nepal in solo, local or online battles. Recruit Assault, Medic, Engineer, Recon, Gurkha, Birendra, Arjun, Tank, Motorcycle and Amphibious APC. Nepal uses the existing team colours and hero rings, with olive mountain uniforms, double-pennant insignia and new victory art.
+- Birendra costs 175 points. Toughen Up lends adjacent troops on foot one point of health. After damage spends that point, re-entering the aura cannot restore it. Fire Squad gives an ally on foot within six hexes a second combat action after they act. Birendra can still shoot before or after giving the order. The order recharges in three rounds.
+- Arjun costs 200 points. Twin kukris give him two melee dice against infantry and heroes. Kukris Tornado rolls against all adjacent enemy troops on foot, including hidden ones. Confirm the highlighted ring even when no enemies are visible. Vehicles cannot target him directly. Area attacks, hazards and crushing still work.
+- Gurkhas cost 95 points. They can stop on rocks for one movement point. An enemy sees a moving, targetable rock until the Gurkha attacks or an enemy moves adjacent. Firing breaks the disguise until the next round.
+- All three Nepal specialists can occupy trees. Enemy troops must approach within one hex to see them. A tank crossing an occupied tree kills the occupant, even partway through a move.
+- Nepal AI adapts between Mountain Fortress, Highland Patrol and Kukri Offensive. It considers tree cover, rocky routes, the commander's aura, opposing armour, observed movement and Yeti proximity.
+
+## Himalayan Highlands
+
+- The sixth battlefield supports Annihilation, Domination and Capture the Flag. Siege keeps the Stone Citadel. The Highlands feature terraced fields, stone villages, prayer flags, stupas, wooded slopes and a winding river with three crossings. Molotovs can destroy two bridges. Amphibious APCs can cross away from bridges.
+- Neutral Yeti is enabled by default and can be switched off before deployment. The 10 HP creature patrols the central valley after both combat phases. It senses ground troops within five hexes, including concealed troops, and uses three melee dice or Ground Slam against groups. It cannot capture, contest or respawn.
+- The online host resolves the neutral turn before rolling priority. Peers synchronize disguises, command actions, borrowed health, terrain destruction, casualties, movement, dice, pursuit and patrol direction. Both players need the same game version.
+- Ultra and Balanced include the new articulated models, shared terrain textures and instanced scenery. New browser checks cover Nepal rules, animated camouflage, six terrain palettes, touch gestures and both online turn orders.
+
 # Iron Front v0.58
 
 ## Infantry and amphibious warfare

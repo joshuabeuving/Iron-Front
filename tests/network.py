@@ -1,5 +1,5 @@
 """Two real tabs. A local channel substitutes only for PeerJS signalling and WebRTC."""
-def exercise(p, q):
+def exercise(p, q, nepal=False):
     def run(page, code):
         return page.evaluate('code=>run(code)', code)
 
@@ -18,6 +18,8 @@ def exercise(p, q):
         }""" % i)
     p.tap('#buildBody button:nth-child(2)')
     wait(q, "buildStep==='faction'")
+    if nepal:
+        return highlands(p, q, run, wait)
     run(q, "$('f2').value='Russia';picks[1]=[1,0,0,0,0,0,0,0,0,0,1,1];buildStep='roster';$('buildNext').onclick()")
     wait(p, '!!remoteArmy')
     run(p, "$('f1').value='USA';picks[0]=[1,0,0,0,0,0,0,0,0,1,0,1];buildStep='roster';$('buildNext').onclick()")
@@ -71,3 +73,108 @@ def exercise(p, q):
                     "s.units[1].i=10","s.units[0].uid='fake'","s.effects.push({kind:'fire',q:1,r:1,until:99})"]:
         assert run(p, '(()=>{const s=structuredClone(snapshot());'+invalid+';return !validSnapshot(s)})()')
     print('Invalid snapshots rejected')
+
+
+def highlands(p, q, run, wait):
+    for tab, i in [(q, 1), (p, 0)]:
+        tab.tap('#factions .nepalCard')
+        picks = [1,0,0,0,1,1,i,0,0,0,0,0,1-i,0]
+        run(tab, f"picks[{i}]={picks};$('buildNext').onclick()")
+        if i:
+            wait(p, '!!remoteArmy')
+    p.tap('#highlandsPick')
+    run(p, "die=(()=>{let i=0;return ()=>i++%2?1:6})();$('buildNext').onclick()")
+    wait(q, '!setup')
+    for tab in [p, q]:
+        assert run(tab, "side===0&&units.length===9&&livingBeast().hp===10&&yetiEnabled&&$('map').value==='highlands'")
+    print('Highlands negotiated with Nepal on both sides')
+    run(p, """{
+        for(const [j,[q,r]] of [[4,12],[5,12],[9,12],[2,12],[10,12],[26,12],[31,12],[32,12]].entries()){
+           const u=units[j],h=tile(q,r)
+           u.q=q;u.r=r;u.g.position.set(h.x,0,h.z)
+        }
+        update();sync()
+    }""")
+    wait(q, 'units[0].bonusHP===1&&units[1].q===5')
+    assert run(q, 'units[3].stones.visible&&!units[3].g.visible&&!units[1].halo?.visible')
+    assert run(p, "performMove(units[3],tile(8,12))")
+    run(p, "update();sync()")
+    wait(q, "units[3].q===8")
+    assert run(q,"units[3].stones.visible&&!units[3].g.visible")
+    wait(p,'!units[3].travel')
+    p.tap('#next')
+    wait(q,'side===1')
+    q.tap('#next')
+    wait(p,'phase===1&&side===0')
+    run(p, """{
+        const [p,b,a,g,v]=units
+        act(g,v);act(b,v);mountainAbility(b,2,g);mountainAbility(a,1,a)
+        hurt(p,1);update();sync()
+    }""")
+    wait(q,'units[1].command===1')
+    assert run(q,"""!units[3].used&&units[3].g.visible&&units[3].fired===1&&units[1].used&&units[1].cool[2]===4&&
+        units[0].bonusSpent&&!units[0].bonusHP&&lastRoll.title==='Kukris Tornado'&&lastRoll.shots.length===1""")
+    print('Rock, reveal, aura consumption, command and Tornado synchronized')
+    assert run(p, """(()=>{const st=snapshot();st.units.at(-1).q++;return !validSnapshot(st)})()""")
+    for n in [1,2]:
+        if n==2:
+            q.tap('#next')
+            wait(p,'side===0&&phase===0')
+            p.tap('#next')
+            wait(q,'side===1&&phase===1')
+            q.tap('#next')
+            wait(p,'side===0&&phase===1')
+        run(p,"die=(()=>{let i=0;return ()=>i++%2?6:1})()")
+        p.tap('#next')
+        if n==1:
+            wait(q,'side===1&&phase===1')
+            q.tap('#next')
+        for tab in [p,q]:
+            wait(tab, 'round===%d&&phase===0' % (n+1))
+            assert run(tab,'livingBeast().lastActivation===%d' % n)
+        signature="""JSON.stringify(units.map(u=>[u.uid,u.q,u.r,u.hp,u.max,u.cool,u.fired,u.command,u.tough,u.patrolEnd,u.pursuit,u.lastActivation]))"""
+        assert run(p,signature)==run(q,signature)
+        print('Host-only neutral activation matched round',n)
+    # Neutral melee consumes a variable number of dice before the priority roll.
+    # Hand control to the guest in combat, regardless of who won round 3.
+    for _ in range(3):
+        if run(p, 'phase===1&&side===1'):
+            break
+        phase_id, active = run(p, '[phase,side]')
+        (p,q)[active].tap('#next')
+        for tab in [p,q]:
+            wait(tab, f'phase!=={phase_id}||side!=={active}')
+    assert run(q, 'phase===1&&side===1&&!finished')
+    run(q,'hurt(livingBeast(),10);update();sync()')
+    wait(p,'!livingBeast()')
+    assert run(p,"""(()=>{const st=snapshot();st.units.at(-1).hp=10;return !validSnapshot(st)})()""")
+    print('No client movement forgery or neutral resurrection')
+    # Hand off to red movement in the next round and drive through a real forest.
+    for _ in range(3):
+        turn, phase_id, active = run(p, '[round,phase,side]')
+        if turn == 4 and phase_id == 0 and active == 1:
+            break
+        (p,q)[active].tap('#next')
+        for tab in [p,q]:
+            wait(tab, f'phase!=={phase_id}||side!=={active}')
+    assert run(q, 'round===4&&phase===0&&side===1')
+    forest = run(q, """(()=>{
+        const g=units[3],tank=units[7]
+        const t=tiles.find(t=>t.tree&&t.q>5&&t.q<14&&Math.abs(t.r-12)>3&&
+          [-2,-1,1].every(d=>!tile(t.q+d,t.r).block))
+        for(const [u,x] of [[g,t.q],[tank,t.q-2]]){
+           const h=tile(x,t.r)
+           u.q=x;u.r=t.r;u.g.position.set(h.x,0,h.z)
+        }
+        update();sync()
+        return [t.q,t.r]
+    })()""")
+    x, y = forest
+    wait(p, f'units[3].r==={y}&&units[3].q==={x}')
+    assert run(q, 'units[3].hp>0&&!units[3].g.visible&&!units[3].stones?.visible')
+    assert run(p, 'units[3].g.visible')
+    assert run(q, f'performMove(units[7],tile({x+1},{y}))')
+    run(q, 'update();sync()')
+    wait(p, f'units[3].hp===0&&!tile({x},{y}).tree&&units[7].q==={x+1}')
+    assert run(p, signature)==run(q, signature)
+    print('Tree concealment, intermediate tank crush, casualty and cleared terrain matched')

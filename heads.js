@@ -13,6 +13,8 @@ const profile = [
 ];
 
 const portraits = {
+  Birendra:{jaw:1.04,nose:1.12,hair:0x493733,beard:1,brow:6},
+  Arjun:{jaw:1.1,nose:.98,hair:0x251d1a,beard:0,brow:7},
   Boris:   {jaw:1.13, nose:1.13, hair:0x49332b, beard:2, brow:7},
   Maxim:   {jaw:1.03, nose:1.07, hair:0x7d7770, beard:1, brow:4},
   Tom:     {jaw:.95,  nose:.97,  hair:0x352823, beard:3, brow:5},
@@ -199,11 +201,19 @@ export function soldierHead(g, appearance, kit) {
     oval(0,84,129,18,14,4,brass,'brass');
   }else if(i===10){
     oval(0,78,-6,89,55,96,skin);
-  }else if(name==='Boris'||name==='Manaia'){
+  }else if(name==='Arjun'){
+    shell([[49,104,116],[67,108,119],[72,103,114]],0x651e26,'leather',23);
+    for(let n=-3;n<=3;n++)oval(18*n,111-Math.abs(n)*4,-16,23,29,81,hair).rotation.x=.29;
+  }else if(name==='Birendra'||name==='Boris'||name==='Manaia'){
+    if(name==='Birendra')for(let s of [-1,1]){
+      oval(s*91,24,-6,9,38,53,0x89796a);
+      oval(s*22,-47,107,21,6,6,0x55453a).rotation.z=-s*.23;
+      for(let j=0;j<2;j++)oval(s*61,-1-j*5,86,12,1.3,4,tint(skin,.68)).rotation.y=s*.52;
+    }
     shell([[53,107,114],[59,109,117]],dark,'leather');
     shell([[58,107,117],[76,134,128,11,0,-18],[103,137,123,17,-4,-27],
       [132,105,98,11,-7,-24],[148,48,56,0,-12,-12],[152,0,0]],
-      name==='Boris'?0xb52525:0x19553f);
+      name==='Boris'?0xb52525:name==='Birendra'?0x304533:0x19553f);
     box(-44,95,119,23,26,7,brass,'steel').rotation.y=-.32;
   }else if(name==='Maxim'){
     shell([[50,107,117],[67,116,120],[93,123,124],[126,134,132],[139,116,115],[142,0,0]],0x344636,'cloth');

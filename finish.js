@@ -5,6 +5,7 @@ import {surface,groundType} from './environment.js'
 // Palette values are pigment colours. Badges, optics and team colours keep
 // their own albedo irrespective of the surface underneath a miniature.
 const palettes = {
+ highlands:[0x738144,0x333e32,0xc3b27e,0x53473b,0x75634a],
  snow:   [0xd6e0e1,0x849ca8,0x54606b,0x495465,0xe6f4ff],
  grass:  [0x7f8753,0x414d32,0xc3ac78,0x4b4e34,0x75563a],
  amazon: [0x556b40,0x263e2f,0x999757,0x36432b,0x725336],
@@ -13,6 +14,7 @@ const palettes = {
  studio: [0x859060,0x475542,0xb7af87,0x525647,0x906f4a]
 }
 const doctrines = {
+ Nepal:[0x647240,0x41432d,0xc21836],
  Russia: [0x758253,0x464d3d,0x91241e],
  USA: [0xbdab80,0x61584a,0x305477],
  'New Zealand': [0x47715a,0x33483a,0x226958]
@@ -23,6 +25,7 @@ export function paintKit(i,s,name,faction,terrain,ultra) {
  const [fatigue,web,trim]=doctrines[faction]
  const mix=(a,b,t)=>new T.Color(a).lerp(new T.Color(b),t).getHex()
  let uniform=mix(base[0],fatigue,terrain==='studio'?.86:terrain==='snow'?.14:.33)
+ if(faction==='Nepal')uniform=mix(uniform,0x586637,.72)
  if(name==='Tom'||name==='Jackson')uniform=mix(uniform,0x1e3334,.69)
  const dark=mix(base[3],web,.55)
  return {i,s,name,faction,terrain,ultra,uniform,dark,trim,team:s?0xf14935:0x288aff,

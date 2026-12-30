@@ -1,4 +1,4 @@
-import {foot} from './definitions.js'
+import {foot,highlander,YETI,GURKHA} from './definitions.js'
 import * as T from 'https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js'
 import {bake,paintKit} from './finish.js'
 import {soldierHead} from './heads.js'
@@ -7,6 +7,7 @@ import {vehicle} from './vehicles.js'
 const tau=2*Math.PI,black=0x202628,sole=0x181b1c,iron=0x424a4d,alloy=0x818682
 const gold=0xf5c15b,warm=0xeee1c6,red=0xb92320,glass=0x24818e,jade=0x198369
 const silhouettes={
+ Birendra:[1.07,1.04],Arjun:[1.17,1.08],
  Boris:[1.21,1.08],Maxim:[1.10,1.02],Tom:[.94,1.05],Jack:[1.02,1.02],
  Manaia:[1.14,1.07],Jackson:[.98,1.02]
 }
@@ -139,7 +140,7 @@ function armour(body,kit,a,h){
  }
  for(let k=-1;k<=1;k++)h.pocket(body,k===0?dark:uniform,k*.087,.638,.16,.079,.12,.061,k*.15)
  h.box(body,black,0,.811,.144,.128,.039,.014,'rubber')
- for(let j=-1;j<2;j++)h.box(body,i>=4?gold:team,.031*j,.811,.154,.021,.021,.009)
+ for(let j=-1;j<2;j++)h.box(body,i===4||i===5?gold:team,.031*j,.811,.154,.021,.021,.009)
  // Folded neck gaiter and the upper edge of the plate carrier.
  h.loft(body,name==='Tom'?black:dark,[[.833,.092,.093],[.877,.112,.103],[.887,.103,.098],[.917,.115,.09],[.938,.076,.073]],'cloth')
  const pack=group(body,'pack',0,.723,-.177)
@@ -164,7 +165,7 @@ function armour(body,kit,a,h){
   h.rod(tube,0xfac246,[0,.271,0],[0,.295,0],.06,'plain')
   h.rod(tube,sole,[0,.344,0],[0,.35,0],.052,'rubber')
  }
- if(name==='Maxim'||name==='Jack'||i===3){
+ if(name==='Birendra'||name==='Maxim'||name==='Jack'||i===3){
   h.box(pack,iron,-.098,.124,0,.09,.114,.076,'steel')
   h.rod(pack,black,[-.12,.161,0],[-.144,.514,-.064],.006)
   h.box(pack,glass,-.094,.135,-.045,.061,.041,.018,'light')
@@ -322,12 +323,35 @@ function infantry(g,kit,a,h){
  legs(g,kit,h)
  const torso=group(g,'torso',0,.48,0,true)
  const body=group(torso,'carrier',0,-.48,0)
- armour(body,kit,a,h)
+ if(kit.name==='Arjun'){
+  h.loft(body,kit.uniform,[[.465,.122,.091],[.59,.131,.102],[.745,.165,.124],[.85,.186,.112],[.899,.131,.092],[.923,.066,.055]])
+  h.rod(body,a.skin,[0,.86,0],[0,.971,.021],.064,'skin')
+  for(let s of [-1,1]){
+   h.box(body,kit.dark,s*.102,.792,0,.061,.248,.197,'leather').rotation.z=s*.16
+   h.oval(body,kit.dark,s*.077,.785,.074,.096,.088,.07,'paint')
+   h.pocket(body,kit.dark,s*.111,.558,.073,.092,.084,.061,s*.55)
+  }
+  h.loft(body,0x932537,[[.54,.159,.119],[.598,.154,.118]],'leather')
+  h.box(body,gold,0,.564,.122,.064,.038,.013,'brass')
+  for(let n=0;n<3;n++)h.box(body,kit.dark,0,.65+.042*n,.12,.246,.033,.039,'leather')
+ }else armour(body,kit,a,h)
+ if(kit.faction==='Nepal')insignia(body,h,-.09,.812,.155,.05)
+ if(kit.name==='Birendra'||kit.i===GURKHA){
+  const sheath=group(body,'scabbard',-.174,.565,-.01)
+  sheath.rotation.set(-1.85,0,-.18)
+  kukri(sheath,h,true)
+ }
  const head=group(torso,'neck',0,.561,.024,true)
  soldierHead(head,a,kit)
  const grip=group(torso,'shoulders',0,.354,0,true)
  grip.userData.runningArms=true
- arms(group(grip,'assembly',0,-.834,0),kit,h)
+ if(kit.name==='Arjun')bladeArms(grip,kit,a,h,true)
+ else if(highlander(kit)){
+  const rifle=group(grip,'rifleKit',0,0,0,true)
+  arms(group(rifle,'assembly',0,-.834,0),kit,h)
+  const hand=group(grip,'bladeKit',0,0,0,true)
+  bladeArms(hand,kit,a,h,false);hand.visible=false
+ }else arms(group(grip,'assembly',0,-.834,0),kit,h)
  const [width,height]=silhouettes[kit.name]||[1,1]
  torso.scale.set(width,height,1)
 }
@@ -356,11 +380,13 @@ function rider(g,kit,a,h){
 
 export function miniature(i,s,faction,name,appearance,terrain,ultra){
  const g=new T.Group(),kit=paintKit(i,s,name,faction,terrain,ultra),h=tools(kit)
+ if(i===YETI){kit.team=0xd6ac60;plinth(g,kit,h);beast(g,kit,h);bake(g,kit);return g}
  plinth(g,kit,h)
  if(foot({i}))infantry(g,kit,appearance,h)
  else{
   const model=i===7||i===11?group(g,'chassis',0,0,0,true):g
   vehicle(model,i,kit)
+  if(faction==='Nepal'&&i!==8)insignia(model,h,-.14,i===6?.47:i===7?.49:.492,i===6?.593:i===7?.302:.53,.103)
   if(i===7)rider(model,kit,appearance,h)
  }
  bake(g,kit)
@@ -523,5 +549,112 @@ function specialist(g,kit,a,h){
   h.rod(bottle,0x31543a,[.196,.79,.241],[.196,.929,.241],.032,'glass')
   h.rod(bottle,0x31543a,[.196,.917,.241],[.196,.972,.241],.014,'glass')
   h.oval(bottle,0xff9832,.201,.989,.24,.02,.041,.023,'light')
+ }
+}
+
+function insignia(p,h,x,y,z,size){
+ const flag=group(p,'double pennant',x,y,z)
+ flag.scale.setScalar(size)
+ for(const [color,k,dx,dy] of [[0x123584,1,0,0],[0xd7213a,.84,.05,.06]]){
+  const shape=new T.Shape()
+  shape.moveTo(0,0);shape.lineTo(1,0);shape.lineTo(.52,.58);shape.lineTo(1,.58);shape.lineTo(0,1.24);shape.closePath()
+  const m=h.solid(flag,new T.ShapeGeometry(shape),color,'plain',dx,dy,dx*.14)
+  m.scale.setScalar(k)
+ }
+ for(let y of [.3,.778])h.oval(flag,warm,.3,y,.018,.106,.091,.012)
+}
+
+function kukri(p,h,sheathed=false){
+ const wood=0x472517
+ h.rod(p,wood,[0,0,-.106],[0,0,.046],.024,'leather')
+ for(let z of [-.102,-.043,.044])h.rod(p,gold,[0,0,z],[0,0,z+.009],.029,'brass')
+ const shape=new T.Shape()
+ shape.moveTo(.046,-.016);shape.lineTo(.154,.002);shape.quadraticCurveTo(.232,-.088,.338,-.056)
+ shape.lineTo(.21,.058);shape.lineTo(.046,.015);shape.closePath()
+ const blade=h.solid(p,new T.ExtrudeGeometry(shape,{depth:.012,bevelSegments:1,bevelThickness:.003,bevelSize:.004,curveSegments:6}),sheathed?0x533321:0xcad4d7,sheathed?'leather':'steel',.006)
+ blade.rotation.y=-Math.PI/2
+ h.rod(p,sheathed?gold:iron,[0,.013,.047],[0,.052,.21],.005)
+}
+
+function bladeArms(grip,kit,a,h,dual){
+ for(const s of [-1,1]){
+  const arm=group(grip,s<0?'bladeL':'bladeR',s*.176,0,0,dual)
+  const elbow=[s*.073,-.18,.108],palm=[s*.055,-.092,.295]
+  const c=dual?a.skin:kit.uniform,f=dual?'skin':'cloth'
+  h.oval(arm,c,s*.009,0,0,.08,.08,.089,f)
+  h.sleeve(arm,c,[0,0,0],elbow,.074,f)
+  h.oval(arm,c,s*.046,-.09,.083,.061,.08,.065,f)
+  h.sleeve(arm,c,elbow,palm,.059,f)
+  h.rod(arm,kit.dark,[s*.06,-.127,.228],[s*.055,-.101,.273],.054,'leather')
+  glove(arm,h,...palm,true)
+  if(dual||s>0){
+   const blade=group(arm,'kukri',...palm)
+   blade.rotation.set(-.56,s*.39,-.08*s)
+   kukri(blade,h)
+  }
+ }
+}
+
+// Heavy digitigrade lower limbs, an elevated shoulder girdle and independently
+// animated forearms. Fur locks are baked into the joint they grow from.
+function beast(g,kit,h){
+ const white=0xe6eced,blue=0x9baebd,skin=0x494353,grey=0x736d7a
+ const colors=[0xf2f1e7,0xced8dc,0xa7bcc9,0xe1e9ee,0xc5cbd0]
+ function locks(p,y,w,d,length,n,seed){
+  const count=kit.ultra?n:Math.ceil(.61*n)
+  for(let j=0;j<count;j++){
+   const a=j*tau/count+seed,x=Math.sin(a),z=Math.cos(a)
+   const l=length*(1+.21*Math.sin(7*a+seed))
+   const tuft=h.loft(p,colors[(j+seed)%5],[
+    [-l,.002,.003,.055],[-l*.63,.041,.045,.04],[-l*.16,.071,.061,.005],[.04,.042,.032], [.079,.002,.002]],'plain',.89,6)
+   tuft.position.set(x*w,y+.024*Math.cos(a*4),z*d);tuft.rotation.set(-.13,a,.24*Math.sin(a*5),'YXZ')
+  }
+ }
+ const torso=group(g,'beastTorso',0,.768,0,true)
+ h.loft(torso,blue,[[-.128,.128,.145],[.006,.232,.17],[.181,.242,.195],[.419,.387,.255],[.536,.392,.263],[.665,.271,.204],[.74,.11,.075]])
+ for(let j=0;j<4;j++)locks(torso,.1+j*.162,.219+j*.048,.159+j*.032,.21,18+j*2,j)
+ for(const s of [-1,1]){
+  const leg=group(g,s<0?'hindL':'hindR',s*.141,.737,-s*.057,true)
+  const knee=group(leg,'ankle',s*.054,-.302,.083,true)
+  h.sleeve(leg,blue,[0,0,0],[s*.054,-.31,.087],.147,'plain')
+  locks(leg,-.095,.128,.115,.22,12,2)
+  h.sleeve(knee,white,[0,0,0],[0,-.298,-.091],.116,'plain')
+  locks(knee,-.124,.09,.092,.165,11,3)
+  h.oval(knee,grey,0,-.318,.023,.121,.092,.184,'skin')
+  for(let j=0;j<4;j++){
+   h.oval(knee,skin,(j-1.5)*.057,-.345,.157,.034,.044,.085,'skin')
+   h.oval(knee,0xe2c495,(j-1.5)*.057,-.343,.223,.022,.021,.032)
+  }
+  const bicep=group(torso,s<0?'pawL':'pawR',s*.368,.503,0,true)
+  h.oval(bicep,white,0,0,0,.214,.217,.22)
+  h.sleeve(bicep,white,[0,0,0],[s*.12,-.381,.085],.171,'plain')
+  locks(bicep,.041,.169,.177,.223,14,2)
+  locks(bicep,-.135,.145,.154,.21,13,1)
+  const fore=group(bicep,'forearm',s*.118,-.362,.089,true)
+  h.sleeve(fore,blue,[0,0,0],[-s*.044,-.313,.194],.153,'plain')
+  locks(fore,-.045,.128,.119,.23,13,0)
+  h.oval(fore,skin,-s*.043,-.348,.21,.113,.135,.091,'skin')
+  for(let j=0;j<4;j++){
+   h.rod(fore,grey,[(j-1.5)*.053-s*.043,-.344,.238],[(j-1.5)*.051-s*.043,-.478,.194],.031,'skin')
+   h.oval(fore,skin,(j-1.5)*.051-s*.043,-.474,.167,.031,.042,.057,'skin')
+  }
+  h.oval(fore,skin,-s*.142,-.373,.254,.049,.067,.041,'skin')
+ }
+ const skull=group(torso,'beastHead',0,.612,.187,true)
+ h.oval(skull,white,0,.07,0,.26,.267,.209)
+ locks(skull,.174,.198,.148,.24,16,2)
+ locks(skull,.053,.204,.145,.281,18,4)
+ h.oval(skull,skin,0,.014,.134,.173,.178,.12,'skin')
+ h.oval(skull,grey,0,-.058,.201,.137,.107,.076,'skin')
+ h.oval(skull,0x281f2a,0,-.083,.252,.098,.053,.036)
+ h.oval(skull,0x322c34,0,.009,.251,.075,.039,.037)
+ for(const s of [-1,1]){
+  h.oval(skull,black,s*.036,.005,.282,.017,.011,.01)
+  h.oval(skull,0x221f29,s*.084,.066,.218,.065,.044,.029)
+  h.oval(skull,0xfcb642,s*.082,.066,.243,.027,.02,.012,'light')
+  h.oval(skull,black,s*.082,.067,.255,.009,.016,.005)
+  h.oval(skull,blue,s*.088,.114,.216,.107,.041,.056).rotation.z=s*.31
+  h.rod(skull,warm,[s*.074,-.105,.274],[s*.086,-.043,.29],.014)
+  h.oval(skull,white,s*.158,-.013,.177,.055,.127,.056).rotation.z=s*.29
  }
 }

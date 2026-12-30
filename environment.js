@@ -62,6 +62,12 @@ export function paintGround(material,ultra){
  }
 }
 
+// Extend the off-board river and its gorge along the same curve.
+function gorge(z){
+ const d=Math.max(0,Math.abs(z+.75)-18)
+ return (z<0?.866:-2.598)+Math.sin(d*.18)*Math.min(d*.21,3.8)
+}
+
 // Irregular ridgelines beyond the playable cells give the board a landscape horizon.
 export function outskirts(world,map,ultra,rand){
  const snow=map==='snow',dry=map==='fort',flat=map==='dutch'
@@ -76,12 +82,36 @@ export function outskirts(world,map,ultra,rand){
   const v=.5+.24*Math.cos(x*.21+z*.15)+.15*Math.sin(z*.39-x*.18)+.11*rand(i,13)
   let y=border<0?-.24:-.22+ridge*(flat?.48:snow?14:dry?6:9)*v
   if(!dry&&!snow&&!flat&&Math.abs(x)<1.9)y=-.35
+  if(map==='highlands'&&ridge>0){
+   const peak=Math.abs(Math.sin(.21*x+.07*z)+Math.cos(.17*z-.06*x))*.49
+   const crest=(.28+.58*peak+.16*rand(i,62))*border
+   const gap=Math.abs(x-gorge(z))
+   y=Math.min(crest,19+7*v,Math.max(-.35,(gap-3)*.84))
+   if(gap<3)y=-.35
+  }
   p.setY(i,y);uv.setXY(i,x/10,z/10)
   tint.setHex(snow?0xb6cce2:dry?0xffdda6:0xabc582).multiplyScalar((.54+.34*ridge)*(.73+.4*v))
+  if(map==='highlands'&&y>1)tint.setHex(y>5.5+rand(i,4)*3?0xd4e5f7:0x778387).multiplyScalar(.77+rand(i,13)*.38)
   colors.push(tint.r,tint.g,tint.b)
  }
  plane.setAttribute('color',new T.Float32BufferAttribute(colors,3));plane.computeVertexNormals()
  const landscape=new T.Mesh(plane,new T.MeshStandardMaterial({map:photo(snow?'snow_02':dry?'aerial_ground_rock':'grass'),vertexColors:true}))
+ if(map==='highlands'){
+  // Keep the grass in the valley. Rock and snow share the same UV grid.
+  landscape.material.onBeforeCompile=shader=>{
+   shader.uniforms.slate={value:photo('rock_face_03')}
+   shader.uniforms.snowfield={value:photo('snow_02')}
+   shader.vertexShader='varying float altitude;\n'+shader.vertexShader.replace('#include <begin_vertex>',
+    '#include <begin_vertex>\n altitude = position.y;')
+   shader.fragmentShader='varying float altitude; uniform sampler2D slate; uniform sampler2D snowfield;\n'+shader.fragmentShader.replace('#include <map_fragment>',`
+    vec4 stone = texture2D(slate, vMapUv*1.9);
+    vec4 snow = texture2D(snowfield, vMapUv);
+    float line = altitude + stone.g * 6.0;
+    vec4 cliffs = mix(stone, snow, smoothstep(6.6,9.0,line));
+    diffuseColor *= mix(texture2D(map, vMapUv), cliffs, smoothstep(0.55,2.4,altitude));
+   `)
+  }
+ }
  landscape.receiveShadow=true;landscape.raycast=()=>{};world.add(landscape)
 }
 
@@ -127,7 +157,7 @@ export function clearScenery(t){
  t.scenery=[]
 }
 export function plant(world,tiles,map,ultra,rand,width){
- const trunks=[],crowns=[],branches=[],shrubs=[],blades=[],stones=[],pine=map==='snow',tropical=map==='amazon',dry=map==='fort'
+ const trunks=[],crowns=[],branches=[],shrubs=[],blades=[],stones=[],pine=map==='snow'||map==='highlands',tropical=map==='amazon',dry=map==='fort'
  for(const t of tiles){
   const {q,r,x,z}=t
   const rng=i=>rand(q,r,200+i)
@@ -147,7 +177,7 @@ export function plant(world,tiles,map,ultra,rand,width){
     const radius=pine?.42*(1-k):.61*Math.sqrt(rng(i+82))*(1-k*.55)
     const y=h*(pine?.24+.72*k:.58+.47*k)
     const w=pine?1.18-.77*k:1.23-.13*k
-    const color=pine?(i%3===0?0x30524b:0xe9f3ff):tropical?[0x41865d,0x70a653,0x3f7857,0xa2c65b][i%4]:[0x558744,0x92ac54,0x426e44][i%3]
+    const color=map==='highlands'?[0x184538,0x2d6542,0x487343,0x648741][i%4]:pine?(i%3===0?0x30524b:0xe9f3ff):tropical?[0x41865d,0x70a653,0x3f7857,0xa2c65b][i%4]:[0x558744,0x92ac54,0x426e44][i%3]
     branches.push([t,x+radius*Math.sin(a),y,z+radius*Math.cos(a),w,w*1.14,1,pine?1.85:2.5-rng(i+22)*2.1,a+1.9*rng(i+30)-.95,rng(i+4)*1.2-.6,color])
    }
   }
@@ -164,11 +194,11 @@ export function plant(world,tiles,map,ultra,rand,width){
   if(map==='dutch'&&!bank)continue
   for(let i=0;i<count;i++){
    let dx=bank?(tiles[r*width+q-1]?.water?-1:1)*(.68+rng(i)*.27):(rng(i)-.5)*1.48,dz=(rng(i+21)-.5)*1.3
-   if(pine||dry||bank&&i%3===0){
+   if(map==='snow'||dry||bank&&i%3===0){
     let s=.03+.09*rng(i+12)
     stones.push([null,x+dx,.015,z+dz,s*1.4,s*.61,s,.3,i,.1,dry?0xaf8d6a:pine?0xc2d0d6:0x81785e])
    }
-   if(!pine&&(bank||rng(i+34)>.48))blades.push([null,x+dx,.045,z+dz,.17,bank?.36:.145,.17,.22,i,.06,dry?0xcfaa5c:i%2?0x829e3f:0x496432])
+   if(map!=='snow'&&(bank||rng(i+34)>.48))blades.push([null,x+dx,.045,z+dz,.17,bank?.36:.145,.17,.22,i,.06,dry?0xcfaa5c:i%2?0x829e3f:0x496432])
   }
  }
  const crown=new T.IcosahedronGeometry(1,1),p=crown.attributes.position
@@ -208,13 +238,20 @@ export function waterways(world,tiles,map,flow,rand,width){
  if(map==='snow'||map==='fort')return
  for(const q of dutch?[9,25]:[17]){
   const first=tiles[(dutch?2:0)*width+q],last=tiles[(dutch?22:24)*width+q]
-  const start=first.z-(dutch?.72:9),end=last.z+(dutch?.72:9)
-  const data=[],colors=[],uv=[],indices=[],steps=300
+  const wet=tiles.filter(t=>t.water||t.bridge)
+  const reach=dutch?.72:map==='highlands'?65:9
+  const start=first.z-reach,end=last.z+reach
+  const data=[],colors=[],uv=[],indices=[],steps=map==='highlands'?900:300
   const bands=[-1.23,-1.11,-.98,-.84,-.63,0,.63,.84,.98,1.11,1.23]
-  const water=map==='amazon'?0x18413f:dutch?0x254338:0x1a4652
+  const water=map==='highlands'?0x137f82:map==='amazon'?0x18413f:dutch?0x254338:0x1a4652
   for(let i=0;i<=steps;i++){
    let z=start+(end-start)*i/steps,k=(z-first.z)/1.5
    let x=first.x+.43-(dutch?.08:.20)*Math.cos(k*Math.PI)+.084*Math.sin(z*1.35)
+   if(map==='highlands'){
+    const row=n=>Math.max(0,Math.min(24,n))
+    const centre=n=>(wet[row(n-1)].x+2*wet[row(n)].x+wet[row(n+1)].x)/4
+    x=(k<0||k>24?gorge(z):T.MathUtils.lerp(centre(Math.floor(k)),centre(Math.ceil(k)),k-Math.floor(k)))+.08*Math.sin(z*1.7)
+   }
    let w=(dutch?.56:.78)*(1+.045*Math.sin(z*3)+.04*rand(q,i))
    if(dutch)w*=Math.min(1,Math.sqrt(Math.min(i,steps-i)*.29))
    bands.forEach((v,j)=>{
