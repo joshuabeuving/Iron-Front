@@ -48,3 +48,6 @@ body:has(#saveBar:not([hidden])) #command{padding-top:57px}
 #command table{width:100%;text-align:left}
 #command th,#command td{padding:9px;border-bottom:1px solid #456}
 @media(max-width:720px){#command .atlas{grid-template-columns:1fr}#command .resources{grid-template-columns:1fr 1fr;font-size:12px}#command .resources>div:last-child{grid-column:span 2;white-space:normal}#command button{padding:9px 10px}}
+#command .homeland{height:auto;aspect-ratio:64/35;background:#0d222a}
+#command aside small{margin:4px 0}
+#command :is(header,article,.resources) p{line-height:1.55}

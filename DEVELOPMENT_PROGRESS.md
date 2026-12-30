@@ -76,3 +76,8 @@
 - Merged both upstream additions from db2115e. The 390 px Chromium touch test handled the world map, solo AI, tactical phase and full browser restart. The online test first encountered a missing USA artwork file. Corrected its name, checked every territory feature and asset, then reran with two separate persistent profiles. Both prepared armies, deployed, reconnected and handed off a phase successfully.
 - The world browser harness uses local Three.js and turns off continuous animation for software GPU testing. No physical device or live hosted service claims.
 - Next add actual map thumbnail renders, run the local Vercel build, test rollback, AI and anonymous access controls and review remaining defects.
+
+## v0.62 • Tactical previews and build review
+
+- Captured six battlefield images using the Three.js renderer, connected them to the map and corrected neutral income text. Removed a duplicate exit control.
+- The first local Vercel build succeeded but its default static output contained test code, migrations and server sources. No credentials were embedded. Added an explicit public build directory to restrict static output to runtime assets, browser modules and license. A fresh verification follows.

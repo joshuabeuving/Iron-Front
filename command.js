@@ -168,7 +168,7 @@ Solo saves live in this browser. Online saves use a separate campaign PIN. Tap t
   const tabs=['Map',...(b?['Invasion']:[]),...(!c.finished?['Recruit','Army']:[]),'History','Statistics']
   if(!tabs.includes(tab))tab='Map'
   for(const t of tabs)button(nav,t,()=>{tab=t;draw();root.scrollTop=0},'',tab===t?'active':'')
-  button(nav,c.finished?'Main Menu':'Save & exit',exit)
+  if(c.finished)button(nav,'Main Menu',exit)
   const content=node(root,'main')
   const blocked=c.finished?'Campaign complete':b?'Complete the pending battle':c.turn!==s?'Wait for your strategic turn':''
   if(tab==='Map'){
@@ -179,8 +179,9 @@ Solo saves live in this browser. Online saves use a separate campaign PIN. Tap t
    const region=country(focus),owner=c.owners[focus]
    const reason=blocked||(focus==='AV'?'Avalon unlocks after total conquest':owner===s?'Already controlled':!p.army.length?'Recruit a permanent unit first':!owned(c,s).length?'Recovery required':'')
    node(box,'h2',label(focus))
-   if(region.art){const img=node(box,'img');img.src=region.art;img.alt=region.name;img.className='homeland'}
-   node(box,'p',maps[region.map]+' · '+(focus==='AV'?(c.stage==='conquest'?'Locked':'Final stronghold'):team(owner)+' control · 250 pts/round\nUnlocks '+optionsFor(region)))
+   const img=node(box,'img')
+   img.src='terrain/preview-'+region.map+'.webp';img.alt=maps[region.map]+' battlefield';img.className='homeland'
+   node(box,'p',maps[region.map]+' · '+(focus==='AV'?(c.stage==='conquest'?'Locked':'Final stronghold'):team(owner)+' control'+(owner===null?' · No income':' · 250 pts/round')+'\nNative forces · '+region.name+'\nUnlocks '+region.unitName))
    if(!c.finished){
     button(box,'Launch Invasion',()=>send('invade',{target:focus}),reason,'primary')
     if(reason)node(box,'small',reason)
@@ -235,7 +236,6 @@ Solo saves live in this browser. Online saves use a separate campaign PIN. Tap t
   }
   root.scrollTop=scroll
  }
- function optionsFor(region){return region.specialist==null?'None':region.unitName}
  function recruits(host,c,s,temp,cash,blocked){
   if(blocked)node(host,'p',blocked)
   const grid=node(host,'div','','forces')

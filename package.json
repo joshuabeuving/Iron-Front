@@ -1,1 +1,17 @@
-{"name":"iron-front","private":true,"type":"module","scripts":{"dev":"node server/dev.js"},"dependencies":{"pg":"^8.23.1","three":"^0.170.0"},"devDependencies":{"@electric-sql/pglite":"^0.6.4"}}
+{
+  "name": "iron-front",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "node server/dev.js",
+    "build": "node server/build.js",
+    "test": "node tests/resolver.js && node tests/actions.js && node tests/conquest.js && node tests/storage.js && node tests/campaignDB.js"
+  },
+  "dependencies": {
+    "pg": "^8.23.1",
+    "three": "^0.170.0"
+  },
+  "devDependencies": {
+    "@electric-sql/pglite": "^0.6.4"
+  }
+}
