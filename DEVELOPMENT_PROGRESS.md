@@ -11,3 +11,9 @@
 
 - Created a per-request, headless rules context. The same game code resolves orders and deployment. The server completes wildlife and priority synchronously in one transition and records movement for playback. Snapshots now include schema, recent combat log, dice history and Gurkha observation state.
 - Ran node tests/resolver.js. All seven maps reached round four after serializing and restoring each phase, including Yeti and crocodile activation checks. Broader action coverage, database-backed sessions and browser regressions still pending.
+
+## v0.61 • Database service
+
+- Added 061 SQL migration, private RLS tables, rate limits, seat hash validation, idempotent orders with row locks and revision checks, restricted lobby views and Vercel POST handler. No client-supplied state writes.
+- Tests/storage.js passed both 000 and 999 in local disk-backed PGlite (PostgreSQL), including repeated migration, conflicting writes, duplicate actions, third-seat rejection, recovery, wildlife, three rounds, database restart and PIN recycling. Browser core regression suite passed 205 checks.
+- Production-only Supabase credentials remain untouched. Live migration and pooled pg connectivity still require verification. Next up are dashboard, reconnect UI and tactical controls.
