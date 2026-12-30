@@ -17,3 +17,9 @@
 - Added 061 SQL migration, private RLS tables, rate limits, seat hash validation, idempotent orders with row locks and revision checks, restricted lobby views and Vercel POST handler. No client-supplied state writes.
 - Tests/storage.js passed both 000 and 999 in local disk-backed PGlite (PostgreSQL), including repeated migration, conflicting writes, duplicate actions, third-seat rejection, recovery, wildlife, three rounds, database restart and PIN recycling. Browser core regression suite passed 205 checks.
 - Production-only Supabase credentials remain untouched. Live migration and pooled pg connectivity still require verification. Next up are dashboard, reconnect UI and tactical controls.
+
+## v0.61 • My Battles and asynchronous clients
+
+- Online now enters a PIN lobby with private recovery, independent drafts and confirmation, My Battles, delete votes, per-browser pending orders, retry, acknowledgement status and adaptive polling. Orders use the API instead of requiring a peer. Both players get filtered snapshots.
+- tests/persistent.py passed with independent persistent Chromium profiles and local PostgreSQL. Blue closed before Red deployed, a third profile was rejected, partial MP survived a browser restart and the dashboard reflected the phase handoff. Corrected an initial test selector that read the ability title instead of unit count. No production deployment.
+- Outstanding: ability inspection, lunge, more negative tests and confirmation of live Supabase access.
