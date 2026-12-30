@@ -59,3 +59,9 @@
 - Tactical deployments carry stable strategic IDs and native nationality, with AI phases using the existing planner. Results process permanent losses, refunds, territory transfer, history and final resistance stages together. Scenario formations use separate budgets. A tied final scenario favours its defender.
 - node tests/conquest.js passed strategic assertions and scripted settlements for all three final outcomes, duplicate settlement rejection, and several actual tactical phases with Recruit, Veteran and Elite solo AI.
 - Online campaign storage, UI, local saves, extended end-to-end testing and hosted verification still pending.
+
+## v0.62 • Campaign durability
+
+- Dedicated SQL table and API share seat security, row locks and revision checks. Solo saves atomically replace a local record containing the pending tactical board. A campaign and its pending battle are one consistency boundary.
+- node tests/campaignDB.js passed PGlite restarts during battles at 000 and 999 alongside standalone records at the same PINs, retry, duplicate nationality rejection, pre-deployment privacy and deletion checks. Hosted 062 migration remains unapplied.
+- Next build and test dashboard, mobilisation, strategy and gameplay UI.
