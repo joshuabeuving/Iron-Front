@@ -1,4 +1,4 @@
-import * as T from 'https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js';
+import * as T from 'three';
 
 // All vehicles use one world unit per miniature metre and face local +Z.
 // Helpers share simple shapes within each build. The model assembler bakes

@@ -1,5 +1,5 @@
 import {hopper,EAGLE,SHARK,CROC,ISLANDS,foot,highlander,YETI,GURKHA} from './definitions.js'
-import * as T from 'https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js'
+import * as T from 'three'
 import {bake,paintKit} from './finish.js'
 import {soldierHead} from './heads.js'
 import {vehicle} from './vehicles.js'

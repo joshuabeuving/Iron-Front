@@ -1,4 +1,4 @@
-import * as T from 'https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js';
+import * as T from 'three';
 
 // Height, half-width, depth at the back and depth at the face. The last two
 // columns are measured from the ear axis, not the midpoint of each slice.

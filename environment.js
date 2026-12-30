@@ -1,4 +1,4 @@
-import * as T from 'https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js';
+import * as T from 'three';
 
 // Texture objects are shared by all rebuilds, including incoming multiplayer states.
 const cache=new Map()

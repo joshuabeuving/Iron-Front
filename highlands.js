@@ -1,4 +1,4 @@
-import * as T from 'https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js'
+import * as T from 'three'
 import {surface} from './environment.js'
 
 // Mirror the banks through the centre. The river shifts only along connected

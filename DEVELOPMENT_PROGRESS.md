@@ -6,3 +6,8 @@
 - game.js uses a Blue PeerJS host, transient roster messages, revision-tagged orders and a redacted Red view. snapshot and receive preserve units, effects, structures, objectives and wildlife. Missing pieces include durable seats, roster drafts, terrain validation, log history, versioning, server concurrency and animation-independent neutral completion. The last flag update currently depends on travel finishing.
 - Vercel iron-front has production-only Supabase and Postgres settings. Privileged values were not requested. No local or preview DB credentials. Validate against isolated PostgreSQL and request the existing Supabase integration for live schema verification.
 - Next implement v0.61 storage, browser lifecycle, information panels and knife lunge. World Dominance remains gated on v0.61 validation. No new tests yet.
+
+## v0.61 • Shared authoritative rules
+
+- Created a per-request, headless rules context. The same game code resolves orders and deployment. The server completes wildlife and priority synchronously in one transition and records movement for playback. Snapshots now include schema, recent combat log, dice history and Gurkha observation state.
+- Ran node tests/resolver.js. All seven maps reached round four after serializing and restoring each phase, including Yeti and crocodile activation checks. Broader action coverage, database-backed sessions and browser regressions still pending.

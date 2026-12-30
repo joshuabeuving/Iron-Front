@@ -20,7 +20,7 @@ def serve(route):
         return route.abort()
     if url.path == '/game.js':
         # Attach the harness only to the local module. Production has no test API.
-        code = Path('game.js').read_text() + '\nwindow.run=code=>eval(code)'
+        code = Path('game.js').read_text().replace('/* browser harness */', 'window.run=code=>eval(code)')
         return route.fulfill(body=code, content_type='application/javascript')
     local = Path(url.path.lstrip('/') or 'index.html').resolve()
     if local.is_relative_to(Path.cwd()) and local.is_file():
