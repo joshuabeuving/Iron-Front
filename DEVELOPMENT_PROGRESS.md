@@ -101,3 +101,10 @@
 - npm test passed again. Native PostgreSQL passed row security, write races, rollback and retry. The complete PIN 000 campaign browser test passed for solo and online, including two independent profiles and browser restarts.
 - All nine Chromium suites passed. Core 206, APC/infantry 96, Nepal 105, Solomon Islands 116, miniatures 121, ability cards 144 and knife 9. Both touch suites passed separately. All 41 JavaScript files passed syntax checks. The local Vercel build included both APIs and the shared order module. Its public files contained neither database variable name.
 - Updated the runbook, changelog and local testing instructions. Remaining checks include final PIN 999 browser rerun, additional tactical snapshot fixtures, live database configuration and physical device testing.
+
+## Checkpoint 2 • v0.62 World Dominance
+
+- Final PIN 999 tests passed for standalone, solo and online campaigns on a fresh development database. The profiles closed independently, resumed the same state and handed off the phase. The server accepted a recovery credential from another profile after a lost response and idempotent retry.
+- Added tests/snapshots.js to npm test. Fixed fixture assumptions about bunker serialization order and the underwater fired-round field. JSON checks passed for passengers, shark links, eagle, concealment, terrain loss, structures, objectives, Yeti and Fire Squad. Final npm test, 42 JS syntax checks and git diff --check passed.
+- The previous commit contains the runtime verified by the last Vercel CLI local build. This checkpoint adds tests and records results. No public deployment or push. The v0.61 checkpoint is 6016bfe55e842cca3d71d4943e029f68d16d69fd.
+- Remaining release work includes applying the two migrations on Iron side, checking hosted pooler settings, secure preview validation, physical Android performance and longer balance and load testing. The local harness does not independently certify all 215 requested cases. The final battle outcomes have scripted coverage. The USA uses Amazon Frontier and final draws favour the defender.
