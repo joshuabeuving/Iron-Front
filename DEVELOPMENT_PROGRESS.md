@@ -65,3 +65,8 @@
 - Dedicated SQL table and API share seat security, row locks and revision checks. Solo saves atomically replace a local record containing the pending tactical board. A campaign and its pending battle are one consistency boundary.
 - node tests/campaignDB.js passed PGlite restarts during battles at 000 and 999 alongside standalone records at the same PINs, retry, duplicate nationality rejection, pre-deployment privacy and deletion checks. Hosted 062 migration remains unapplied.
 - Next build and test dashboard, mobilisation, strategy and gameplay UI.
+
+## v0.62 • Strategic interface checkpoint
+
+- Resumed with the command module, responsive campaign interface and tactical adapter present in the working tree. Preserved these files and verified command syntax. Browser and interaction checks still pending.
+- GitHub main advanced to db2115e with new illustrated faction cards and battlefield layout. Integrate both additions before running browser regression tests. No production changes.

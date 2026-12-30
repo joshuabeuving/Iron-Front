@@ -1,3 +1,4 @@
+import {command} from './command.js'
 import {info,armyDescription,inspectAbility} from './abilities.js'
 import {saves} from './saves.js'
 import {ISLANDS,RAIDER,SHARK,EAGLE,CROC,DRONE,factions,hopper,flying,summoned,armyUnit,originalNation,islandBriefs} from './definitions.js'
@@ -297,10 +298,10 @@ function describeBattle(row){
  const armies=row.factions.map(f=>f?flags[f]+' '+f:'Open').join(' / ')
  return {mine,text:armies+'\n'+(c?c.map+' · '+c.mode:'Lobby')+' · '+(r?'Round '+r+' · '+phases[p]:'Preparation')+'\n'+label}
 }
-function restoreBattle(row,force,old){
+function restoreBattle(row,force,old,channel){
  const first=!old
  role=buildSide=row.seat;mode='online'
- conn={persistent:true,get open(){return !storage.busy},send:order=>storage.send('order',{order})}
+ conn=channel||{persistent:true,get open(){return !storage.busy},send:order=>storage.send('order',{order})}
  if(first){
   $('menu').hidden=true
   for(const id of ['map','f1','f2','start'])$(id).disabled=true
@@ -2771,6 +2772,11 @@ function clearCourse(){
  course.group.traverse(m=>{m.geometry?.dispose();m.material?.dispose()})
  course=null
 }
+ if(!headless)command({
+  preview:interactivePreview,
+  play:(row,active,send,busy)=>restoreBattle(row,true,active,{persistent:true,get open(){return !busy()},send}),
+  home:()=>{$('home').click();setup=true;finished=false;selected=null;ability=null;update()}
+ })
  /* browser harness */
  if(headless)return {
   deploy(config,armies){

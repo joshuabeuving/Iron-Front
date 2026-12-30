@@ -20,3 +20,31 @@ body:has(#saveBar:not([hidden])) #home{display:none}
 #abilityCard p{color:#ffd590}
 .inspect{cursor:pointer;text-decoration:underline dotted #d1b76a;text-underline-offset:3px}
 #detail+div button{min-height:42px}
+#menu #worldStart{position:absolute;z-index:3;top:calc(50% + min(21vh,35vw));left:50%;transform:translateX(-50%);width:min(360px,78vw);padding:11px 6px;font-size:clamp(14px,2.1vh,19px);font-weight:800;letter-spacing:2px;text-transform:uppercase;background:linear-gradient(#455335,#242d20);color:#fff3ca;border:2px solid #bc9e56;box-shadow:0 3px 14px #000b,inset 0 0 0 2px #20281e}
+#command{position:fixed;inset:0;z-index:800;background:radial-gradient(ellipse at 70% 0,#29404a,#101b20 62%);color:#eff1e9;padding:clamp(12px,3vw,34px);overflow:auto;font:15px/1.45 system-ui;overscroll-behavior:contain}
+#command>*{max-width:1220px;margin:0 auto 15px}
+#command header{border-bottom:1px solid #958354;padding:15px 0;background-position:center;background-size:cover}
+body:has(#command:not([hidden])) #saveBar{top:6px;max-width:100%;width:max-content}
+body:has(#saveBar:not([hidden])) #command{padding-top:57px}
+#command small{display:block;color:#e0c995;letter-spacing:.05em}
+#command h1{margin:5px 0;font:800 clamp(24px,3.8vw,42px)/1.12 system-ui;letter-spacing:.01em}
+#command h3,#command p{margin:6px 0}
+#command button,#command select{padding:10px 14px;min-height:44px;font:600 14px system-ui;margin:4px 5px 4px 0;border:1px solid #637578;background:#25383f;color:#f8f6e8;border-radius:4px;cursor:pointer}
+#command button.active,#command button:not(:disabled):hover{background:#475337;border-color:#dbbd77;color:#fff4bb}
+#command button.primary{background:#4b613d;border-color:#b1bf7b}
+#command .dispatch{background:#19272bee;border:1px solid #41545a;border-radius:6px;padding:16px;box-shadow:0 6px 15px #10141455;margin-bottom:12px}
+#command .choices{max-width:470px;margin:6vh auto}
+#command .choices button,#command label{display:block;width:100%;padding:14px 0}
+#command article,#command p,#command .resources{white-space:pre-line}
+#command .resources,#command .forces,#command .atlas{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(230px,100%),1fr));gap:10px}
+#command .resources>div{background:#162328;border-left:4px solid #dcc898;padding:10px 13px;font-weight:600}
+#command .resources .red{border-color:#d25d4d}
+#command .resources .blue{border-color:#5598ed}
+#command .atlas{grid-template-columns:2.5fr 1fr}
+#command .sea{align-self:start;background:#102732;border:1px solid #506463;border-radius:6px;overflow:hidden;padding:5px}
+#command .sea svg{width:100%;display:block;touch-action:none}
+#command .homeland{margin:10px 0;width:100%;height:130px;object-fit:cover;border-radius:3px}
+#command .alert,#command article.turn{color:#b4edaf}
+#command table{width:100%;text-align:left}
+#command th,#command td{padding:9px;border-bottom:1px solid #456}
+@media(max-width:720px){#command .atlas{grid-template-columns:1fr}#command .resources{grid-template-columns:1fr 1fr;font-size:12px}#command .resources>div:last-child{grid-column:span 2;white-space:normal}#command button{padding:9px 10px}}

@@ -21,7 +21,7 @@ const server=createServer(async(req,res)=>{
    return await (path.endsWith('campaign')?world:api)(req,res)
   }
   const file=path==='/'?'index.html':path.slice(1)
-  if(!/^(terrain\/)?[\w.-]+$/.test(file)||!Object.hasOwn(types,file.split('.').at(-1)))throw Error()
+  if(file!=='server/rules.js'&&!/^(terrain\/)?[\w.-]+$/.test(file)||!Object.hasOwn(types,file.split('.').at(-1)))throw Error()
   res.setHeader('Content-Type',types[file.split('.').at(-1)])
   res.end(await readFile(file))
  }catch{res.statusCode=404;res.end()}
