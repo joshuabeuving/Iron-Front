@@ -1,4 +1,9 @@
 {
   "buildCommand": "node server/build.js",
-  "outputDirectory": "public"
+  "outputDirectory": "public",
+  "functions": {
+    "api/*.js": {
+      "includeFiles": "server/supabase-root-2021.crt"
+    }
+  }
 }

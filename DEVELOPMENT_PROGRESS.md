@@ -115,3 +115,8 @@
 - Verified private schema access, table privileges, RLS, unique indexes, PIN format and different-seat constraints. No anon, authenticated or service_role access to the three tables. Supabase reports only three informational RLS-without-policy notices, expected for the server-only model. Health and performance advisors returned no findings.
 - Inserted synthetic engine-generated battle and campaign snapshots at the same PIN under separate UUIDs. Read both back exactly at revisions 0 and 1 across separate hosted requests. The local rules engine resolved one move in each game. Both seat views restored the movement point and campaign preparation remained private. Conditional stale writes affected zero rows. Removed only the two test records and verified their absence.
 - Verified Vercel's public Supabase URL matches Iron side. POSTGRES_URL is sensitive, belongs to the same integration and is scoped to Production. No database credential was read. The check used Supabase SQL directly, separate from the local two-browser API tests. Preview-to-database TLS, deployment and real browser reconnection against Vercel remain unverified. No push or deployment.
+
+## Production activation • v0.62
+
+- Owner authorized release. npm test and build passed. Pushed 0c4fd3d to main. Vercel reached READY and the public HTML and game.js matched the release. Both online APIs initially returned 503. Vercel logged a pg SSL configuration warning.
+- Added Supabase's published CA for verified TLS to managed hosts and credential-free error codes. URL parsing, hostname scope, CA fingerprint and verification tests passed. Native PostgreSQL passed concurrency and rollback tests. Production database verification pending redeployment.

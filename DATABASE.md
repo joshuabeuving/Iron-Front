@@ -51,3 +51,7 @@ Online battles use schema version 61. Campaigns use version 62 and embed a versi
 Polling checks the revision first. It pauses in hidden tabs and increases the interval on unchanged responses up to 30 seconds. A deployment may allocate several serverless instances. Each instance uses at most two pooled SQL connections per function. Monitor pooled connections, invocation duration, stored history size and egress before expanding usage. Campaign history and transaction ledgers grow with play. Clear old saves through the dashboard.
 
 Local tests validate PostgreSQL and the application code. They cannot establish that the hosted schema, pooler TLS settings, preview variables or deployment access are correct. Verify these separately before a production release.
+
+## Server TLS
+
+The public Supabase Root 2021 CA in server/supabase-root-2021.crt comes from [Supabase's certificate distribution](https://supabase-downloads.s3-ap-southeast-1.amazonaws.com/prod/ssl/prod-ca-2021.crt). The database pool adds it to the standard trust roots only for Supabase endpoints. Keep certificate and host checks enabled. Refresh the CA before its April 2031 expiry or at provider rotation and update the test fingerprint.
