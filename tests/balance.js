@@ -1,3 +1,4 @@
+// Seeds 1–2 use the classic roster. Seeds 3–4 add the Gunslinger and APC.
 // Seeded Domination and Siege smoke tests. Both teams use the red AI by reversing
 // side labels around each blue turn. Movement and effects are resolved instantly.
 (()=>{
@@ -13,7 +14,7 @@ for(let m of ['snow','grass','amazon','dutch','fort'])for(let seed=1;seed<=4;see
  let rng=seed;Math.random=()=>((rng=Math.imul(rng,1664525)+1013904223>>>0)/4294967296)
  mode='local';setup=true;finished=false;winnerText='';attacker=seed%2;held=false;round=1;phase=0;priority=side=seed%2;vp=[0,0];objectives=[];aiPosture='balanced'
  victoryMode=m==='fort'?'siege':'domination';$('map').value=m;$('f1').value=$('f2').value='USA';build()
- for(let s=0;s<2;s++)[0,0,1,2,3,6,7,...(budget(s)>1000?[0,0,2]:[])].forEach((i,k)=>deploy(i,s,k))
+ for(let s=0;s<2;s++)[...(seed<=2?[0,0,1,2,3,6,7]:[0,0,1,2,9,11,7]),...(budget(s)>1000?[0,0,2]:[])].forEach((i,k)=>deploy(i,s,k))
  setup=false;initObjectives()
  while(!finished&&round<=15){
   let flip=side===0;if(flip)swap()

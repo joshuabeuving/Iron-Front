@@ -80,7 +80,7 @@ export function soldierHead(g, appearance, kit) {
     },color,finish,true);
   }
   const biker=i===7;
-  const helmet=!hero;
+  const helmet=!hero&&i!==9&&i!==10;
   if(!biker){
     const slices=ultra?32:22;
     patch(profile.length-1,slices,(u,v,j)=>{
@@ -146,7 +146,7 @@ export function soldierHead(g, appearance, kit) {
       },color,null);
     }
     // Hair hugs the rear cranium and drops behind the ears.
-    shell([[41,103,114,0,-6],[76,104,110,0,-6],[108,82,89,0,-7],[131,34,41],[134,0,0]],hair,null,45);
+    if(i!==10)shell([[41,103,114,0,-6],[76,104,110,0,-6],[108,82,89,0,-7],[131,34,41],[134,0,0]],hair,null,45);
     if(name==='Manaia'||name==='Jackson'){
       oval(0,58,-117,52,48,42,hair);
       if(name==='Manaia')oval(0,76,-137,46,43,35,hair);
@@ -188,6 +188,17 @@ export function soldierHead(g, appearance, kit) {
         strip.rotation.set(-.61,a,k%2?.28:-.3,'YXZ');
       }
     }
+  }else if(i===9){
+    // Turn the sides of the felt brim upward, with a pinched crown and brass concho.
+    patch(3,36,(u,v,j)=>{
+      const a=u*tau,r=[.56,1,1,.56][j];
+      return [r*203*Math.sin(a),57+r*r*49*Math.sin(a)**4+(j>=2?9:0),r*214*Math.cos(a)-6];
+    },0x82421e,'leather',true);
+    shell([[54,120,128],[93,118,127],[151,102,112],[169,86,99],[142,40,68],[145,0,0]],0x98562c,'leather');
+    shell([[73,122,131],[94,120,129]],0x47291b,'leather');
+    oval(0,84,129,18,14,4,brass,'brass');
+  }else if(i===10){
+    oval(0,78,-6,89,55,96,skin);
   }else if(name==='Boris'||name==='Manaia'){
     shell([[53,107,114],[59,109,117]],dark,'leather');
     shell([[58,107,117],[76,134,128,11,0,-18],[103,137,123,17,-4,-27],

@@ -67,7 +67,7 @@ function material(kit){
   Object.assign(shader.uniforms,{
    pigment:{value:grain()},earth:{value:earth},field:{value:kit.terrain==='studio'?0:1},shade:{value:new T.Color(kit.shade)},
    flecks:{value:new T.Color(kit.fleck)},dirt:{value:new T.Color(kit.dirt)},
-   chunky:{value:kit.faction==='Russia'?1:0}
+   chunky:{value:kit.i===9||kit.i===10?-1:kit.faction==='Russia'?1:0}
   })
   shader.vertexShader='attribute vec4 finish; varying vec4 vFinish;\n'+shader.vertexShader.replace('#include <begin_vertex>',`
    #include <begin_vertex>
@@ -87,7 +87,7 @@ function material(kit){
     diffuseColor.rgb=mix(diffuseColor.rgb,soil,field*.89)*(.6+grain*.66);
     diffuseColor.rgb*=.61+.39*smoothstep(.03,.25,length(surf.xz));
    }
-   if(kind==1. || kind==2.){
+   if((kind==1. && chunky>=0.) || kind==2.){
     vec2 printUV=st*(kind==2.?.55:1.55);
     vec2 texUV=mix(printUV,floor(printUV*100.)*.01,chunky);
     vec3 swatch=texture2D(pigment,texUV).rgb;

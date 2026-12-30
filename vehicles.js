@@ -289,4 +289,68 @@ export function vehicle(g,i,kit){
  if(i===6)tank(shop,kit)
  if(i===7)motorcycle(shop,kit)
  if(i===8)drone(shop,kit)
+ if(i===11)carrier(shop,kit)
+}
+
+function carrier({box,rod,shell,joint,ball},kit){
+ const wreck=kit.wreck,olive=wreck?0x35312b:0x626e43,edge=wreck?0x653d27:0x424e34
+ const hatch=wreck?0x504434:0x808458,light=wreck?black:ivory
+ shell([[.146,.294,-.64,.52,.094],[.279,.408,-.71,.751,.079],[.402,.427,-.69,.776,.096],
+  [.505,.383,-.662,.563,.088],[.605,.326,-.605,.362,.048]],olive)
+ box(.62,.026,.87,0,.604,-.13,edge)
+ box(.61,.021,.854,0,.621,-.13,olive)
+ for(const s of [-1,1]){
+  const x=s*.375
+  box(.162,.039,1.31,x,.4,-.014,edge)
+  for(const z of [-.451,0,.451]){
+   rod([0,.233,z],[x,.233,z],.05,iron)
+   const wheel=joint('wheel',s*.385,.233,z)
+   const axle=(a,b,r,c,f)=>rod([s*a,0,0],[s*b,0,0],r,c,f,wheel,kit.ultra?24:16)
+   axle(-.084,.078,.176,rubber,'rubber')
+   axle(.077,.086,.146,black,'rubber')
+   axle(.084,.09,.109,edge,'steel')
+   axle(.091,.103,.071,olive,'paint')
+   axle(.103,.116,.039,iron,'steel')
+   const n=kit.ultra?20:14
+   for(let j=0;j<n;j++){
+    const a=TAU*j/n
+    box(.166,.026,.047,0,.176*Math.cos(a),.176*Math.sin(a),j%2?rubber:black,'rubber',wheel).rotation.set(a,j%2?.13:-.13,0,'XYZ')
+    if(j%2===0&&kit.ultra)ball(s*.109,.052*Math.cos(a),.052*Math.sin(a),.008,.009,.009,steel,'steel',wheel)
+   }
+   box(.043,.122,.39,x,.48,z-.037,hatch).rotation.z=s*.39
+   for(const dz of [-.141,.135])ball(s*.407,.469,z+dz-.033,.009,.009,.009,steel)
+   box(.018,.056,.098,s*.365,.543,z-.053,black).rotation.z=s*.43
+   box(.018,.034,.079,s*.374,.545,z-.053,wreck?black:glass,'glass').rotation.z=s*.43
+  }
+  box(.21,.115,.029,s*.147,.544,.492,black).rotation.x=-1.05
+  box(.183,.082,.041,s*.147,.548,.498,wreck?black:glass,'glass').rotation.x=-1.05
+  box(.118,.072,.054,s*.29,.414,.741,edge)
+  rod([s*.29,.414,.759],[s*.29,.414,.79],.03,light,'light')
+  box(.062,.045,.02,s*.273,.356,-.708,wreck?black:red,'light')
+  box(.215,.279,.025,s*.118,.393,-.683,edge)
+  box(.191,.25,.024,s*.118,.394,-.7,olive)
+  for(const y of [.301,.475])box(.051,.035,.025,s*.209,y,-.718,steel)
+  rod([s*.266,.58,-.496],[s*.266,.67,-.496],.021,iron)
+  rod([s*.266,.67,-.496],[s*.31,wreck?.733:1.074,-.615],.006,black)
+  rod([s*.157,.632,-.378],[s*.157,.652,-.378],.118,hatch)
+  box(.086,.024,.016,s*.157,.668,-.377,iron)
+  box(.026,.079,.171,s*.409,.477,.187,kit.team).rotation.z=s*.4
+  box(.028,.031,.131,s*.415,.48,.187,kit.trim).rotation.z=s*.4
+  for(let j=0;j<6;j++)box(.072,.017,.016,s*.249,.641,-.183+.029*j,black)
+ }
+ box(.612,.078,.048,0,.325,.728,edge)
+ rod([0,.622,.143],[0,.661,.143],.191,edge)
+ const turret=joint('mount',0,.651,.143)
+ rod([0,0,0],[0,.08,0],.158,hatch,'paint',turret)
+ box(.085,.084,.257,0,.147,.044,iron,'steel',turret)
+ box(.111,.114,.152,-.089,.125,.026,olive,'paint',turret)
+ box(.032,.032,.096,.011,.206,.003,black,'steel',turret)
+ box(.027,.026,.009,.011,.206,.055,glass,'glass',turret)
+ for(const s of [-1,1])box(.102,.147,.032,s*.107,.145,.105,edge,'paint',turret).rotation.y=s*.26
+ rod([0,.151,.139],[0,.151,.49],.018,black,'steel',turret)
+ for(let j=0;j<7;j++)rod([0,.151,.18+.028*j],[0,.151,.191+.028*j],.023,iron,'steel',turret)
+ if(wreck){
+  turret.rotation.set(.53,-.65,.42)
+  for(let j=0;j<10;j++)box(.049,.016,.122,(j%5-2)*.077,.649,-.086-.205*(j%2),j%3?black:0xde591f,'steel').rotation.y=j
+ }
 }

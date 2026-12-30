@@ -31,14 +31,25 @@ def serve(route):
 with sync_playwright() as pw:
     browser = pw.chromium.launch(executable_path=which('chromium'),
                                  args=['--enable-unsafe-swiftshader'])
-    page = browser.new_page(has_touch=True, viewport=dict(width=390, height=720))
+    page = browser.new_context(has_touch=True, viewport=dict(width=390, height=720)).new_page()
     errors = []
     page.on('pageerror', lambda err: errors.append(err.stack))
-    page.on('console', lambda msg: errors.append(msg.text) if msg.type == 'error'
-            and 'THREE.WebGLProgram' in msg.text else None)
+    page.on('console', lambda msg: errors.append(msg.text) if msg.type == 'error' else None)
     page.route('**/*', serve)
     page.goto('http://localhost/')
-    suite = next((name for name in ('balance', 'miniatures') if '--' + name in sys.argv), 'rules')
+    if '--network' in sys.argv:
+        # Exercise peer state and controls with two independent WebGL clients.
+        from network import exercise
+        guest = page.context.new_page()
+        guest.on('pageerror', lambda err: errors.append(err.stack))
+        guest.on('console', lambda msg: errors.append(msg.text) if msg.type == 'error' else None)
+        guest.route('**/*', serve)
+        guest.goto('http://localhost/')
+        exercise(page, guest)
+        assert not errors, errors
+        browser.close()
+        sys.exit(0)
+    suite = next((name for name in ('balance', 'miniatures', 'expansion') if '--' + name in sys.argv), 'rules')
     checks = page.evaluate('code => run(code)', Path(f'tests/{suite}.js').read_text())
     page.wait_for_timeout(800)
     assert not errors, errors

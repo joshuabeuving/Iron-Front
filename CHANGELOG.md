@@ -1,3 +1,26 @@
+# Iron Front v0.58
+
+## Infantry and amphibious warfare
+
+- USA and New Zealand can recruit the Gunslinger for 85 points. Both pistols roll separately. Split Shot highlights two enemies before confirmation. That's Not a Knife deals 2 HP to adjacent infantry or heroes. Duck and Cover stops lethal damage once. A collapsing occupied fortification or an APC with no escape hex still kills its occupant.
+- Russia can recruit the Gulag Warrior for 100 points. Choose the AK-47, two pickaxe swings, three-swing Rage, or Armour-Piercing Bullets against a ground vehicle.
+- A Molotov burns one hex for three round endings. Infantry and heroes lose 1 HP on entry and 1 HP at each round ending spent in the flames. Repeat throws refresh the timer. Trees and ordinary houses burn permanently. The final bridge on each waterway stays intact. A stranded unit that cannot swim moves to an empty adjacent bank if possible.
+- All factions can spend 180 points on an Amphibious APC. Water costs 2 movement points. Suppressive Fire rotates a three-hex line and can hit allies. The APC has six animated wheels, a machine gun mount, a water wake and a wreck.
+- The army builder and battlefield share the new models. Both Ultra and Balanced support them.
+
+## Movement and transport
+
+- Move in stages and switch units freely. The selected unit displays remaining and maximum movement. Route costs, traps, radiation and flames apply along the path. Movement resets each round. Motorcycle Drive-by uses the remaining budget and Jackson retains his combat retreat.
+- During movement, select the APC or a nearby regular infantry unit and choose Board. Up to three passengers ride inside. Select Exit beside a passenger and tap an adjacent green land hex. Each transfer costs the passenger one movement point. Passengers cannot fight, move independently or capture objectives while aboard.
+- Destruction costs each evacuated passenger 1 HP. Each survivor needs a different free land hex. The unit counter includes passengers and centers on accessible units, including their transport.
+- Recruit, Veteran and Elite use the new troops, plan water crossings, load and unload passengers, avoid burning routes and revisit units with movement left.
+
+## Game rules and multiplayer
+
+- A shared registry keeps legacy roster slots stable and defines classes, costs, statistics, weapon ranges, availability, ability IDs and cooldowns. Movement highlights use a bounded weighted search.
+- Online games validate rosters and snapshots and synchronize movement budgets, passenger references, fire duration, destroyed terrain, appearance, dice and action events. Both players should refresh to v0.58 before connecting.
+- Run the Chromium harness with `python tests/browser.py` and the additional suites with `--miniatures`, `--expansion`, `--balance` and `--network`. The two-tab network suite uses a local browser channel in place of PeerJS transport.
+
 # Iron Front v0.57
 
 ## Siege

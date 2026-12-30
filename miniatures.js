@@ -1,3 +1,4 @@
+import {foot} from './definitions.js'
 import * as T from 'https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js'
 import {bake,paintKit} from './finish.js'
 import {soldierHead} from './heads.js'
@@ -76,7 +77,7 @@ function tools(kit){
 }
 
 function plinth(g,kit,h){
- const {i,team,dirt}=kit,hero=i===4||i===5,r=i===6?.685:i===7?.56:.397
+ const {i,team,dirt}=kit,hero=i===4||i===5,r=i===11?.72:i===6?.685:i===7?.56:.397
  // Keep the side disc separate. The concealment overlay changes its depth test.
  const base=new T.Mesh(new T.CylinderGeometry(r,r+.012,.032,40),new T.MeshStandardMaterial({color:team,roughness:.48,metalness:.18}))
  base.position.y=.016;base.userData.isBase=true;base.name='team';base.receiveShadow=true;g.add(base)
@@ -88,7 +89,7 @@ function plinth(g,kit,h){
   const a=k*.165
   h.box(g,hero?gold:warm,(r-.05)*Math.sin(a),.049,(r-.05)*Math.cos(a),.021,.009,k===0?.077:.042).rotation.y=a
  }
- if(kit.ultra&&i<6)for(let k=0;k<11;k++){
+ if(kit.ultra&&foot({i}))for(let k=0;k<11;k++){
   const a=k*2.39,d=.236+.076*Math.sin(k*7.7)
   h.oval(g,k%2?dirt:kit.dark,d*Math.sin(a),.05,d*Math.cos(a),.023,.012,.017,'leather')
  }
@@ -317,6 +318,7 @@ function arms(p,kit,h){
  }
 }
 function infantry(g,kit,a,h){
+ if(kit.i===9||kit.i===10)return specialist(g,kit,a,h)
  legs(g,kit,h)
  const torso=group(g,'torso',0,.48,0,true)
  const body=group(torso,'carrier',0,-.48,0)
@@ -355,21 +357,34 @@ function rider(g,kit,a,h){
 export function miniature(i,s,faction,name,appearance,terrain,ultra){
  const g=new T.Group(),kit=paintKit(i,s,name,faction,terrain,ultra),h=tools(kit)
  plinth(g,kit,h)
- if(i<6)infantry(g,kit,appearance,h)
+ if(foot({i}))infantry(g,kit,appearance,h)
  else{
-  const model=i===7?group(g,'chassis',0,0,0,true):g
+  const model=i===7||i===11?group(g,'chassis',0,0,0,true):g
   vehicle(model,i,kit)
   if(i===7)rider(model,kit,appearance,h)
  }
  bake(g,kit)
+ if(i===11){
+  const wake=group(g,'wake',0,.073,-.34)
+  for(const s of [-1,1])for(let n=0;n<3;n++){
+   const foam=new T.Mesh(new T.RingGeometry(.58+n*.074,.61+n*.074,20,1,-1,.99),new T.MeshBasicMaterial({color:0xe4faf7,transparent:true,opacity:.66-.18*n,depthWrite:false,side:T.DoubleSide}))
+   foam.rotation.x=Math.PI/2;foam.scale.set(s,1.9,1);wake.add(foam)
+  }
+  wake.visible=false
+ }
  return g
 }
 
 // A burnt-out hull stays selectable for Maxim. The intact tank is kept hidden
 // so reviving it restores the original livery and identification marks.
-export function wreckModel(side,faction,terrain,ultra){
+export function wreckModel(side,faction,terrain,ultra,i=6){
  const g=new T.Group(),kit=paintKit(6,side,'Tank',faction,terrain,ultra)
  const h=tools(kit),char=0x302f2b,rust=0x7d492e
+ if(i===11){
+  vehicle(g,11,{...kit,wreck:true})
+  bake(g,kit)
+  return g
+ }
  h.box(g,char,0,.172,0,.798,.21,1.08,'steel')
  h.box(g,0x51443b,0,.275,0,.806,.09,1.18,'steel').rotation.x=-.055
  for(let s of [-1,1]){
@@ -391,4 +406,122 @@ export function wreckModel(side,faction,terrain,ultra){
  for(let j=0;j<5;j++)h.box(g,0xe85216,.076*j-.196,.322,-.491,.035,.017,.089,'light')
  bake(g,kit)
  return g
+}
+
+// Swappable weapon assemblies retain both wrists in weapon space during recoil.
+function specialist(g,kit,a,h){
+ const cowboy=kit.i===9,leather=0x6a371f,denim=0x405e80,olive=0x42633f
+ const shirt=0xf5ebd9,skin=a.skin
+ legs(g,{...kit,uniform:cowboy?denim:0x777570,dark:cowboy?leather:0x242526},h)
+ const torso=group(g,'torso',0,.48,0,true)
+ const body=group(torso,'carrier',0,-.48,0)
+ const head=group(torso,'neck',0,.561,.024,true)
+ soldierHead(head,a,kit)
+ torso.scale.set(cowboy?1:1.16,cowboy?1:1.05,1)
+ h.rod(body,skin,[0,.868,.01],[0,.978,.024],.066,'plain')
+ h.loft(body,shirt,[[.465,.14,.088],[.545,.161,.102],[.628,.136,.092],[.793,.168,.113],[.843,.177,.109],[.89,.144,.082],[.927,.056,.049]])
+ h.loft(body,leather,[[.537,.162,.116],[.585,.155,.112]],'leather')
+ h.box(body,gold,0,.56,.117,.072,.044,.017,'brass')
+ for(const s of [-1,1]){
+  if(cowboy){
+   h.pocket(body,leather,s*.163,.49,.038,.086,.165,.058,s*1.28)
+   h.box(body,olive,s*.105,.865,0,.071,.085,.179,'cloth').rotation.z=s*.16
+   h.box(body,shirt,s*.058,.892,.079,.062,.086,.018).rotation.z=s*.58
+  }else{
+   h.oval(body,skin,s*.18,.839,.006,.078,.084,.085,'plain')
+   h.pocket(body,0x535947,s*.142,.55,.055,.094,.105,.052,s*.79)
+  }
+ }
+ if(cowboy){
+  h.loft(body,olive,[[.589,.155,.114],[.626,.158,.121],[.8,.185,.126],[.865,.161,.098]],'cloth',.58)
+  for(let n=-2;n<=2;n++)h.pocket(body,0x354932,n*.056,.67,.123-Math.abs(n)*.007,.048,.095,.037,n*.16)
+  h.box(body,0x28372a,0,.775,.128,.203,.07,.017,'leather')
+  for(let j=0;j<7;j++)h.rod(body,gold,[-.061+.021*j,.754,.144],[-.061+.021*j,.796,.144],.007,'brass')
+  h.box(body,kit.team,0,.821,.119,.101,.027,.014)
+ }else{
+  for(let j=0;j<8;j++){
+   const y=.594+j*.038,w=.142+j*.005,d=.101+j*.003
+   h.loft(body,0x293449,[[y,w,d],[y+.019,w+.003,d+.002]],'cloth')
+  }
+  h.box(body,kit.team,-.098,.81,.11,.075,.039,.015)
+ }
+ const grip=group(torso,'shoulders',0,.354,0,true)
+ grip.userData.runningArms=true
+ function arm(p,s,elbow,hand){
+  const shoulder=[s*.181,.837,0]
+  h.sleeve(p,cowboy?shirt:skin,shoulder,elbow,cowboy?.071:.077,cowboy?'cloth':'plain')
+  if(cowboy){
+   const fold=new T.Vector3(...shoulder).lerp(new T.Vector3(...elbow),.81)
+   h.rod(p,shirt,fold.toArray(),elbow,.07,'cloth')
+  }else h.oval(p,skin,s*.211,.756,.072,.069,.083,.061,'plain')
+  h.sleeve(p,skin,elbow,hand,cowboy?.051:.064,'plain')
+  const wrist=new T.Vector3(...hand).lerp(new T.Vector3(...elbow),.25)
+  const cuff=new T.Vector3(...hand).lerp(new T.Vector3(...elbow),.12)
+  h.rod(p,cowboy?leather:alloy,wrist.toArray(),cuff.toArray(),.054,cowboy?'leather':'steel')
+  if(!cowboy)for(let k=0;k<3;k++){
+   const link=h.solid(p,new T.TorusGeometry(.016,.004,5,9),iron,'steel',wrist.x+s*.046,wrist.y-.02-k*.026,wrist.z)
+   link.rotation.y=k%2*1.57
+  }
+  const [x,y,z]=hand
+  h.oval(p,skin,x,y,z,.041,.046,.048,'plain')
+  for(let j=0;j<4;j++)h.oval(p,skin,x-s*.012,y+.024-.016*j,z+.031,.03,.01,.018,'plain')
+  h.oval(p,skin,x-s*.028,y+.019,z-.017,.018,.02,.039,'plain')
+ }
+ function assembly(name,visible){
+  const p=group(grip,name,0,0,0,true);p.visible=visible
+  return group(p,'equipment',0,-.834,0)
+ }
+ if(cowboy){
+  for(const s of [-1,1]){
+   const p=assembly(s===1?'rightGun':'leftGun',true),x=s*.172
+   arm(p,s,[s*.219,.743,.172],[x,.801,.352])
+   h.box(p,black,x,.802,.351,.032,.128,.047,'rubber').rotation.x=-.19
+   h.box(p,iron,x,.861,.409,.043,.046,.197,'steel')
+   h.box(p,alloy,x,.88,.406,.042,.013,.184,'steel')
+   h.rod(p,black,[x,.86,.493],[x,.86,.521],.014)
+   for(let j=0;j<5;j++)h.box(p,black,x,.863,.328+j*.009,.046,.024,.004)
+   h.box(p,black,x,.894,.486,.009,.014,.014)
+   h.box(p,black,x,.828,.403,.016,.009,.044)
+  }
+  const blade=assembly('knife',false)
+  arm(blade,1,[.231,.675,.111],[.175,.735,.294])
+  h.rod(blade,leather,[.175,.735,.237],[.175,.735,.356],.016)
+  h.box(blade,iron,.175,.735,.355,.021,.098,.013)
+  h.box(blade,alloy,.175,.735,.417,.014,.046,.12,'steel')
+  h.rod(blade,alloy,[.175,.728,.477],[.175,.717,.51],.012)
+  h.box(body,black,-.085,.514,.116,.037,.14,.035,'leather').rotation.z=-.22
+ }else{
+  const rifle=assembly('ak',true)
+  arm(rifle,1,[.219,.627,.035],[.094,.732,.192])
+  arm(rifle,-1,[-.222,.667,.181],[.038,.763,.407])
+  const gun=group(rifle,'receiver',.095,.804,.19);gun.rotation.y=-.23
+  h.box(gun,leather,0,-.021,-.089,.046,.071,.155,'leather').rotation.x=-.16
+  h.box(gun,iron,0,0,.063,.05,.067,.196,'steel')
+  h.box(gun,leather,0,-.065,.01,.032,.094,.044).rotation.x=.23
+  h.box(gun,leather,0,0,.216,.054,.06,.113,'leather')
+  for(let k=0;k<5;k++)h.box(gun,black,0,-.043-k*.023,.113+.003*k*k,.03,.035,.063,'steel').rotation.x=-k*.1
+  h.rod(gun,iron,[0,.009,.234],[0,.009,.462],.014)
+  h.rod(gun,black,[0,.034,.136],[0,.032,.337],.012)
+  h.box(gun,iron,0,.03,.41,.018,.063,.021,'steel')
+  function pick(p){
+   h.rod(p,leather,[0,-.308,0],[0,.309,0],.021,'leather')
+   h.box(p,iron,0,.271,0,.062,.064,.071,'steel')
+   for(let s of [-1,1])for(let k=0;k<5;k++){
+    const pt=j=>[0,.272-j*j*.0028,s*j*.049]
+    h.rod(p,k===4?alloy:iron,pt(k),pt(k+1),.029-k*.005)
+   }
+  }
+  const stowed=group(torso,'stowed',0,.243,-.155,true)
+  const tool=group(stowed,'shaft');tool.rotation.set(.08,1.57,-.56,'ZXY');pick(tool)
+  const swing=assembly('pickaxe',false)
+  arm(swing,1,[.224,.644,.089],[.103,.67,.238])
+  arm(swing,-1,[-.187,.713,.162],[.072,.824,.262])
+  const shaft=group(swing,'haft',.087,.772,.255);shaft.rotation.set(.16,0,.19);pick(shaft)
+  const bottle=assembly('bottle',false)
+  arm(bottle,1,[.223,.728,.114],[.196,.843,.241])
+  arm(bottle,-1,[-.21,.652,.087],[-.149,.609,.216])
+  h.rod(bottle,0x31543a,[.196,.79,.241],[.196,.929,.241],.032,'glass')
+  h.rod(bottle,0x31543a,[.196,.917,.241],[.196,.972,.241],.014,'glass')
+  h.oval(bottle,0xff9832,.201,.989,.24,.02,.041,.023,'light')
+ }
 }
