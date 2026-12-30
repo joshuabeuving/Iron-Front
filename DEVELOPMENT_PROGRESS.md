@@ -1,0 +1,8 @@
+# Iron Front development log
+
+## v0.61 • Baseline and serialization audit
+
+- GitHub main and local v0.60 match at 91a790928a78ce445f76c53406b18d35c30e6250. Keep production unchanged.
+- game.js uses a Blue PeerJS host, transient roster messages, revision-tagged orders and a redacted Red view. snapshot and receive preserve units, effects, structures, objectives and wildlife. Missing pieces include durable seats, roster drafts, terrain validation, log history, versioning, server concurrency and animation-independent neutral completion. The last flag update currently depends on travel finishing.
+- Vercel iron-front has production-only Supabase and Postgres settings. Privileged values were not requested. No local or preview DB credentials. Validate against isolated PostgreSQL and request the existing Supabase integration for live schema verification.
+- Next implement v0.61 storage, browser lifecycle, information panels and knife lunge. World Dominance remains gated on v0.61 validation. No new tests yet.
