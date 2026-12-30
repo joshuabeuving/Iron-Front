@@ -23,3 +23,9 @@
 - Online now enters a PIN lobby with private recovery, independent drafts and confirmation, My Battles, delete votes, per-browser pending orders, retry, acknowledgement status and adaptive polling. Orders use the API instead of requiring a peer. Both players get filtered snapshots.
 - tests/persistent.py passed with independent persistent Chromium profiles and local PostgreSQL. Blue closed before Red deployed, a third profile was rejected, partial MP survived a browser restart and the dashboard reflected the phase handoff. Corrected an initial test selector that read the ability title instead of unit count. No production deployment.
 - Outstanding: ability inspection, lunge, more negative tests and confirmation of live Supabase access.
+
+## v0.61 • Ability inspection
+
+- Added shared ability metadata, category colours, cooldown and restriction feedback, builder inspection, and separate activation, targeting and confirmation controls. Neutral abilities can be inspected with no friendly selected.
+- Browser ability suite recorded 144 checks across all five factions, wildlife and companions, including cancellation, cooldown inspection and explicit self activation.
+- Remaining work includes the two-hex knife, accurate landing/area previews, broader regressions, live migration and end-to-end testing.

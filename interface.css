@@ -16,3 +16,7 @@ dialog.field{box-sizing:border-box;width:min(94vw,540px);max-height:88dvh;overfl
 body.saving :is(#buildBody,#buildNext,#buildBack,#next,#unitFinder,#detail+div){pointer-events:none;opacity:.65}
 body:has(#saveBar:not([hidden])) #builder{padding-top:105px}
 body:has(#saveBar:not([hidden])) #home{display:none}
+#abilityCard h2{color:white;padding:13px;border-radius:4px;font-size:19px}
+#abilityCard p{color:#ffd590}
+.inspect{cursor:pointer;text-decoration:underline dotted #d1b76a;text-underline-offset:3px}
+#detail+div button{min-height:42px}

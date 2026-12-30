@@ -80,7 +80,7 @@
  side=0;selected=b;act(b,tank);update()
  const button=str=>[...panel.querySelectorAll('button')].find(x=>x.textContent.startsWith(str))
  ok(b.used&&commandReady(b)&&!button('Fire Squad').disabled,'command after shooting')
- g.cool={1:5};button('Fire Squad').click();castAbility(b,g)
+ g.cool={1:5};button('Fire Squad').click();$('abilityCard').querySelector('button').click();castAbility(b,g)
  ok(!g.used&&b.used&&g.cool[1]===5&&b.cool[2]===5&&!commandReady(b),'command preserves cooldowns and cannot repeat')
  round=5;b.used=false;p.used=true
  ok(mountainAbility(b,2,p)&&!b.used&&!p.used,'command first')
@@ -128,7 +128,7 @@
  ok(!a.used&&!tank.used&&!bike.used,'mutual vehicle immunity')
  side=1;ability=2;castAbility(bike,a);ability=1;castAbility(bike,a);ability=null;side=0
  ok(!bike.used&&a.hp===7,'Motor Rocket and Drive-by cannot target Arjun')
- selected=a;update();button('Kukris Tornado').click()
+ selected=a;update();button('Kukris Tornado').click();$('abilityCard').querySelector('button').click()
  ok(tiles.filter(t=>t.targetMark?.visible).length===6,'six neutral preview hexes')
  let rolls=[1,4,6];die=()=>rolls.shift()
  button('Confirm Kukris Tornado').click()
