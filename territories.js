@@ -1,0 +1,21 @@
+import {factions} from './definitions.js'
+
+// ISO numeric feature IDs index the Natural Earth paths in world.json.
+// Pins are coordinates in the 1200 by 620 Natural Earth projection.
+const regions={
+ US:['840',307,170,'amazon','usa'],
+ RU:['643',843,89,'snow','russia'],
+ NP:['524',853,206,'highlands','nepal'],
+ NZ:['554',1093,464,'grass','aotearoa'],
+ SB:['090',1100,344,'guadalcanal','solomons']
+}
+export const territories={}
+export function registerTerritory(name,f,region){
+ const [feature,x,y,map,art]=region
+ territories[f.territory]={id:f.territory,name,feature,x,y,map,flag:f.flag,flagAsset:f.flagAsset,
+  specialist:f.specialist,heroes:f.heroes,ai:f.doctrines||name,art:'victory-'+art+(['usa','aotearoa','russia'].includes(art)?'-2':'')+'.jpg'}
+}
+for(const [name,f] of Object.entries(factions))registerTerritory(name,f,regions[f.territory])
+export const avalon={id:'AV',name:'Avalon',x:490,y:191,map:'fort',flag:'⚑'}
+export const maps={amazon:'Amazon Frontier',grass:'Aotearoa River Valley',snow:'Arctic Outpost',highlands:'Himalayan Highlands',guadalcanal:'Guadalcanal',fort:'Siege Citadel',dutch:'Dutch Tulip Fields'}
+export const modes={annihilation:'Annihilation',domination:'Domination',ctf:'Capture the Flag',siege:'Siege'}

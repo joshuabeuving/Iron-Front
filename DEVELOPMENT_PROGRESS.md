@@ -42,3 +42,8 @@
 - Local multiplayer architecture validated with native PostgreSQL 17, PGlite restarts, independently closed Chromium profiles and server-side tactical scenarios. The local gate is passed. The hosted Supabase project has not been migrated or tested. Follow DATABASE.md before release.
 - Browser runs recorded core 206, infantry and APC 96, Nepal 105, Solomon Islands 116, miniature 121, abilities 144 and knife 9 passing checks. tests/actions.js verified server lunge and interrupted lunge, sandbag, smoke, fire, tornado, bunker, eagle, drone, nuke and dual shell rehydration. tests/resolver.js completed all seven maps. Recent improvements mask concealed paths and include area preview shapes.
 - Physical phone performance, prolonged multi-device testing, full failure injection and production build checks are outstanding. No production push or deployment.
+
+## v0.62 • Geography
+
+- Started after the local v0.61 checkpoint. Added an extensible registry and generated 240 geographic features from world-atlas 2 / Natural Earth at 1:50m with the Natural Earth projection. Included the upstream license. Added zoom, pan, ownership shading and accessible pin targets. USA temporarily uses Amazon Frontier.
+- Generated the asset successfully. Campaign state, country list, tactical integration and tests still pending.
