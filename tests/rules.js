@@ -245,7 +245,11 @@ ok(count()===1&&selected===opponent&&panY===.14&&$('unitLabel').textContent==='U
 panX=0;finder.click()
 ok(selected===opponent&&panX===opponent.g.position.x,'one survivor can be located repeatedly')
 mode='solo';selected=null;update();finder.click()
-ok(count()===4&&marker.position.equals(medic.g.position)&&!selected&&!panel.childElementCount,'inspect own army on AI turn')
+ok(count()===4&&marker.position.equals(medic.g.position)&&!selected&&panel.querySelector('[data-skill]'),'inspect own army on AI turn'
+)
+panel.querySelector('[data-skill]').click()
+ok($('abilityCard').open&&$('abilityCard').querySelectorAll('button').length===1,'inspection on AI turn is read only');$('abilityCard').close(
+)
 let sends=0
 mode='online';role=1;conn={open:true,send:()=>sends++};side=0;update();finder.click()
 ok(count()===1&&marker.position.equals(opponent.g.position)&&!selected&&!sends,'guest inspection is local during host turn')

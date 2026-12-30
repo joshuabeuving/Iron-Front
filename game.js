@@ -197,7 +197,8 @@ if(!v&&garrison){const guard=occupant(garrison);if(guard&&visibleUnit(guard,side
 if(unloading&&selected){let t=hits.map(h=>h.object.userData.tile).find(Boolean);if(t&&disembark(selected,unloading,t)){unloading=null;update();sync()}else say('Choose an empty adjacent land hex');return}
 if(ability!==null&&selected){if(selected.name==='Arjun'){say('Confirm Kukris Tornado to strike all six hexes');return}let t=selected.name==='Maxim'&&ability===2?(hits.map(h=>h.object.userData.wreckUnit).find(w=>w&&w.hp<=0&&w.s===selected.s)||v||hits.map(h=>h.object.userData.tile).find(Boolean)):(v||hits.map(h=>h.object.userData.tile).find(Boolean));if(t){
  const key=skillKey(selected,ability)
- if(key==='split')castAbility(selected,t)
+ if(key==='knife')selectKnife(selected,t)
+ else if(key==='split')castAbility(selected,t)
  else placement={u:selected,a:ability,t,rot:0}
 }update();sync();return}let structure=hits.map(h=>h.object.userData.tile).find(Boolean);
 if(phase===1&&selected&&combatStyle==='siege'&&!structure?.hp&&v?.s!==side)return;
@@ -544,7 +545,12 @@ function confirmPreview(p){
   control('↶ Rotate Left',()=>{p.rot=(p.rot+5)%6;update()})
   control('Rotate Right ↷',()=>{p.rot=(p.rot+1)%6;update()})
  }
- const blockedArea=data.key==='suppress'&&suppression(p.u,p.t,p.rot).length!==3||
+ const needsLanding=data.key==='knife'&&dist(p.u,p.t)===2
+ if(needsLanding){
+  $('detail').textContent+=' · Choose landing · target '+p.t.q+', '+p.t.r
+  for(const t of p.choices)control((t===p.landing?'✓ ':'')+'Land '+t.q+', '+t.r,()=>{p.landing=t;update()})
+ }
+ const blockedArea=needsLanding&&!p.landing||data.key==='suppress'&&suppression(p.u,p.t,p.rot).length!==3||
   data.key===18&&dualArea(p.u,p.t,p.rot).length!==2||data.key==='bunker'&&!bunkerSite(p.u,p.t,p.rot)
  control(data.confirm,()=>{
   if(p!==placement||p.u!==selected)return
@@ -567,6 +573,7 @@ function dualArea(u,c,rot){if(!c||!dist(u,c)||dist(u,c)>16)return [];let ns=tile
 function smokeArea(t,rot){let c=tile(t.q,t.r),a=rot*Math.PI/3;return [c,...[a,a+Math.PI].map(f=>tiles.find(p=>Math.hypot(p.x-c.x-Math.sqrt(3)*Math.cos(f),p.z-c.z-Math.sqrt(3)*Math.sin(f))<.1)).filter(Boolean)]}function targetOverlay(){
  previewWall()
  const u=selected, active=!setup&&!finished&&u&&u.hp>0&&u.s===side&&(!u.used||ability===2&&commandReady(u))&&phase===1&&(mode!=='online'||side===role);
+ const preview=placement&&placement.u===u?info(u,ability):null
  const fireLine=u?.i===11&&placement?.u===u?suppression(u,placement.t,placement.rot):null
  let range=0,color=0xe34c46,shoot=false,self=false;
  if(active){
@@ -587,7 +594,7 @@ function smokeArea(t,rot){let c=tile(t.q,t.r),a=rot*Math.PI/3;return [c,...[a,a+
  if(show&&u.name==='Maxim'&&ability===2)show=units.some(w=>w.i===6&&w.hp<=0&&w.s===u.s&&!dist(w,t)&&!blocked(w,t))&&!units.some(w=>w.hp>0&&!dist(w,t))
  if(placement&&placement.u===u&&u.name==='Maxim'){show=sandArea(u,placement.t,placement.rot).includes(t);color=0xffd75a}
  if(show&&u.name==='Manaia'&&ability===2)show=units.some(v=>v.s!==u.s&&v.hp>0&&dist(v,t)===0&&identified(v,u.s));
- if(placement&&placement.u===u&&u.i===6&&placement.a===0){show=dualArea(u,placement.t,placement.rot).includes(t);color=0xe34c46}if(placement&&placement.u===u&&!info(u,ability).rotate){show=cell(placement.t)===t||skillKey(u,ability)===0&&dist(t,placement.t)<=1||skillKey(u,ability)===2&&shotgunArc(u,placement.t).some(x=>x.hex===t)}if(placement&&placement.u===u&&u.i===1){show=smokeArea(placement.t,placement.rot).includes(t);color=0xffd75a}if(active&&ability!==null&&!fireLine&&briefs[u.i])show=validSpecial(u,ability,t)&&!(u.i===9&&ability===0&&disguised(targetAt(u,t),u.s))
+ if(placement&&placement.u===u&&u.i===6&&placement.a===0){show=dualArea(u,placement.t,placement.rot).includes(t);color=0xe34c46}if(preview&&!preview.rotate){show=cell(placement.t)===t||skillKey(u,ability)===0&&dist(t,placement.t)<=1||skillKey(u,ability)===2&&shotgunArc(u,placement.t).some(x=>x.hex===t)}if(placement&&placement.u===u&&u.i===1){show=smokeArea(placement.t,placement.rot).includes(t);color=0xffd75a}if(active&&ability!==null&&!fireLine&&briefs[u.i])show=validSpecial(u,ability,t)&&!(u.i===9&&ability===0&&disguised(targetAt(u,t),u.s))
  if(unloading)show=exitTile(selected,t)
  if(fireLine)show=fireLine.includes(t)
  if(active&&u.name==='Birendra'&&ability===2){show=!!commandTarget(u,t);color=0x75edab}
@@ -599,8 +606,11 @@ function smokeArea(t,rot){let c=tile(t.q,t.r),a=rot*Math.PI/3;return [c,...[a,a+
  }
  if(phase===0&&u?.i===EAGLE&&u.s===side&&!finished&&dist(u,t)===5){show=true;color=0x5caaff}
  if(phase===0&&u&&cell(u)?.bunker&&cell(u).hp&&t===cell(cell(u).bunker.door)){show=true;color=0xfada5f}
+ if(preview&&!preview.rotate){show=cell(placement.t)===t||skillKey(u,ability)===0&&dist(t,placement.t)<=1||skillKey(u,ability)===2&&shotgunArc(u,placement.t).some(x=>x.hex===t)}if(placement&&placement.u===u&&u.i===1){show=smokeArea(placement.t,placement.rot).includes(t);color=0xffd75a}
+ if(preview?.key==='knife'&&placement.choices?.includes(t)){show=true;color=placement.landing===t?0x59ff94:0xffdd66}
+ if(preview?.key==='knife'&&t===cell(placement.t))color=0xff4c46
  if(show&&!t.targetMark){let m=new T.Mesh(new T.CircleGeometry(.91,6),new T.MeshBasicMaterial({transparent:true,opacity:.46,depthWrite:false,side:T.DoubleSide}));m.rotation.x=-Math.PI/2;m.position.set(t.x,.12,t.z);world.add(m);t.targetMark=m}
- if(placement&&placement.u===u&&!info(u,ability).rotate){show=cell(placement.t)===t||skillKey(u,ability)===0&&dist(t,placement.t)<=1||skillKey(u,ability)===2&&shotgunArc(u,placement.t).some(x=>x.hex===t)}if(placement&&placement.u===u&&u.i===1){show=smokeArea(placement.t,placement.rot).includes(t);color=0xffd75a}if(t.targetMark){t.targetMark.position.y=.12+footing(t);t.targetMark.visible=show;if(show)t.targetMark.material.color.setHex(unloading?0x88fa72:splitTargets.some(v=>!dist(v,t))?0xffdc38:color)}
+if(t.targetMark){t.targetMark.position.y=.12+footing(t);t.targetMark.visible=show;if(show)t.targetMark.material.color.setHex(unloading?0x88fa72:splitTargets.some(v=>!dist(v,t))?0xffdc38:color)}
  }
 }
 
@@ -1469,6 +1479,42 @@ function suppression(u,t,rot){
 function targetAt(u,t){
  return units.find(v=>v.hp>0&&v.s!==u.s&&!dist(v,t)&&visibleUnit(v,u.s))
 }
+
+function knifeLandings(u,v,preview=false){
+ if(!v||!foot(v)||v.s===u.s||!visibleUnit(v,u.s)||dist(u,v)!==2)return []
+ return cell(u).neighbors.filter(t=>dist(t,v)===1&&!blocked(u,t)&&!t.building&&!t.hp&&!t.water&&
+  edgeAllowed(u,cell(u),t)&&edgeAllowed(u,t,cell(v))&&!groundAt(t,preview?u.s:null))
+}
+function safestLanding(u,v,choices){
+ const risk=t=>(burning(t)?9:0)+effects.filter(e=>['trap','mine'].includes(e.kind)&&e.s!==u.s&&cell(e)===t&&obstacleSeen(e,u.s)).length*12+
+  units.filter(w=>w.s!==u.s&&w.hp&&visibleUnit(w,u.s)&&dist(w,t)<=2).length-(t.cover?1:0)
+ return choices.sort((a,b)=>risk(a)-risk(b))[0]
+}
+function selectKnife(u,target){
+ if(placement?.choices?.includes(cell(target))){placement.landing=cell(target);return}
+ const v=targetAt(u,target)
+ if(!validSpecial(u,1,target)){say('Choose a visible enemy on foot with an open approach');return}
+ const choices=knifeLandings(u,v,true)
+ placement={u,a:1,t:v,choices,landing:choices.length===1?choices[0]:null,rot:0}
+}
+function stab(u,v,h){
+ if(dist(u,v)===2){
+  const legal=knifeLandings(u,v)
+  const dest=placement?.u===u?placement.landing:safestLanding(u,v,legal)
+  if(!dest||!legal.includes(dest))return false
+  u.route=[coord(dest)]
+  animateTravel(u,dest)
+  Object.assign(u,coord(dest))
+  if(burning(dest))hurt(u,1)
+  if(u.hp)land(u)
+  refreshToughness()
+  if(!u.hp||u.stun>=round){say('Lunge interrupted by a hazard');return true}
+ }
+ faceUnit(u,h)
+ emitFX({kind:'motion',uid:u.uid,action:'knife',target:coord(v)})
+ combatFX('melee',u,v,v);hurt(v,2);say("That's Not a Knife · 2 HP")
+ return true
+}
 function validSpecial(u,a,t){
  const d=dist(u,t),key=skillKey(u,a)
  if(key==='molotov')return d<=4&&!tile(t.q,t.r).water
@@ -1476,7 +1522,8 @@ function validSpecial(u,a,t){
  if(key==='suppress')return clearShot(u,t)
  const v=targetAt(u,t)
  if(!v||!legalTarget(key,v))return false
- return key==='knife'||key==='rage'?d===1:clearShot(u,t)
+ if(key==='knife')return !(cell(v).bunker&&cell(v).hp)&&(d===1||d===2&&knifeLandings(u,v,true).length>0)
+ return key==='rage'?d===1:clearShot(u,t)
 }
 function special(u,a,t,confirm=false){
  if(u.used||u.carrier||u.travel||u.hp<=0||phase!==1||side!==u.s||u.cool?.[a]>round||foot(u)&&tile(u.q,u.r).water)return false
@@ -1500,8 +1547,7 @@ function special(u,a,t,confirm=false){
     say(title+' · burns through round '+(round+2))
     break
    case 'knife':
-    faceUnit(u,h);emitFX({kind:'motion',uid:u.uid,action:key})
-    combatFX('melee',u,v,v);hurt(v,2);say(title+' · 2 HP')
+    if(!stab(u,v,h))return false
     break
    case 'rage':volley(u,[v,v,v],key,title);break
    case 'pierce':volley(u,[v],key,title);break
@@ -1633,6 +1679,10 @@ function validSnapshot(st){
 function actionPose(e){
  const u=units.find(v=>v.uid===e.uid)
  if(!u||!visibleUnit(u,feedbackViewer()))return
+ if(e.action==='knife'&&u.travel){
+  const wait=()=>{if(!units.includes(u))return;if(u.travel)return requestAnimationFrame(wait);faceUnit(u,cell(e.target));actionPose(e)}
+  requestAnimationFrame(wait);return
+ }
  if(e.kind==='duck'){
   const toast=document.createElement('div')
   toast.textContent='Duck and Cover · Gunslinger survived with 1 HP'
@@ -1676,7 +1726,11 @@ function specialOrders(u,enemies,friends,add){
  if(u.i===9){
   const valid=enemies.filter(v=>validSpecial(u,0,v)).sort((a,b)=>a.hp-b.hp)
   if(valid.length>1&&!(u.cool?.[0]>round))add(valid[0].hp===1?8:4,()=>special(u,0,valid.slice(0,2),true))
-  for(const v of enemies)cast(1,v,12-v.hp*.28)
+  for(const v of enemies){
+   const landing=safestLanding(u,v,knifeLandings(u,v,true))
+   const risk=landing?enemies.filter(w=>w.hp>2&&dist(w,landing)<=2).length+(burning(landing)?8:0):0
+   cast(1,v,12-v.hp*.28-risk+(v.hp<=2?3:0))
+  }
  }
  if(u.i===10){
   for(const v of enemies){
@@ -2558,7 +2612,7 @@ function requesting(){return mode==='online'&&(conn?.persistent||role===1)&&!app
 function requestOrder(kind,u,t,aux,a=ability){
  if(side!==role||!conn?.open||setup||finished||phase===2||units.some(v=>v.travel))return false
  conn.send({kind:'order',revision,round,phase,order:kind,id:u?.uid,at:t&&coord(t),target:t?.uid,
-  aux:aux?.uid,a,rot:placement?.rot??0,style:combatStyle})
+  aux:aux?.uid,a,landing:placement?.landing&&coord(placement.landing),rot:placement?.rot??0,style:combatStyle})
  ability=placement=null;splitTargets=[]
  return true
 }
@@ -2598,7 +2652,8 @@ function resolveOrder(m,seat=1){
    case 'ability':
     if(!t||phase!==1||!Number.isInteger(m.a)||m.a<0||m.a>=skillsFor(u.name,u.i).length)break
     if(u.name==='Manaia'&&m.a===2&&!v)break
-    placement={u,a:m.a,t,rot:m.rot};ability=m.a
+    if(skillKey(u,m.a)==='knife'&&dist(u,t)===2&&(!Number.isInteger(m.landing?.q)||!Number.isInteger(m.landing?.r)))break
+    placement={u,a:m.a,t,rot:m.rot,landing:cell(m.landing)};ability=m.a
     castAbility(u,v||t);break
   }
  }finally{

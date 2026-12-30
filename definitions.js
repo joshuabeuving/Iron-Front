@@ -110,7 +110,7 @@ export function validRoster(p,f,limit){
 export const briefs={
  9:['Twin pistols • 2 shots at one target, 1 HP per wound. One melee die.',
  'Choose two different enemies in range and confirm one shot at each. 2 rounds.',
- 'Adjacent enemy infantry or hero takes 2 HP without a roll. 3 rounds.',
+ 'Deal 2 HP to visible enemy infantry or a hero. At range 2, choose a shared open hex and stay there. Entry hazards apply before the stab. No MP cost.',
  'Survive lethal damage at 1 HP once per battle.'],
  10:['AK-47 • 1 shot. Pickaxe • 2 melee dice.',
  'Ignite one hex within 4 for 3 rounds. Burns trees, houses and spare bridges. All troops on foot lose 1 HP on entry and each round. 4 rounds.',

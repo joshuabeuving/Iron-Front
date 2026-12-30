@@ -29,3 +29,10 @@
 - Added shared ability metadata, category colours, cooldown and restriction feedback, builder inspection, and separate activation, targeting and confirmation controls. Neutral abilities can be inspected with no friendly selected.
 - Browser ability suite recorded 144 checks across all five factions, wildlife and companions, including cancellation, cooldown inspection and explicit self activation.
 - Remaining work includes the two-hex knife, accurate landing/area previews, broader regressions, live migration and end-to-end testing.
+
+## v0.61 • Gunslinger and native PostgreSQL validation
+
+- Implemented adjacent knife and range-two landing selection, hazard resolution, MP preservation, post-movement stab, AI risk scoring and server landing validation.
+- Browser checks passed for nine knife scenarios, 206 core checks, 105 Nepal checks and 96 expansion checks. Corrected test selectors, compared restored tile coordinates instead of object identity, and updated the old empty inspection panel expectation to verify read-only inspection.
+- Applied the migration to an isolated native PostgreSQL 17 cluster and ran tests/postgres.js through the same pg pool and service used by Vercel. Passed concurrent joins, RLS on tables, eight action races, CTF, two neutral rounds and deletion. The first RLS query mistakenly included indexes and was corrected to check ordinary tables.
+- Still outstanding: hosted Supabase rollout, remaining browser regressions and multi-action server tests.
