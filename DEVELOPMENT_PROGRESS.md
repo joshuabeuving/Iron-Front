@@ -81,3 +81,9 @@
 
 - Captured six battlefield images using the Three.js renderer, connected them to the map and corrected neutral income text. Removed a duplicate exit control.
 - The first local Vercel build succeeded but its default static output contained test code, migrations and server sources. No credentials were embedded. Added an explicit public build directory to restrict static output to runtime assets, browser modules and license. A fresh verification follows.
+
+## v0.62 • Native transaction and deployment checks
+
+- Rebuilt locally with Vercel CLI. Confirmed both server functions and a restricted static tree. Only server/rules.js, the client-safe adapter, appears under static/server.
+- Native PostgreSQL 17 applied both migrations, denied an unprivileged role, and passed fault injection after a decisive knife strike but before SQL commit. Retry applied the single battle result, transfer and Avalon unlock exactly once. No public deployment.
+- Outstanding: hosted database access, mobile controls and final regression checks, late game stress and resource review.
