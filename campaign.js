@@ -49,7 +49,7 @@ function initialize(c,s,m){
  }
  if(!c.solo&&rest.length%2){
   const id=rest.pop();c.owners[id]=null
-  c.neutral[id]=assemble(c,native(id),1000,20,[],id)
+  c.neutral[id]=assemble(c,native(id),1000,20,[],id,true)
  }
  rest.forEach((id,i)=>c.owners[id]=c.solo?1:i%2)
  roll(c);peak(c)
@@ -80,11 +80,19 @@ function refund(c,s,v,reason){
  credit(c,s,amount,reason,v.id)
  return amount
 }
-function assemble(c,menu,cash,slots,base,target){
+// Reserve an exact, legal purchase path for the native neutral force.
+// Repeatable regular units suffice to fill the remainder without duplicate heroes.
+function assemble(c,menu,cash,slots,base,target,exact=false){
  const force=[],map=land[target]?.map
  const strength=rank(c)
+ const fill=new Map([[0,0]])
+ if(exact)for(let pts=1;pts<=cash;pts++){
+  const n=Math.min(...menu.filter(d=>!hero(d)&&fill.has(pts-d.cost)).map(d=>fill.get(pts-d.cost)+1))
+  if(n<=slots)fill.set(pts,n)
+ }
  while(slots-->0){
-  const available=menu.filter(d=>d.cost<=cash&&unique([...base,...force],d))
+  const available=menu.filter(d=>d.cost<=cash&&unique([...base,...force],d)&&
+   (!exact||fill.get(cash-d.cost)<=slots))
   if(!available.length)break
   function score(d){
    const count=base.concat(force).filter(v=>v.i===d.i).length
@@ -320,7 +328,7 @@ export function campaignView(row,seat,summary,engine){
   tactical:c.battle?{round:c.battle.round,phase:c.battle.phase}:null}
  if(summary)return out
  // Exclude the other side's purchase ledger, undeployed army and choices.
- const {battle,neutral,recent,ledger,...rest}=c
+ const {battle,neutral,recent,ledger,seq,...rest}=c
  out.campaign={...rest,ledger:ledger.filter(t=>t.side===seat),players:c.players.map((v,i)=>i===seat?v:{stats:v.stats,count:v.army.length})}
  if(p){
   const hide=a=>a.map((v,i)=>i===seat?v:[])

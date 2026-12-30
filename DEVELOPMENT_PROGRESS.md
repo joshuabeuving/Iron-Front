@@ -87,3 +87,10 @@
 - Rebuilt locally with Vercel CLI. Confirmed both server functions and a restricted static tree. Only server/rules.js, the client-safe adapter, appears under static/server.
 - Native PostgreSQL 17 applied both migrations, denied an unprivileged role, and passed fault injection after a decisive knife strike but before SQL commit. Retry applied the single battle result, transfer and Avalon unlock exactly once. No public deployment.
 - Outstanding: hosted database access, mobile controls and final regression checks, late game stress and resource review.
+
+## v0.62 • Neutral armies and recovery
+
+- Reserved valid combinations of repeatable troops when filling native garrisons. All five homelands spend exactly 1,000 points across Recruit, Veteran and Elite.
+- Added both-seat garrison attrition, hidden deployment, reserve survival, 42-point casualty refund, conquest income and map asset checks. Included endgame tests in npm test. The complete Node suite passed.
+- A fresh two-browser standalone test at PIN 000 passed deployment, third-seat rejection, lost acknowledgement and same-ID retry, recovery on another device, browser restart, movement budget, phase handoff and dashboard checks.
+- Remaining work includes the final browser suite, campaign UI review and hosted validation.

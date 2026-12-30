@@ -14,7 +14,7 @@ with sync_playwright() as pw:
   c=pw.chromium.launch_persistent_context(profiles[n],executable_path=which('chromium'),args=['--enable-unsafe-swiftshader'],viewport=dict(width=390,height=760),has_touch=True)
   p=c.pages[0]
   p.on('pageerror',lambda e: errors.append(str(e)))
-  p.on('console',lambda e:errors.append(e.text) if e.type=='error' and '403' not in e.text else None)
+  p.on('console',lambda e:errors.append(e.text) if e.type=='error' and not any(code in e.text for code in ['403','503']) else None)
   p.route('**/three.module.js',lambda route:route.fulfill(path='node_modules/three/build/three.module.js',content_type='application/javascript',headers={'Access-Control-Allow-Origin':'*'}))
   p.route('**/game.js',lambda r:r.fulfill(body=Path('game.js').read_text().replace('/* browser harness */','renderer.setAnimationLoop(null); window.run=x=>eval(x)'),content_type='application/javascript'))
   p.goto(url)
@@ -58,10 +58,34 @@ with sync_playwright() as pw:
  a.context.close()
  p=join(turn)
  assert run(p,'role===side')
+ # Drop the response after the real backend commits the move.
+ seen=[]
+ def lose_first_ack(route):
+  data=route.request.post_data_json
+  if data.get('op')=='order':
+   seen.append(data['action'])
+   if len(seen)==1:
+    reply=route.fetch()
+    assert reply.ok
+    route.fulfill(status=503,body='temporary fault')
+    return
+  route.continue_()
+ p.route('**/api/battle',lose_first_ack)
  run(p,"performMove(units[side],tile(side?33:1,12))")
+ p.wait_for_function("document.querySelector('#saveNote').textContent.includes('retrying')")
  saved(p)
  assert run(p,'units[side].spent')==1
+ assert len(seen)==2 and seen[0]==seen[1]
+ code=p.evaluate("pin=>JSON.parse(localStorage['iron.battle.'+pin]).token",pin)
  p.context.close()
+ c=visit(2)
+ c.locator('#savedGames summary').tap()
+ c.fill('#recovery',code)
+ c.tap('#joinSave')
+ saved(c)
+ assert run(c,'role')==turn and run(c,'units[side].spent')==1
+ c.context.close()
+ print('Lost acknowledgement, same-ID retry and private recovery on separate device passed',flush=True)
  p=join(turn)
  assert run(p,'units[side].spent')==1
  p.tap('#next')

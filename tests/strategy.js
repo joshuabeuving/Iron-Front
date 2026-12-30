@@ -1,7 +1,14 @@
 import {newCampaign,strategic,options,income,owned,force,costOf} from '../campaign.js'
 import {territories} from '../territories.js'
+import {readFileSync,accessSync} from 'node:fs'
 import assert from 'node:assert/strict'
 const countries=Object.keys(territories)
+const features=new Set(JSON.parse(readFileSync('world.json')).map(v=>v[0]))
+for(const t of Object.values(territories)){
+ assert(features.has(t.feature))
+ accessSync(t.art)
+ accessSync('terrain/preview-'+t.map+'.webp')
+}
 export function make(solo=false,ids=countries,difficulty='Veteran'){
  const c=newCampaign();c.solo=solo
  strategic(c,0,{op:'choose',countries:ids,nation:ids[0],difficulty})
@@ -13,6 +20,7 @@ for(const ids of [countries,countries.slice(0,2),countries.slice(0,4)]){
  const c=make(false,ids)
  assert.equal(owned(c,0).length,owned(c,1).length)
  assert.equal(Object.keys(c.neutral).length,ids.length%2)
+ for(const a of Object.values(c.neutral))assert.equal(costOf(a),1000)
  assert.equal(c.owners[c.nations[1]],1)
  assert.equal(c.owners[c.nations[0]],0)
  assert(c.roll[0]!==c.roll[1])
