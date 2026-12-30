@@ -36,3 +36,9 @@
 - Browser checks passed for nine knife scenarios, 206 core checks, 105 Nepal checks and 96 expansion checks. Corrected test selectors, compared restored tile coordinates instead of object identity, and updated the old empty inspection panel expectation to verify read-only inspection.
 - Applied the migration to an isolated native PostgreSQL 17 cluster and ran tests/postgres.js through the same pg pool and service used by Vercel. Passed concurrent joins, RLS on tables, eight action races, CTF, two neutral rounds and deletion. The first RLS query mistakenly included indexes and was corrected to check ordinary tables.
 - Still outstanding: hosted Supabase rollout, remaining browser regressions and multi-action server tests.
+
+## Checkpoint 1 • v0.61 Persistent Multiplayer & Tactical UI
+
+- Local multiplayer architecture validated with native PostgreSQL 17, PGlite restarts, independently closed Chromium profiles and server-side tactical scenarios. The local gate is passed. The hosted Supabase project has not been migrated or tested. Follow DATABASE.md before release.
+- Browser runs recorded core 206, infantry and APC 96, Nepal 105, Solomon Islands 116, miniature 121, abilities 144 and knife 9 passing checks. tests/actions.js verified server lunge and interrupted lunge, sandbag, smoke, fire, tornado, bunker, eagle, drone, nuke and dual shell rehydration. tests/resolver.js completed all seven maps. Recent improvements mask concealed paths and include area preview shapes.
+- Physical phone performance, prolonged multi-device testing, full failure injection and production build checks are outstanding. No production push or deployment.

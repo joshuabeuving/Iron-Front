@@ -594,7 +594,7 @@ function smokeArea(t,rot){let c=tile(t.q,t.r),a=rot*Math.PI/3;return [c,...[a,a+
  if(show&&u.name==='Maxim'&&ability===2)show=units.some(w=>w.i===6&&w.hp<=0&&w.s===u.s&&!dist(w,t)&&!blocked(w,t))&&!units.some(w=>w.hp>0&&!dist(w,t))
  if(placement&&placement.u===u&&u.name==='Maxim'){show=sandArea(u,placement.t,placement.rot).includes(t);color=0xffd75a}
  if(show&&u.name==='Manaia'&&ability===2)show=units.some(v=>v.s!==u.s&&v.hp>0&&dist(v,t)===0&&identified(v,u.s));
- if(placement&&placement.u===u&&u.i===6&&placement.a===0){show=dualArea(u,placement.t,placement.rot).includes(t);color=0xe34c46}if(preview&&!preview.rotate){show=cell(placement.t)===t||skillKey(u,ability)===0&&dist(t,placement.t)<=1||skillKey(u,ability)===2&&shotgunArc(u,placement.t).some(x=>x.hex===t)}if(placement&&placement.u===u&&u.i===1){show=smokeArea(placement.t,placement.rot).includes(t);color=0xffd75a}if(active&&ability!==null&&!fireLine&&briefs[u.i])show=validSpecial(u,ability,t)&&!(u.i===9&&ability===0&&disguised(targetAt(u,t),u.s))
+ if(placement&&placement.u===u&&u.i===6&&placement.a===0){show=dualArea(u,placement.t,placement.rot).includes(t);color=0xe34c46}if(placement&&placement.u===u&&u.i===1){show=smokeArea(placement.t,placement.rot).includes(t);color=0xffd75a}if(active&&ability!==null&&!fireLine&&briefs[u.i])show=validSpecial(u,ability,t)&&!(u.i===9&&ability===0&&disguised(targetAt(u,t),u.s))
  if(unloading)show=exitTile(selected,t)
  if(fireLine)show=fireLine.includes(t)
  if(active&&u.name==='Birendra'&&ability===2){show=!!commandTarget(u,t);color=0x75edab}
@@ -606,7 +606,18 @@ function smokeArea(t,rot){let c=tile(t.q,t.r),a=rot*Math.PI/3;return [c,...[a,a+
  }
  if(phase===0&&u?.i===EAGLE&&u.s===side&&!finished&&dist(u,t)===5){show=true;color=0x5caaff}
  if(phase===0&&u&&cell(u)?.bunker&&cell(u).hp&&t===cell(cell(u).bunker.door)){show=true;color=0xfada5f}
- if(preview&&!preview.rotate){show=cell(placement.t)===t||skillKey(u,ability)===0&&dist(t,placement.t)<=1||skillKey(u,ability)===2&&shotgunArc(u,placement.t).some(x=>x.hex===t)}if(placement&&placement.u===u&&u.i===1){show=smokeArea(placement.t,placement.rot).includes(t);color=0xffd75a}
+ if(preview&&!preview.rotate){
+  const center=cell(placement.t)
+  show=center===t
+  if(preview.key===0)show=dist(t,center)<=1
+  if(preview.key===2)show=shotgunArc(u,center).some(x=>x.hex===t)
+  if(preview.key==='Russian Nuke'||preview.key==='Minigun Barrage'){
+   const nuke=preview.key==='Russian Nuke'
+   const ns=center.neighbors.filter(p=>dist(u,p)<=(nuke?18:12))
+   const others=nuke?ns.sort((a,b)=>dist(a,u)-dist(b,u)).slice(0,4):ns.flatMap(a=>ns.filter(b=>dist(a,b)===1).map(b=>[a,b])).sort((a,b)=>dist(a[0],u)+dist(a[1],u)-dist(b[0],u)-dist(b[1],u))[0]||[]
+   show=show||others.includes(t)
+  }
+ }
  if(preview?.key==='knife'&&placement.choices?.includes(t)){show=true;color=placement.landing===t?0x59ff94:0xffdd66}
  if(preview?.key==='knife'&&t===cell(placement.t))color=0xff4c46
  if(show&&!t.targetMark){let m=new T.Mesh(new T.CircleGeometry(.91,6),new T.MeshBasicMaterial({transparent:true,opacity:.46,depthWrite:false,side:T.DoubleSide}));m.rotation.x=-Math.PI/2;m.position.set(t.x,.12,t.z);world.add(m);t.targetMark=m}
@@ -2670,7 +2681,8 @@ function guestView(viewer=1){
   // passenger comes before its APC in the roster.
   const source=u.carrier?units.find(a=>a.uid===u.carrier):u
   const movement=source?.travel||source?.motion
-   if(!source||!visibleUnit(source,viewer)||movement&&[movement.origin,...movement.route].some(p=>hopper(source)&&cell(p).water||highlander(source)&&cell(p).tree)){
+   if(movement&&[movement.origin,...movement.route].some(p=>hopper(source)&&cell(p).water||highlander(source)&&cell(p).tree))v.travel=null
+   if(!source||!visibleUnit(source,viewer)){
    masked.add(v.uid)
    // Preserve the array slot for legacy flag, escort and revive references.
    return {i:v.i,uid:v.uid,s:v.s,nation:v.nation,redacted:true,q:0,r:0,hp:0,spent:0}
@@ -2685,6 +2697,8 @@ function guestView(viewer=1){
  st.combatEvents=st.combatEvents.filter(e=>!masked.has(e.uid)&&!masked.has(units[e.unit]?.uid))
  if(masked.size&&phase===0&&side!==viewer)st.log='Opponent movement'
  if(headless){
+  if(masked.size&&st.flagState?.carrier!=null&&masked.has(st.units[st.flagState.carrier]?.uid))
+   st.flagState={...st.flagState,carrier:null,q:st.flagState.homeQ,r:st.flagState.homeR}
   st.savedLog=st.savedLog.filter(line=>line.side===viewer||line.phase===1)
   if(masked.size)st.combatEvents=st.combatEvents.filter(e=>!e.uid||!masked.has(e.uid))
  }
