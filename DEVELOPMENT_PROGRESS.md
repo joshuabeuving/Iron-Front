@@ -94,3 +94,10 @@
 - Added both-seat garrison attrition, hidden deployment, reserve survival, 42-point casualty refund, conquest income and map asset checks. Included endgame tests in npm test. The complete Node suite passed.
 - A fresh two-browser standalone test at PIN 000 passed deployment, third-seat rejection, lost acknowledgement and same-ID retry, recovery on another device, browser restart, movement budget, phase handoff and dashboard checks.
 - Remaining work includes the final browser suite, campaign UI review and hosted validation.
+
+## v0.62 • Shared validation and browser regressions
+
+- Applied one tactical order boundary to standalone, campaign and local solo orders. Added assertions that wrong-phase, inactive-seat and unknown-unit submissions leave campaign revisions unchanged. Fixed territory singulars and final winner labels.
+- npm test passed again. Native PostgreSQL passed row security, write races, rollback and retry. The complete PIN 000 campaign browser test passed for solo and online, including two independent profiles and browser restarts.
+- All nine Chromium suites passed. Core 206, APC/infantry 96, Nepal 105, Solomon Islands 116, miniatures 121, ability cards 144 and knife 9. Both touch suites passed separately. All 41 JavaScript files passed syntax checks. The local Vercel build included both APIs and the shared order module. Its public files contained neither database variable name.
+- Updated the runbook, changelog and local testing instructions. Remaining checks include final PIN 999 browser rerun, additional tactical snapshot fixtures, live database configuration and physical device testing.

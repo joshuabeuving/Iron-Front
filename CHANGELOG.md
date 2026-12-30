@@ -1,3 +1,17 @@
+# Iron Front v0.62 — World Dominance
+
+- Choose participating homelands and fight a unified solo empire or a second player. The zoomable map includes a country list, battlefield previews and a locked Avalon.
+- Both sides start with 1,500 points. Each territory pays 250 per completed round. Deploy up to 20 units, retain reserves and refund half of permanent losses or dismissals, rounded down.
+- Conquest unlocks foreign infantry. Heroes stay native. Ordinary defenders receive 500 temporary points. A neutral country fields 1,000 points and keeps its surviving defenders.
+- The USA uses Amazon Frontier until it has a dedicated battlefield. Total conquest unlocks Avalon. A successful defence leads to one homeland counterattack. Final draws favour the defender.
+- My Campaigns restores local solo saves or online games in a separate PIN namespace. Battle results, casualties, funds and territory changes commit together.
+
+# Iron Front v0.61 — Persistent Multiplayer & Tactical UI
+
+- Three-digit PINs, private seat recovery, automatic saving, asynchronous turns and My Battles replace the PeerJS lobby. The server handles dice, combat, wildlife and priority.
+- Inspect abilities and restrictions before activation. Inspect passive skills and cooldowns without spending an action.
+- Gunslingers can spend a combat action to knife a visible enemy on foot within two hexes for 2 guaranteed damage. At range two, choose an open landing hex. Entry hazards apply and the Gunslinger stays there. The attack costs no movement and recharges in three rounds.
+
 # Iron Front v0.60 — Solomon Islands Expansion
 
 ## Solomon Islands

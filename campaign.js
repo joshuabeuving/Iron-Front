@@ -1,3 +1,4 @@
+import {resolveTactical} from './orders.js'
 import {territories as land,avalon} from './territories.js'
 import {defs,hero,unitCost,available} from './definitions.js'
 
@@ -309,12 +310,8 @@ export function campaignAction(c,s,m,engine){
  if(!playing)startBattle(c,game)
  else{
   const b=c.battle
-  legal(m.op==='order'&&p.seats[b.side]===s&&m.order?.revision===b.revision&&m.order.round===b.round&&m.order.phase===b.phase,'Stale or inactive order')
-  game.load(b)
-  const result=game.order(m.order,b.side)
-  const changed=t=>JSON.stringify([t.side,t.round,t.phase,t.units.map(u=>[u.hp,u.q,u.r,u.spent,u.partner,u.carrier,u.used,u.cool,u.command]),t.effects.length])
-  legal(changed(b)!==changed(result))
-  c.battle=result
+  legal(m.op==='order'&&p.seats[b.side]===s,'Inactive commander')
+  c.battle=resolveTactical(game,b,b.side,m.order)
  }
  if(!c.battle.finished&&(c.solo||p.defender===null)&&c.battle.side===1)c.battle=game.computer(c.difficulty)
  c.battle.battleId=p.id

@@ -1,3 +1,4 @@
+import {resolveTactical} from '../orders.js'
 import {createHash,randomUUID} from 'node:crypto'
 import {rules} from './rules.js'
 import {defs,validRoster,factions} from '../definitions.js'
@@ -26,24 +27,7 @@ function describe(row,seat,summary){
 function tactical(state,seat,msg){
  const {battle,ready,config,armies}=state
  if(msg.op==='order'){
-  check(battle&&!battle.finished&&battle.side===seat,403,'Waiting for the other player')
-  const m=msg.order
-  check(m&&m.round===battle.round&&m.phase===battle.phase&&m.revision===battle.revision,409,'Stale order')
-  if(m.order!=='next'){
-   const u=battle.units.find(v=>v.uid===m.id)
-   check(u&&u.s===seat&&u.hp&&!u.carrier,403,'Unavailable unit')
-   check(Number.isInteger(m.rot)&&m.rot>=0&&m.rot<6)
-   check(['move','attack','structure','house','clear','embark','exit','pair','separate','split','ability'].includes(m.order))
-   if(['embark','exit','pair','separate'].includes(m.order))check(!battle.phase)
-   if(['attack','structure','house','clear','split','ability'].includes(m.order))check(battle.phase===1)
-  }
-  const game=rules()
-  game.load(battle)
-  const next=game.order(m,seat)
-  check(next.phase!==2,409,'Neutral turn incomplete')
-  const significant=b=>JSON.stringify([b.side,b.phase,b.round,b.units.map(v=>[v.q,v.r,v.hp,v.used,v.spent,v.command,v.carrier,v.partner,v.cool]),b.effects.length,b.finished])
-  check(significant(next)!==significant(battle),422,'Order unavailable')
-  state.battle=next
+  state.battle=resolveTactical(rules(),battle,seat,msg.order)
   return
  }
  check(!battle&&!ready[seat],409,'Army already confirmed')

@@ -1,25 +1,42 @@
-# Iron Front v0.60 — Solomon Islands Expansion
+# Iron Front v0.62 — World Dominance
 
-Serve the repository as static files, for example with `python3 -m http.server 8000`, then open `http://localhost:8000/`. The game loads Three.js 0.170.0 and PeerJS 1.5.5 from their CDNs. The game source lives in the root HTML and ES modules. The legacy nested ZIP is obsolete.
+Iron Front is a Three.js tactical strategy game with standalone solo and local matches, asynchronous online matches and two-sided strategic campaigns.
 
-See [the changelog](CHANGELOG.md) for recruitment costs, combat rules and the map. The original terrain texture credits are in [terrain/CREDITS.md](terrain/CREDITS.md).
+## Run locally
 
-## Local verification
+Use Node.js 22 or later. Run `npm ci`, then `npm run dev` and open http://127.0.0.1:3061/. The developer server runs the online APIs against a local PGlite database under `.local-db`. It applies both migrations at startup. The browser imports Three.js 0.170.0 from jsDelivr.
 
-The browser harness runs Chromium with WebGL and a touch-enabled 390 × 720 viewport. Install Python Playwright, Chromium on PATH, and a local copy of Three.js 0.170.0. Set `THREE_JS` to the path of `three.module.js` if it is outside `node_modules/three/build`.
+For Vercel and the existing Supabase project, follow [database setup](DATABASE.md). The static files alone support local play. Online play also needs the two server functions. Run `npm run build` to stage public game files. Keep the PostgreSQL connection string exclusively in the server environment.
+
+## Saved games
+
+- Open Online Multiplayer and enter exactly three digits. Share the PIN with your opponent. Save your private recovery code separately by tapping the seat indicator. Only share the PIN.
+- Reopen a game from My Battles or My Campaigns. Battle and campaign PINs are independent. Wait for save confirmation before switching devices.
+- Solo campaigns live in this browser on this origin. Clearing site data removes those campaigns and locally stored seat keys.
+- Both online players can close the game between actions. The server resolves orders and neutral turns. A lost response retries the original order ID. Stale changes require reviewing the latest state.
+- The USA currently fights at Amazon Frontier. Ordinary conquests unlock infantry. Native heroes remain tied to nationality. Total conquest starts the siege of Avalon.
+
+## Verification
+
+Run the following commands with Python Playwright and Chromium on PATH for the browser checks. The browser harness serves local Three.js and injects instrumentation into test responses only.
 
 ```sh
-for f in *.js tests/*.js; do node --input-type=module --check < "$f" || exit 1; done
-python3 tests/browser.py
-for suite in expansion nepal miniatures pacific touch pacific-touch network nepal-network pacific-network balance; do
+npm test
+for f in *.js api/*.js server/*.js tests/*.js; do node --check "$f" || exit 1; done
+for suite in rules expansion nepal miniatures pacific touch pacific-touch knife cards; do
   python3 tests/browser.py --"$suite" || exit 1
 done
 ```
 
-The harness injects test access only into the local browser response. Network tests use two WebGL pages with the production order handlers over BroadcastChannel. They exercise game state and turn handoff independently of public signaling and NAT traversal. The balance harness accelerates AI matches by skipping animation delays. The gameplay suites also run actual animation and turn timers.
+For persistent browser checks start a disposable development server in another shell with `IRON_TEST_DB="$(mktemp -d)/db" npm run dev`. Use a fresh database for repeated runs.
 
-## Online state
+```sh
+TEST_URL=http://127.0.0.1:3061 TEST_PIN=000 python3 tests/persistent.py
+TEST_URL=http://127.0.0.1:3061 TEST_PIN=000 python3 tests/world.py
+```
 
-The host owns the complete simulation. Guest orders include the acting unit ID, turn, phase and current revision. Both players need the same version. The host resolves orders with the same rule functions used locally. Only the host advances wildlife, spends movement and rolls dice for online actions.
+See [development progress](DEVELOPMENT_PROGRESS.md) for verified runs and remaining checks. The historical PeerJS network tests target v0.60 and earlier.
 
-`snapshot()` is a full battle record. `guestView()` strips concealed locations, hidden obstacles and associated animation records for transmission. A redacted slot retains its roster identity to keep legacy index references valid. Client-hosted play cannot hide guest state from someone inspecting the host process. There is no persistence service or campaign economy in this release.
+## Credits and release history
+
+See the [changelog](CHANGELOG.md), [terrain credits](terrain/CREDITS.md) and [world map license](WORLD-ATLAS-LICENSE.txt). Geographic paths derive from Natural Earth data via world-atlas. The old nested archive in repository history is obsolete.

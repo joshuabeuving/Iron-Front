@@ -37,6 +37,13 @@ for(const pin of ['000','999']){
  r=await run(d,'auto')
  assert.equal(r.campaign.pending.selected[a].length,0)
  r=await run(d,'confirm')
+ // Campaign orders use the same seat, turn and phase rules as standalone play.
+ const unit=r.battle.units.find(u=>u.s===r.turn&&u.hp)
+ const intent={order:'ability',id:unit.uid,rot:0,a:0,round:r.battle.round,phase:0,revision:r.revision}
+ await assert.rejects(run(r.turn,'order',{order:intent}),{status:422})
+ await assert.rejects(run(r.turn,'order',{order:{...intent,order:'move',id:'unknown'}}),{status:403})
+ await assert.rejects(run(1-r.turn,'order',{order:{...intent,order:'next'}}),{status:422})
+ assert.equal((await run(r.turn,'resume')).revision,r.revision)
  const play=()=>run(r.turn,'order',{order:{order:'next',round:r.battle.round,phase:r.battle.phase,revision:r.revision}})
  r=await play()
  const before=r.battle

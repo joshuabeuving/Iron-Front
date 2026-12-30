@@ -160,9 +160,9 @@ Solo saves live in this browser. Online saves use a separate campaign PIN. Tap t
    'Priority '+team(c.priority)+' · D6 '+c.roll.join(' / ')+'  |  '+(c.finished?c.outcome:row.turn===s?'Your turn':team(row.turn)+' to act'))
   if(c.finished)h.style.backgroundImage='linear-gradient(90deg,#091318 15%,#09131850),url('+land[c.nations[c.winner]].art+')'
   const strip=node(root,'div','','resources')
-  for(const i of [0,1])node(strip,'div',team(i)+' · '+label(c.nations[i])+(c.solo&&i?' · '+c.difficulty+' AI':'')+'\n'+owned(c,i).length+' territories · +'+income(c,i)+'/round',i?'red':'blue')
+  for(const i of [0,1])node(strip,'div',team(i)+' · '+label(c.nations[i])+(c.solo&&i?' · '+c.difficulty+' AI':'')+'\n'+owned(c,i).length+(owned(c,i).length===1?' territory':' territories')+' · +'+income(c,i)+'/round',i?'red':'blue')
   node(strip,'div','Treasury '+p.money+' pts\nArmy '+p.army.length+' · Reserve '+(p.army.length-(b?.selected[s].length||0)))
-  if(c.finished||c.avalonResult)node(root,'p',[c.avalonResult,c.counterResult].filter(Boolean).join(' · '))
+  if(c.finished||c.avalonResult)node(root,'p',[c.finished?team(c.winner)+' · '+label(c.nations[c.winner]):'',c.avalonResult,c.counterResult].filter(Boolean).join(' · '))
   if(b)node(root,'p',team(b.attack)+' → '+label(b.target)+' · '+team(b.defender)+' defence · '+modes[b.mode]+' · '+maps[b.map]+(row.tactical?' · Battle round '+row.tactical.round:''),'alert')
   const nav=node(root,'nav')
   const tabs=['Map',...(b?['Invasion']:[]),...(!c.finished?['Recruit','Army']:[]),'History','Statistics']
