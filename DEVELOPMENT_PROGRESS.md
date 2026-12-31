@@ -192,3 +192,15 @@ No migration is needed. Migrations 061 and 062, the server functions and the sav
 - Production still serves v0.63. Five live files match main byte for byte. One read-only call each to the battle and campaign APIs reached the database and returned the expected absent-save result.
 - BLOCKED without account access: hosted migration history, table policies, environment variables and runtime logs. Earlier entries record their v0.62 state. Earlier notes also say the database connection is set for Production only, so online play is not expected to work on the preview.
 - main can fast-forward to this branch. Next: test the preview, merge, then verify production with a disposable two-player battle and campaign.
+
+### v0.64 · Production release
+
+The owner approved the release. main fast-forwarded from 33b311c to 6f1d17b and Vercel deployed it to iron-front-five.vercel.app. The owner did not report a preview test, so the preview stays NOT TESTED.
+
+- All 63 public files match the build. A phone-sized and a desktop browser started a solo battle on the live site and played through the computer's turn without errors.
+- Two browser profiles played a live online battle: separate deployment, refused third player, lost reply with one retry, recovery on another device, restart and phase handoff. PASS.
+- Two profiles started a live World Dominance campaign, prepared separately, launched a battle, restarted and handed over the phase. PASS.
+- Both temporary games used the unused PIN 847 and were deleted. Follow-up reads confirmed they are gone. No other save was opened.
+- Three.js came from a local copy in these browser checks because this environment blocks its public CDN.
+- Still BLOCKED: hosted migration history, policies, environment variables and runtime logs. Still NOT TESTED: a physical Android phone.
+- To roll back, promote the 33b311c deployment in Vercel. No database step is needed.
