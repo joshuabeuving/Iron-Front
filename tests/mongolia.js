@@ -99,3 +99,13 @@ for(const [packMode,ws] of Object.entries({off:[],natural:[WOLF,WOLF,WOLF],mythi
   for(const u of st.units.slice(2))if(st.round>7)assert.equal(u.lastActivation,st.round-1)
  }
 }
+for(const difficulty of ['Recruit','Veteran','Elite']){
+ const armies=['Nepal',MN].map(faction=>({faction,picks:defs.map(d=>+([0,4,5].includes(d.i)||d.i===RIDER&&faction===MN))}))
+ let st=rules().deploy({mode:'domination',map:STEPPE,attacker:0,wildlife:true,packMode:'extreme'},armies)
+ for(let j=0;j<12&&!st.finished;j++){
+  const g=rules();g.load(copy(st))
+  st=st.side?g.computer(difficulty):g.order({order:'next',round:st.round,phase:st.phase,revision:st.revision},0)
+  assert(st.finished||!st.side||st.phase<=1)
+ }
+ assert(st.round>=2||st.finished)
+}

@@ -140,3 +140,7 @@ Milestone 4. Added snake model, poison, healing, wildlife ward and control, dig 
 ### v0.63 · Build Mongolian Steppe, gers and selectable wildlife patrols
 
 Milestone 5. Symmetric open deployment lanes, ger settlements, dry grassland and Gobi zones. Added four settings and one neutral activation per round. Restored all settings through ten phase changes. Fixed missing ger occupation panels after a failed browser render and generated the map thumbnail from Chromium. Next add AI tactics.
+
+### v0.63 · Teach tactical AI mounted fire, spirit scouting and wildlife tactics
+
+Milestone 6. Added contact-based shot scoring, separation, anti-lance positioning, approach routing, spirit and snake handling, beast capture and trail targeting. Multi-round headless exercises completed on Recruit, Veteran and Elite. The full suite reached a stale mock country count assertion. Next update that assertion, lobby configuration and campaign persistence.

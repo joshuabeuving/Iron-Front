@@ -743,20 +743,110 @@ const aiArmies={Mongolia:defs.map(d=>+([0,1,2,4,5,RIDER].includes(d.i))+(d.i===3
 const doctrines={Mongolia:{cover:1.6,advance:1.8,support:2,objective:3},[ISLANDS]:{cover:2,advance:1.55,support:2,objective:3},Nepal:{cover:3,advance:1.35,support:2,objective:3},Russia:{cover:1.2,advance:1.3,support:1.8,objective:2.5},USA:{cover:1.7,advance:1,support:1.3,objective:2.8},'New Zealand':{cover:3,advance:1.4,support:.8,objective:3.4}};
 function showOpponent(){buildStep='opponent';$('buildTitle').textContent='Choose your opponent';let body=$('buildBody');body.innerHTML='';let panel=document.createElement('div');panel.style.cssText='display:grid;gap:12px;width:100%;box-sizing:border-box';body.append(panel);for(const f of Object.keys(flags)){let b=document.createElement('button');factionCard(b,f,true);b.style.cssText='width:100%;min-height:60px;font-size:18px;font-weight:650';b.onclick=()=>{$('f2').value=f;paint()};panel.append(b);b.dataset.faction=f}let d=document.createElement('div');d.textContent='Difficulty';d.style.cssText='margin-top:8px;font-size:16px';panel.append(d);let levels=document.createElement('div');levels.style.cssText='display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;width:100%';panel.append(levels);for(const level of ['Recruit','Veteran','Elite']){let b=document.createElement('button');b.textContent=level;b.style.cssText='width:100%;min-height:48px;font-size:15px';b.dataset.level=level;b.onclick=()=>{aiDifficulty=level;paint()};levels.append(b)}function paint(){for(const b of panel.querySelectorAll('button[data-faction],button[data-level]')){let active=b.dataset.faction===$('f2').value||b.dataset.level===aiDifficulty;b.style.background=active?'#62794c':'';b.style.borderColor=active?'#d4c7a2':'';b.setAttribute('aria-pressed',String(active))}picks[1]=aiArmies[$('f2').value].slice()}paint();let go=document.createElement('button');go.textContent=victoryMode==='siege'?'Deploy at the citadel':'Choose battlefield →';go.style.cssText='width:100%;min-height:56px;margin-top:8px;font-size:17px;font-weight:650';go.onclick=showMap;panel.append(go);$('buildNext').hidden=true}
 function aiOrder(u){return phase===0?(summoned(u)?-2:amphibious(u)?-1:u.i===6?0:u.i===8?1:u.i===2?3:2):(u.i===8?0:u.name==='Maxim'||u.name==='Manaia'?1:u.i===1||u.i===2?2:3)}
-function aiEnemies(){return units.filter(v=>v.s===0&&v.hp>0&&(identified(v,1)||disguised(v,1)&&v.observed===round))}
+function aiEnemies(){return units.filter(v=>v.i!==GHOST&&v.s===0&&v.hp>0&&(identified(v,1)||disguised(v,1)&&v.observed===round))}
 function aiFriends(){return units.filter(v=>v.s===1&&v.hp>0&&!v.carrier)}
-function aiRange(u){return ['Jackson','Arjun'].includes(u.name)?1:bonusRange(u)+weaponRange(u)}
+function aiRange(u){if(u.i===RIDER)return weaponRange(u);return ['Jackson','Arjun'].includes(u.name)?1:bonusRange(u)+weaponRange(u)}
 function aiNoise(){return Math.random()*(aiDifficulty==='Recruit'?5:aiDifficulty==='Elite'?.12:.7)}
-function aiMove(u){if(u.carrier||!allowance(u))return;if(oceanMove(u))return;if(victoryMode==='siege'&&u.i!==8)return siegeMove(u);if(victoryMode==='ctf'&&flagState&&units.some(v=>v.s===1&&flagEligible(v))&&aiFlagMove(u))return;let e=aiEnemies(),friends=aiFriends(),doc=adaptiveDoctrine(),near=tiles.filter(t=>dist(u,t)>0&&dist(u,t)<=moveLimit(u)),goal=objectives.filter(o=>o.owner!==1||e.some(v=>dist(v,o)<=1)).sort((a,b)=>dist(u,a)-dist(u,b))[0];let target=e.slice().sort((a,b)=>dist(u,a)-dist(u,b))[0]||goal||patrol(u);let anchor=goal||target;if(u.i===2&&$('f2').value==='Russia'){let tank=friends.filter(v=>v.i===6).sort((a,b)=>dist(u,a)-dist(u,b))[0];if(tank)anchor=tank}if(u.name==='Arjun')anchor=e.filter(foot).sort((a,b)=>dist(a,u)-dist(b,u))[0]||goal||patrol(u);if(u.name==='Maxim'){let wreck=units.find(v=>v.s===1&&v.i===6&&v.hp<=0&&!friends.some(w=>dist(w,v)===0));if(wreck)anchor=wreck}if(u.i===1){let injured=friends.filter(v=>v!==u&&foot(v)&&v.hp<v.max).sort((a,b)=>dist(u,a)-dist(u,b))[0];if(injured)anchor=injured}let hunt=!goal&&round>=8&&(!e.length||friends.length<=4||e.length<=3)
+// Inputs are the same visible contacts and public tracks that the player sees.
+function steppePosition(u,t,enemies,friends){
+ let score=0
+ if(enemies.some(v=>v.i===RIDER&&dist(t,v)<=9))score-=friends.filter(v=>v!==u&&dist(v,t)<3).length*2
+ if(vehicle(u)&&enemies.some(v=>v.name===warlord&&dist(t,v)<=6))score-=6
+ return score
+}
+function steppeMove(u){
+ if(!steppeActor(u))return false
+ const visible=aiEnemies(),targets=visible.filter(v=>u.i===GHOST?regular(v):[SNAKE,WOLF].includes(u.i)?foot(v):!flying(v))
+ if(!targets.length)return u.buried||u.i===GHOST||u.i===SNAKE||wildlife(u)
+ const value=v=>dist(u,v)-(u.i===GHOST?unitCost(v.i,$('f1').value)/30:u.name===warlord&&vehicle(v)?5:0)
+ const target=targets.sort((a,b)=>value(a)-value(b))[0]
+ const nature=aiPosture==='defensive',phantom=aiPosture==='aggressive'
+ if(u.name===hunter&&!u.buried&&dist(u,target)>7&&!visible.some(v=>[0,2,6,RIDER].includes(v.i)&&dist(u,v)<6)&&
+   (nature||dist(u,target)>12))stepOrder(u,2,u)
+ const reach=movementField(u).costs
+ const ideal=u.i===RIDER?7:u.name===hunter?5:u.name===warlord?phantom?2:4:1
+ const objective=objectives.find(o=>o.owner!==1)
+ const score=t=>{
+  const d=dist(t,target)
+  let result=-Math.abs(d-ideal)*2
+  if(u.i===RIDER)result-=visible.filter(v=>dist(t,v)<4).length*6
+  if(u.name===hunter&&nature&&!captive(u))result+=units.some(v=>wildlife(v)&&v.s===NEUTRAL&&v.hp>v.max*mb.escape&&dist(t,v)<=5)?6:0
+  if(u.buried&&!moleLegal(u,t,true))result-=8
+  if(u.i===GHOST)result+=targets.filter(v=>dist(v,t)<=mb.ghostSight).length
+  if(objective&&armyUnit(u))result-=dist(t,objective)*.56
+  if(burning(t)&&!u.buried)result-=5
+  return result
+ }
+ let best=cell(u),rank=score(best)
+ for(const t of reach.keys()){
+  const n=score(t)
+  if(n>rank){rank=n;best=t}
+ }
+ if(best!==cell(u))performMove(u,best)
+ return true
+}
+function steppeCombat(u){
+ const e=aiEnemies(),friends=aiFriends(),spirit=u.name===warlord
+ const actions=[],offer=(n,a,t,p)=>{if(n>0&&!(u.cool?.[a]>round))actions.push({n:n+aiNoise()*.32,a,t,p})}
+ const tracks=effects.filter(v=>v.kind==='dirt').map(cell)
+ if(u.buried&&u.name===hunter){
+  const t=[cell(u),...cell(u).neighbors].find(p=>moleLegal(u,p,true)&&e.some(v=>dist(p,v)<=weaponRange(u)))
+  if(!t||!stepOrder(u,2,t))return true
+ }
+ if(u.i===RIDER){
+  const targets=e.concat(units.filter(v=>v.hp&&v.s===NEUTRAL&&!v.buried&&dist(v,u)<=5))
+  for(const t of tiles)if(dist(t,u)<=weaponRange(u)){
+   const enemies=targets.filter(v=>!flying(v)&&dist(v,t)<=1)
+   const allies=friends.filter(v=>!v.buried&&dist(v,t)<=1)
+   const score=enemies.length*3+(tracks.includes(t)?1:0)-allies.length*5
+   offer(score,-1,t)
+   if(enemies.some(v=>cell(v)===t&&vehicle(v)))offer(5,0,t)
+   if((t.hp||t.building)&&!friends.some(v=>cell(v)===t))offer(enemies.length?6:victoryMode==='siege'&&attacker===1?2:0,0,t)
+  }
+ }else if(u.i===GHOST){
+  for(const v of e)if(regular(v)&&dist(u,v)===1&&(v.hp>1||v.i===RIDER||aiPosture==='aggressive'))offer(v.hp+defs[v.i].cost/35,2,v)
+ }else if(spirit||u.name===hunter){
+  const phantom=aiPosture==='aggressive',nature=aiPosture==='defensive'
+  if(spirit){
+   const near=e.filter(v=>dist(u,v)===1)
+   if(near.length)offer(near.length*(priority===u.s?6:3),2,u)
+   for(const v of e)if(vehicle(v)&&dist(u,v)<=mb.charge+1){
+    const landing=approaches(u,cell(v),true)[0]
+    if(!landing)continue
+    const retreat=[...routeOptions(u,landing,mb.charge,true).keys()]
+    const risk=t=>e.filter(w=>dist(t,w)<=5).length*4+(burning(t)?9:0)+dist(t,u)
+    const exit=retreat.sort((a,b)=>risk(a)-risk(b))[0]
+    offer((v.hp<=4?9:6)+(phantom?2:0),1,v,{landing,exit})
+   }
+  }else for(const v of units)if(wildlife(v)&&v.s===NEUTRAL&&v.hp>v.max*mb.escape&&dist(v,u)<=mb.control)offer(v.hp+(nature?6:2),1,v)
+  const k=stepKey(u,0)
+  const land=tiles.filter(t=>dist(t,u)<=3&&stepTarget(u,k,t))
+  const goal=e.find(v=>regular(v))||patrol(u)
+  if(land.length)offer(spirit&&phantom?7:4,0,land.sort((a,b)=>dist(a,goal)-dist(b,goal))[0])
+ }else if(u.i===SNAKE){
+  for(const v of e)if(foot(v)&&dist(u,v)<=2)offer(10-v.hp,1,v,{landing:knifeLandings(u,v,true)[0]})
+ }else if(wildlife(u)){
+  const nearby=e.filter(v=>dist(v,u)<=weaponRange(u))
+  if(u.i===YETI&&nearby.length>1)offer(10,1,u)
+  for(const v of nearby)offer(9-v.hp,u.i===YETI?-1:0,v)
+ }else if([0,2].includes(u.i)&&!u.cool?.[0]&&aiDifficulty!=='Recruit'){
+  const t=tracks.reverse().find(t=>dist(u,t)>0&&dist(u,t)<=(u.i?10:4)&&!friends.some(v=>dist(v,t)<=1))
+  if(t&&!e.some(v=>dist(v,u)<6)){ability=0;castAbility(u,t);ability=null;return u.used}
+ }
+ for(const a of actions.sort((a,b)=>b.n-a.n))if(stepOrder(u,a.a,a.t,a.p))return true
+ return wildlife(u)||[RIDER,GHOST,SNAKE].includes(u.i)
+}
+
+function aiMove(u){if(u.carrier||!allowance(u))return;if(steppeMove(u)||oceanMove(u))return;if(victoryMode==='siege'&&u.i!==8)return siegeMove(u);if(victoryMode==='ctf'&&flagState&&units.some(v=>v.s===1&&flagEligible(v))&&aiFlagMove(u))return;let e=aiEnemies(),friends=aiFriends(),doc=adaptiveDoctrine(),near=tiles.filter(t=>dist(u,t)>0&&dist(u,t)<=moveLimit(u)),goal=objectives.filter(o=>o.owner!==1||e.some(v=>dist(v,o)<=1)).sort((a,b)=>dist(u,a)-dist(u,b))[0];let target=e.slice().sort((a,b)=>dist(u,a)-dist(u,b))[0]||goal||patrol(u);let anchor=goal||target;if(u.i===2&&$('f2').value==='Russia'){let tank=friends.filter(v=>v.i===6).sort((a,b)=>dist(u,a)-dist(u,b))[0];if(tank)anchor=tank}if(u.name==='Arjun')anchor=e.filter(foot).sort((a,b)=>dist(a,u)-dist(b,u))[0]||goal||patrol(u);if(u.name==='Maxim'){let wreck=units.find(v=>v.s===1&&v.i===6&&v.hp<=0&&!friends.some(w=>dist(w,v)===0));if(wreck)anchor=wreck}if(u.i===1){let injured=friends.filter(v=>v!==u&&foot(v)&&v.hp<v.max).sort((a,b)=>dist(u,a)-dist(u,b))[0];if(injured)anchor=injured}let hunt=!goal&&round>=8&&(!e.length||friends.length<=4||e.length<=3)
 let route=(hopper(u)||amphibious(u)||hunt||goal&&anchor===goal)&&u.i!==8?distanceField(u,anchor):null
-let score=t=>{let distance=route?.get(tile(t.q,t.r))??dist(t,anchor),enemyDist=e.length?Math.min(...e.map(v=>dist(v,t))):99;let cover=t.bush||t.jungle&&t.tree||t.building?doc.cover:0;let value=coastScore(u,t,e,doc)+mountainScore(u,t,e,friends,doc)-distance*doc.advance+cover+(u.i===9||u.i===10?Math.max(0,6-enemyDist)*(u.i===10?1.7:1.15):0)+posturePosition(u,t,e,friends,goal,doc);if(goal&&u.i!==8)value+=Math.max(0,4-dist(t,goal))*doc.objective+(dist(t,goal)<=1?4:0);if(hunt&&u.i!==8){
+let score=t=>{let distance=route?.get(tile(t.q,t.r))??dist(t,anchor),enemyDist=e.length?Math.min(...e.map(v=>dist(v,t))):99;let cover=t.bush||t.jungle&&t.tree||t.building?doc.cover:0;let value=steppePosition(u,t,e,friends)+coastScore(u,t,e,doc)+mountainScore(u,t,e,friends,doc)-distance*doc.advance+cover+(u.i===9||u.i===10?Math.max(0,6-enemyDist)*(u.i===10?1.7:1.15):0)+posturePosition(u,t,e,friends,goal,doc);if(goal&&u.i!==8)value+=Math.max(0,4-dist(t,goal))*doc.objective+(dist(t,goal)<=1?4:0);if(hunt&&u.i!==8){
  let range=aiRange(u)
  let clear=e.some(v=>directTarget(u,v)&&dist(t,v)<=range&&!shotPath(t,v).some(p=>p.rock||p.building))
  if(clear)value+=6
  else value-=distance*1.35
 }
 if(u.i===3&&enemyDist<7&&!hunt)value-=7-enemyDist;if(!hunt&&u.hp<=2&&u.name!=='Jackson'&&enemyDist<4)value-=4-enemyDist;if(u.i===8)value+=Math.max(0,8-enemyDist);if(aiDifficulty==='Elite')value-=e.filter(v=>dist(v,t)<=aiRange(v)&&!shotPath(v,t).some(p=>p.rock||p.building)).length*.55;return value};const reachableTiles=movementField(u).costs;let current=score(tile(u.q,u.r)),best=null,bestScore=current;for(const t of near){let val=score(t)+aiNoise();if(val>bestScore&&reachableTiles.has(t)){best=t;bestScore=val}}if(!best&&aiPosture!=='defensive'&&u.i!==1&&u.i!==2){let fallback=near.filter(t=>dist(t,goal||target)<dist(u,goal||target)&&reachableTiles.has(t)).sort((a,b)=>dist(a,goal||target)-dist(b,goal||target));best=fallback[0]||null}if(!best&&(hunt||goal||aiPosture!=='defensive'))best=aiDetour(u,goal||target,near);if(!best)return;if(best.building&&foot(u)){enterHouse(u,best);return}performMove(u,best)}
-function aiCombat(u){if(u.carrier||u.used||u.hp<=0)return;if(oceanCombat(u))return;if(u.name==='Arjun')return arjunOrders(u);if(attacker===1&&victoryMode==='siege'&&breach(u))return;let e=aiEnemies(),friends=aiFriends(),actions=[],add=(score,fn,kind='attack')=>actions.push({score:score*postureWeight(kind)+aiNoise(),fn}),cast=(a,t,score)=>{if(!(u.cool?.[a]>round))add(score,()=>{ability=a;castAbility(u,t);ability=null},abilityKind(u,a))};const beast=livingBeast();if(beast&&dist(u,beast)<=5)e.push(beast);if(briefs[u.i])specialOrders(u,e,friends,add);let adj=tiles.filter(t=>dist(u,t)===1&&!t.block&&!friends.some(v=>dist(v,t)===0)&&!e.some(v=>dist(v,t)===0)&&!effects.some(x=>dist(x,t)===0&&(x.kind!=='mine'&&x.kind!=='trap'||x.s===1||x.g.visible)));let empty=adj[0];let area=(t,r)=>e.filter(v=>dist(v,t)<=r).length-friends.filter(v=>dist(v,t)<=r).length*1.5;for(const v of e){let d=dist(u,v),clear=!shotPath(u,v).some(p=>p.rock||p.building);if(d>0&&directTarget(u,v)&&d<=aiRange(u)&&u.i!==8&&!(v.name==='Tom'&&!foot(u))&&!(u.name==='Jackson'&&!foot(v))&&(clear||d===1)){let score=(u.i===6?3:1.8)+(v.hp<=2?1.5:0)+(v.i===4||v.i===5?.5:0);add(score,()=>{combatStyle=u.name==='Jackson'?'melee':'shoot';act(u,v)})}if(aiDifficulty==='Recruit'||flying(v))continue;if(u.i===0&&d<=4&&d>0&&area(v,1)>0)cast(0,v,area(v,1)*2.1);if(u.i===0&&d===1)cast(2,v,2.4);if(u.i===2&&d<=10&&d>0&&clear)cast(0,v,vehicle(v)?5:3);if(u.name==='Tom'&&d===1&&(vehicle(v)))cast(1,v,6);if(u.name==='Tom'&&d<=18&&d>0&&clear&&foot(v))cast(2,v,v.hp===1?5:3);if(u.name==='Jack'&&d<=18&&d>0&&!effects.some(x=>x.kind==='crater'&&dist(x,v)===0))cast(0,v,4+(v.hp<=2?1:0));if(u.name==='Boris'&&d<=12&&d>0&&clear&&area(v,1)>1)cast(0,v,area(v,1)*2);if(u.name==='Boris'&&!u.nukeUsed&&d<=18&&d>0&&area(v,1)>=3)cast(2,v,area(v,1)*2);if(u.name==='Manaia'&&d<=18&&u.eyesUntil<=round||u.name==='Manaia'&&!u.eyesUntil)cast(2,v,2);if(u.i===7&&directTarget(u,v)&&d<=10&&d>0&&clear)cast(2,v,3.8);if(u.i===8&&d===1)cast(0,v,5)}
+function aiCombat(u){if(u.carrier||u.used||u.hp<=0)return;if(u.suppressed===round||steppeCombat(u)||oceanCombat(u))return;if(u.name==='Arjun')return arjunOrders(u);if(attacker===1&&victoryMode==='siege'&&breach(u))return;let e=aiEnemies(),friends=aiFriends(),actions=[],add=(score,fn,kind='attack')=>actions.push({score:score*postureWeight(kind)+aiNoise(),fn}),cast=(a,t,score)=>{if(!(u.cool?.[a]>round))add(score,()=>{ability=a;castAbility(u,t);ability=null},abilityKind(u,a))};const beast=livingBeast();if(beast&&dist(u,beast)<=5)e.push(beast);if(briefs[u.i])specialOrders(u,e,friends,add);let adj=tiles.filter(t=>dist(u,t)===1&&!t.block&&!friends.some(v=>dist(v,t)===0)&&!e.some(v=>dist(v,t)===0)&&!effects.some(x=>dist(x,t)===0&&(x.kind!=='mine'&&x.kind!=='trap'||x.s===1||x.g.visible)));let empty=adj[0];let area=(t,r)=>e.filter(v=>dist(v,t)<=r).length-friends.filter(v=>dist(v,t)<=r).length*1.5;for(const v of e){let d=dist(u,v),clear=!shotPath(u,v).some(p=>p.rock||p.building);if(d>0&&directTarget(u,v)&&d<=aiRange(u)&&u.i!==8&&!(v.name==='Tom'&&!foot(u))&&!(u.name==='Jackson'&&!foot(v))&&(clear||d===1)){let score=(v.i===RIDER?(vehicle(u)?-1:3):0)+(u.i===6?3:1.8)+(v.hp<=2?1.5:0)+(v.i===4||v.i===5?.5:0);add(score,()=>{combatStyle=u.name==='Jackson'?'melee':'shoot';act(u,v)})}if(aiDifficulty==='Recruit'||flying(v))continue;if(u.i===0&&d<=4&&d>0&&area(v,1)>0)cast(0,v,area(v,1)*2.1);if(u.i===0&&d===1)cast(2,v,2.4);if(u.i===2&&d<=10&&d>0&&clear)cast(0,v,vehicle(v)?5:3);if(u.name==='Tom'&&d===1&&(vehicle(v)))cast(1,v,6);if(u.name==='Tom'&&d<=18&&d>0&&clear&&foot(v))cast(2,v,v.hp===1?5:3);if(u.name==='Jack'&&d<=18&&d>0&&!effects.some(x=>x.kind==='crater'&&dist(x,v)===0))cast(0,v,4+(v.hp<=2?1:0));if(u.name==='Boris'&&d<=12&&d>0&&clear&&area(v,1)>1)cast(0,v,area(v,1)*2);if(u.name==='Boris'&&!u.nukeUsed&&d<=18&&d>0&&area(v,1)>=3)cast(2,v,area(v,1)*2);if(u.name==='Manaia'&&d<=18&&u.eyesUntil<=round||u.name==='Manaia'&&!u.eyesUntil)cast(2,v,2);if(u.i===7&&directTarget(u,v)&&d<=10&&d>0&&clear)cast(2,v,3.8);if(u.i===8&&d===1)cast(0,v,5)}
 for(const v of friends){if(v===u||dist(u,v)!==1||v.hp>=v.max)continue;if(u.i===1&&foot(v)||u.i===2&&(vehicle(v)))add(4+(v.max-v.hp)*.4,()=>act(u,v),'support');if(u.name==='Jack'&&u.hp>2&&foot(v)&&v.hp===1)cast(2,v,4)}
 if(aiDifficulty!=='Recruit'){let adjacent=friends.filter(v=>v!==u&&dist(u,v)===1);if(u.name==='Maxim'){for(const v of units.filter(v=>v.s===1&&v.i===6&&v.hp<=0&&dist(u,v)===1))cast(2,tile(v.q,v.r),12);if(adjacent.length>=2)cast(1,u,4);if(empty&&e.length&&dist(u,e[0])<12)cast(0,e[0],2.2)}if(u.name==='Manaia'&&adjacent.length>=2)cast(0,u,4);if(u.name==='Jack'&&empty&&!friends.some(v=>v.i===8))cast(1,empty,5);if(u.name==='Jackson'){if(adjacent.length>=1)cast(1,u,3);if(empty&&e.some(v=>dist(v,empty)<6))cast(2,empty,2.5)}if(u.i===1&&empty&&adjacent.filter(v=>v.hp<v.max&&foot(v)).length>=1)cast(0,empty,3.5);if(u.i===2&&empty&&adjacent.length>=2)cast(2,empty,3);if(u.i===3&&e.length&&e.some(v=>dist(u,v)<=18))cast(0,u,1.5);if(u.i===6&&u.hp<=5&&e.filter(v=>dist(u,v)<=aiRange(v)).length>=2)cast(1,u,4);if(u.i===6&&e.length===0&&tiles.some(p=>p.bush&&dist(u,p)<=10))cast(2,u,1.8);if(empty&&aiPosture==='defensive'){if(u.i===0)cast(1,empty,3);if(u.i===1&&e.length)cast(1,empty,2.5);if(u.i===2)cast(1,empty,2.5)}if(u.i===3&&aiPosture==='defensive'&&!(u.cloak>round))cast(1,u,3);if(u.name==='Boris'&&aiPosture==='aggressive'){let tree=tiles.find(t=>t.tree&&dist(u,t)===1);if(tree)cast(1,tree,1.8)}}
 actions.sort((a,b)=>b.score-a.score);for(const a of actions){if(u.used||u.hp<=0||finished)break;a.fn()}}
