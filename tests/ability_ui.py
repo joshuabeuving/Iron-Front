@@ -1,0 +1,136 @@
+"""Every active ability through the real interface: select, open card, tap hex, confirm.
+
+Runs with touch input on an Android sized viewport, or with a mouse when --desktop is given.
+The gameplay state is checked after each order. SHARD=0/4 runs a quarter of the list.
+"""
+import os,sys
+from pathlib import Path
+from shutil import which
+from playwright.sync_api import sync_playwright
+
+desktop='--desktop' in sys.argv
+G='grass'
+# faction, foe, units (slot, side, q, r, overrides), ability slot, taps after the card, result expression, options
+A=lambda i,q=14,r=14,s=1,x='{}':(i,s,q,r,x)
+CASES=[
+ ('Grenade','Russia','USA',[(0,0,12,14,'{}'),A(0)],0,[(14,14)],'units[1].hp===1'),
+ ('Sandbag','Russia','USA',[(0,0,12,14,'{}'),A(0,20)],1,[(13,14)],"effects.some(e=>e.kind==='sand')"),
+ ('Shotgun','Russia','USA',[(0,0,12,14,'{}'),A(0,13)],2,[(13,14)],'units[1].hp===2'),
+ ('Hospital','Russia','USA',[(1,0,12,14,'{}'),A(0,20)],0,[(13,14)],"effects.some(e=>e.kind==='heal')"),
+ ('Smoke','Russia','USA',[(1,0,12,14,'{}'),A(0,20)],1,[(14,14)],"effects.filter(e=>e.kind==='smoke').length===3"),
+ ('Trap','Russia','USA',[(1,0,12,14,'{}'),A(0,20)],2,[(13,14)],"effects.some(e=>e.kind==='trap')"),
+ ('Bazooka','Russia','USA',[(2,0,12,14,'{}'),A(6,16)],0,[(16,14)],'units[1].hp===5'),
+ ('Barricade','Russia','USA',[(2,0,12,14,'{}'),A(0,20)],1,[(13,14)],"effects.some(e=>e.kind==='barrier')"),
+ ('Ammo','Russia','USA',[(2,0,12,14,'{}'),A(0,20)],2,[(13,14)],"effects.some(e=>e.kind==='ammo')"),
+ ('Laser','Russia','USA',[(3,0,12,14,'{}'),A(0,20)],0,[],'units[0].aim===8'),
+ ('Ghillie','Russia','USA',[(3,0,12,14,'{}'),A(0,20)],1,[],'units[0].cloak===10&&!visibleUnit(units[0],1)'),
+ ('Dual Shell','Russia','USA',[(6,0,11,14,'{}'),A(0,15),A(1,16)],0,[(15,14)],'units[1].hp===1&&units[2].hp===1'),
+ ('Armour','Russia','USA',[(6,0,11,14,'{hp:6}'),A(0,20)],1,[],'units[0].hp===7&&units[0].def===7'),
+ ('Scan','Russia','USA',[(6,0,12,14,'{}'),A(3,20,x='{cloak:12}')],2,[],'visibleUnit(units[1],0)'),
+ ('Drive-by','Russia','USA',[(7,0,12,14,'{}'),A(0,16)],1,[(16,14)],'units[1].hp===2&&units[0].retreat===7'),
+ ('Motor Rocket','Russia','USA',[(7,0,12,14,'{}'),A(6,16)],2,[(16,14)],'units[1].hp===6'),
+ ('Split Shot','USA','Russia',[(9,0,12,14,'{}'),A(0,15),A(1,14,16)],0,[(15,14),(14,16)],'units[1].hp===2&&units[2].hp===2'),
+ ('Knife','USA','Russia',[(9,0,12,14,'{}'),A(0,14)],1,[(14,14)],'units[1].hp===1&&units[0].q===13'),
+ ('Molotov','Russia','USA',[(10,0,12,14,'{}'),A(0,15)],0,[(15,14)],"effects.some(e=>e.kind==='fire')"),
+ ('Rage','Russia','USA',[(10,0,12,14,'{}'),A(0,13)],1,[(13,14)],'units[1].hp<3'),
+ ('Piercing','Russia','USA',[(10,0,12,14,'{}'),A(6,16)],2,[(16,14)],'units[1].hp===5'),
+ ('Suppressive','Russia','USA',[(11,0,11,14,'{}'),A(0,15)],2,[(15,14)],'units[1].hp===2'),
+ ('Minigun','Russia','USA',[(4,0,11,14,'{}'),A(0,15)],0,[(15,14)],'units[1].hp===2'),
+ ('Timber','Russia','USA',[(4,0,'T-1','T','{}'),A(0,33,24)],1,[('T','T')],"effects.some(e=>e.kind==='cleared')",G),
+ ('Nuke','Russia','USA',[(4,0,11,14,'{}'),A(0,18)],2,[(18,14)],"!units[1].hp&&effects.filter(e=>e.kind==='radiation').length===5"),
+ ('Sandbags','Russia','USA',[(5,0,12,14,'{}'),A(0,20)],0,[(13,14)],"effects.filter(e=>e.kind==='sand').length===5"),
+ ('Let Them Bleed','Russia','USA',[(5,0,12,14,'{}'),(0,0,13,14,'{}'),A(0,20)],1,[],'effectiveAtk(units[1])===4&&effectiveDef(units[1])===3'),
+ ('Last Stand','Russia','USA',[(5,0,12,14,'{}'),(6,0,13,14,'{hp:0}'),A(0,20),(0,0,2,2,'{}')],2,[(13,14)],'units[1].hp===8&&!units[0].hp'),
+ ('Vehicle Sabotage','USA','Russia',[(4,0,12,14,'{}'),A(6,13)],1,[(13,14)],'units[1].hp===6&&units[1].immobile===8'),
+ ('Sniper','USA','Russia',[(4,0,12,14,'{}'),A(0,18)],2,[(18,14)],'units[1].hp===2'),
+ ('Airstrike','USA','Russia',[(5,0,12,14,'{}'),A(6,17)],0,[(17,14)],"units[1].hp===6&&effects.some(e=>e.kind==='crater')"),
+ ('Drone','USA','Russia',[(5,0,12,14,'{}'),A(0,20)],1,[(13,14)],'units.at(-1).i===8&&units.at(-1).g.visible'),
+ ('Transfer','USA','Russia',[(5,0,12,14,'{}'),(0,0,13,14,'{hp:1}'),A(0,20)],2,[(13,14)],'units[0].hp===6&&units[1].hp===2'),
+ ('Rage aura','New Zealand','Russia',[(4,0,12,14,'{}'),(0,0,13,14,'{}'),A(0,20)],0,[],'units[1].hp===4&&effectiveAtk(units[1])===4'),
+ ('Enemy Eyes','New Zealand','Russia',[(4,0,12,14,'{}'),A(0,17),A(3,17,20,x='{cloak:12}')],2,[(17,14)],'visibleUnit(units[2],0)'),
+ ('Cloaking Aura','New Zealand','Russia',[(5,0,12,14,'{}'),(0,0,13,14,'{}'),A(0,20)],1,[],'!visibleUnit(units[1],1)'),
+ ('Mine','New Zealand','Russia',[(5,0,12,14,'{}'),A(0,20)],2,[(13,14)],"effects.some(e=>e.kind==='mine')"),
+ ('Fire Squad','Nepal','Russia',[(4,0,12,14,'{}'),(0,0,14,14,'{used:true}'),A(0,20)],2,[(14,14)],'!units[1].used'),
+ ('Fire Squad after firing','Nepal','Russia',[(4,0,12,14,'{used:true}'),(0,0,14,14,'{used:true}'),A(0,20)],2,[(14,14)],'!units[1].used'),
+ ('Kukris Tornado','Nepal','Russia',[(5,0,12,14,'{}'),A(0,13)],1,[],'units[1].hp===1'),
+ ('Drowning','Solomon Islands','Russia',[(14,0,9,14,'{}'),A(3,9,15)],1,[(9,15)],'!units[1].hp'),
+ ('Raider Sabotage','Solomon Islands','Russia',[(14,0,12,14,'{}'),A(6,13)],2,[(13,14)],'units[1].hp===6&&units[1].immobile===8'),
+ ('Shark Summon','Solomon Islands','Russia',[(4,0,8,14,'{cool:{}}'),A(0,20)],1,[(9,14)],'units.at(-1).i===SHARK'),
+ ('Shark Bite','Solomon Islands','Russia',[(15,0,9,14,'{}'),A(3,9,15),(0,0,2,2,'{}'),A(0,30)],0,[(9,15)],'!units[1].hp&&!units[0].hp'),
+ ('Eagle Summon','Solomon Islands','Russia',[(5,0,12,14,'{cool:{}}'),A(0,20)],1,[(14,14)],'units.at(-1).i===EAGLE'),
+ ('Swoop','Solomon Islands','Russia',[(16,0,12,14,'{}'),A(0,14),(0,0,2,2,'{}')],0,[(14,14)],'units[1].hp===1&&!units[0].hp'),
+ ('Detonation','USA','Russia',[(8,0,12,14,'{}'),A(0,14),(0,0,2,2,'{}')],0,[(14,14)],'units[1].hp===1&&!units[0].hp'),
+ ('Bunker','Solomon Islands','Russia',[(5,0,12,14,'{cool:{}}'),A(0,30)],2,[(13,14)],'tile(13,14).bunker&&tile(13,14).hp===5'),
+ ('Triple Threat','Mongolia','Russia',[(18,0,12,14,'{}'),A(6,16)],0,[(16,14)],'units[1].hp===5'),
+ ('TNT Arrow','Mongolia','Russia',[(18,0,12,14,'{}'),A(0,16),A(1,17)],-1,[(16,14)],'units[1].hp===2&&units[2].hp===2'),
+ ('Ghost Summon','Mongolia','Russia',[(4,0,12,14,'{}'),A(0,20)],0,[(13,14)],'units.at(-1).i===GHOST'),
+ ('Engine Lance','Mongolia','Russia',[(4,0,11,14,'{}'),A(6,14)],1,[(14,14),(13,14),(11,14)],'units[1].hp===4'),
+ ('Burning Fear','Mongolia','Russia',[(4,0,12,14,'{}'),A(0,13)],2,[],'units[1].hp===2&&units[1].suppressed===7'),
+ ('Garden','Mongolia','Russia',[(5,0,12,14,'{}'),A(0,20)],0,[(14,14)],'units.at(-1).i===SNAKE'),
+ ('Gaia','Mongolia','Russia',[(5,0,12,14,'{}'),(21,2,15,14,'{}'),A(0,20)],1,[(15,14)],'units[1].s===0&&units[1].handler===units[0].uid'),
+ ('Mole','Mongolia','Russia',[(5,0,12,14,'{}'),A(0,20)],2,[],'units[0].buried'),
+ ('Possession','Mongolia','Russia',[(19,0,12,14,"{master:'0-2'}"),A(0,13),(4,0,2,2,'{}'),A(1,30)],2,[(13,14)],'units[1].s===0&&!units[0].hp'),
+ ('Venom','Mongolia','Russia',[(20,0,12,14,'{}'),A(0,14),(0,0,2,2,'{}')],1,[(14,14)],'units[1].hp===2&&units[1].poison===8'),
+ ('Ground Slam','Mongolia','Russia',[(13,0,12,14,'{}'),A(0,13),(0,0,2,2,'{}')],1,[],'units[1].hp===1'),
+]
+for k,(key,slot,damage) in enumerate([('Wolf',21,1),('Worm',22,3)]):
+ CASES.append((key,'Mongolia','Russia',[(slot,0,12,14,'{}'),A(2,13),(0,0,2,2,'{}'),A(0,30)],0,[(13,14)],f'units[1].hp==={3-damage}'))
+part,parts=map(int,os.getenv('SHARD','0/1').split('/'))
+only=os.getenv('ONLY')
+fails=[]
+with sync_playwright() as pw:
+ b=pw.chromium.launch(executable_path=which('chromium'),args=['--enable-unsafe-swiftshader'])
+ c=b.new_context(viewport=dict(width=1280,height=800) if desktop else dict(width=390,height=760),has_touch=not desktop,is_mobile=not desktop)
+ p=c.new_page();p.set_default_timeout(6000)
+ errors=[]
+ p.on('pageerror',lambda e:errors.append(e.stack))
+ def serve(route):
+  path=route.request.url.split('localhost/')[-1].split('?')[0] or 'index.html'
+  if 'three.module' in path:return route.fulfill(path='node_modules/three/build/three.module.js',content_type='application/javascript',headers={'Access-Control-Allow-Origin':'*'})
+  if path=='game.js':return route.fulfill(body=Path(path).read_text().replace('/* browser harness */','renderer.setAnimationLoop(null);window.run=x=>eval(x)'),content_type='application/javascript')
+  return route.fulfill(path=path) if Path(path).is_file() else route.fulfill(status=404)
+ p.route('**/*',serve)
+ p.goto('http://localhost/')
+ run=lambda x:p.evaluate('x=>run(x)',x)
+ run("""window.tapAt=(q,r)=>{const t=tile(q,r);camera.updateMatrixWorld();scene.updateMatrixWorld(true)
+  const v=new T.Vector3(t.x,footing(t)+.08,t.z).project(camera),b=renderer.domElement.getBoundingClientRect()
+  return [b.left+(v.x+1)/2*b.width,b.top+(1-v.y)/2*b.height]};0""")
+ def tap(q,r):
+  x,y=run(f'tapAt({q},{r})')
+  p.mouse.click(x,y) if desktop else p.touchscreen.tap(x,y)
+ def press(sel):
+  p.locator(sel).first.click() if desktop else p.locator(sel).first.tap()
+ count=0
+ for case in CASES[part::parts]:
+  name,blue,red,units,slot,taps,want=case[:7];field=case[7] if len(case)>7 else 'dutch'
+  if only and only!=name:continue
+  count+=1
+  try:
+   run(f"""mode='local';role=0;setup=true;$('menu').hidden=true;$('builder').hidden=true;$('map').value='{field}';$('f1').value='{blue}';$('f2').value='{red}';victoryMode='annihilation';build()
+    window.T0=tiles.find(t=>t.tree&&t.q>5&&t.q<15&&t.r>3&&t.r<20&&!tile(t.q-1,t.r).block);resize();0""")
+   tree=run('[window.T0?.q||0,window.T0?.r||0]')
+   fix=lambda q,r:(tree[0]-1 if q=='T-1' else tree[0] if q=='T' else q,tree[1] if r=='T' else r)
+   for i,s,q,r,x in units:
+    q,r=fix(q,r);run(f"spawn({i},{s},{q},{r});Object.assign(units.at(-1),{{cool:{{}}}},{x});0")
+   run("Math.random=()=>.97;setup=false;finished=false;side=0;phase=1;round=7;priority=0;units.forEach(u=>{if(!u.hp)u.g.visible=false});selected=null;const a=units[0],g=cell(a);const far=Math.max(3,...units.filter(u=>dist(u,a)<9).map(u=>dist(u,a)));panX=g.x+far*.9;panZ=g.z;panY=0;zoom=.4+far*.09;angle=0;cam();update();0")
+   q,r=fix(units[0][2],units[0][3]);tap(q,r)
+   assert run('selected===units[0]'),'actor was not selected by tapping it'
+   before=run("JSON.stringify([units.map(u=>[u.hp,u.used,u.cool]),effects.length])")
+   key=run(f"info(selected,{slot}).key")
+   if slot==-1:press('button:text-is("TNT Arrow")')
+   else:p.evaluate("k=>{const b=document.querySelector(`[data-skill=\"${CSS.escape(k)}\"]`);b.scrollIntoView();b.id='skillUnderTest'}",str(key));press('#skillUnderTest')
+   assert not p.locator('#abilityCard p').count(),'blocked: '+p.locator('#abilityCard').inner_text()
+   assert before==run("JSON.stringify([units.map(u=>[u.hp,u.used,u.cool]),effects.length])"),'opening the card changed the battle'
+   press('#abilityCard button')
+   for spot in taps:tap(*fix(*spot))
+   if key not in [9,10,19,20,'Let Them Bleed','Cloaking Aura','Māori Rage']:
+    if taps:assert before==run("JSON.stringify([units.map(u=>[u.hp,u.used,u.cool]),effects.length])"),'aiming spent a resource'
+    press('button:text-matches("^(Confirm|Build|Summon|Fire)")')
+   assert run(want),'no effect: '+run("JSON.stringify([units.map(u=>[u.name,u.hp,u.q,u.r,u.used,u.cool]),$('log').textContent])")
+   assert not errors,errors
+  except Exception as e:
+   fails.append(name);print('FAIL',name,str(e)[:420],flush=True);errors.clear()
+   run("document.querySelectorAll('dialog[open]').forEach(d=>d.close());0")
+ b.close()
+print(count-len(fails),'of',count,'abilities completed by','mouse on desktop' if desktop else 'touch on 390px')
+sys.exit(bool(fails))
