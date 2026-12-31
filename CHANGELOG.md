@@ -1,3 +1,8 @@
+# Iron Front v0.68 — Inferno Chameleon
+
+- The Inferno Chameleon has a new model after the concept sheet: a heavy scaled body, toothed jaws, slit eyes, a red crest and a spiral tail. Retro RTS has a matching voxel version.
+- Its rules, saves and online battles are unchanged.
+
 # Iron Front v0.67 — Madagascar
 
 - New battlefield, Madagascar — Black Gold. One army lands from the sea and the other holds the island. Choose the landing side on the battlefield screen.

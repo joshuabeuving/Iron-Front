@@ -20,7 +20,13 @@ class Voxels{
  constructor(size){this.size=size;this.cells=new Map()}
  set(x,y,z,r,g,b,d=0){
   const k=keyOf(x,y,z),old=this.cells.get(k)
-  if(!old||d<old[6])this.cells.set(k,[x,y,z,r,g,b,d])
+  if(old&&d>=old[6])return
+  if(this.mottled){
+   // Blotches a few voxels wide on living skin
+   const n=hash(Math.floor(x/3)+7,Math.floor(y/2),Math.floor(z/3)),m=n<.3?[.34,.5,.4]:n>.88?[4.2,.85,.7]:n>.72?[1.6,1.35,1]:null
+   if(m){r*=m[0];g*=m[1];b*=m[2]}
+  }
+  this.cells.set(k,[x,y,z,r,g,b,d])
  }
  // Sample the surface at half a voxel. The sample closest to a cell centre sets its colour.
  triangle(a,b,c,r,g,bl){
@@ -117,6 +123,8 @@ export function voxelUnit(root,kit){
      if(own)c.multiplyScalar(1.35)
      else c.lerp(team.clone().multiplyScalar(light),f==='cloth'?.62:.66)
     }else if(f!=='skin'&&f!=='light')c.multiplyScalar(1.25)
+    // The retro look wants a brighter lizard than the painted one.
+    if(vox.mottled=f==='scales')c.multiply(new T.Color(.55,1.5,.5))
     trace(vox,p.geometry,m.multiplyMatrices(inverse,p.matrixWorld),near(c.r,.012,1),near(c.g,.012,1),near(c.b,.014,1))
    }
    geo=vox.geometry(.14)

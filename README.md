@@ -1,4 +1,4 @@
-# Iron Front v0.67 — Madagascar
+# Iron Front v0.68 — Inferno Chameleon
 
 Iron Front is a Three.js tactical strategy game with standalone solo and local matches, asynchronous online matches and two-sided strategic campaigns.
 

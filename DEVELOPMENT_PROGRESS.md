@@ -293,3 +293,9 @@ The owner approved the release. main fast-forwarded from f1a23da to 9f90607 and 
 | Physical phone | NOT TESTED |
 
 Balance note: the free Carriers favour the landing force when armies fight to the end. Fewer Carriers, less HP or a weaker turret are the obvious levers, all in `carrier.js`. The values follow the owner's specification and need a decision after playtests.
+
+## v0.68 · Inferno Chameleon model
+
+- The owner supplied the concept sheet. All values on it already matched the rules, so only the model, its skin finish and the origin of its fire changed.
+- `finish.js` has a new `scales` finish. `retro.js` gives the same parts blotched voxels.
+- The Assault Carrier keeps its values for now, as decided by the owner.

@@ -66,12 +66,12 @@ function grain(){
  noise.needsUpdate=true
  return noise
 }
-const finishes={cloth:1,paint:2,steel:3,rubber:4,glass:5,light:6,skin:7,leather:8,brass:9,earth:10,hibiscus:11}
+const finishes={cloth:1,paint:2,steel:3,rubber:4,glass:5,light:6,skin:7,leather:8,brass:9,earth:10,hibiscus:11,scales:12}
 
 function material(kit){
  const mat=new T.MeshStandardMaterial({vertexColors:true,roughness:.83,metalness:0})
  const earth=kit.terrain==='studio'?grain():surface(groundType(kit.terrain,{}),false).map
- mat.customProgramCacheKey=()=>kit.ultra?'field-finish-v1':'field-finish-basic-v1'
+ mat.customProgramCacheKey=()=>kit.ultra?'field-finish-v2':'field-finish-basic-v2'
  mat.onBeforeCompile=shader=>{
   Object.assign(shader.uniforms,{
    printSeed:{value:kit.pattern||0},pigment:{value:grain()},earth:{value:earth},field:{value:kit.terrain==='studio'?0:1},shade:{value:new T.Color(kit.shade)},
@@ -98,6 +98,23 @@ function material(kit){
     float edge=.26+.10*cos(5.*angle);
     diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.95,.83,.54),1.-smoothstep(edge-.025,edge+.025,r));
     diffuseColor.rgb=mix(vec3(.96,.41,.035),diffuseColor.rgb,smoothstep(.04,.09,r));
+   }
+   if(kind==12.){
+    // Reptile skin: camouflage in moss, dark green, teal and ochre under a net of scales.
+    // Project from the nearest side, so scales stay round everywhere.
+    vec3 face=abs(cross(dFdx(surf),dFdy(surf)));
+    st=face.x>max(face.y,face.z)?surf.zy:face.y>face.z?surf.xz:surf.xy;
+    vec3 blot=texture2D(pigment,st*.62).rgb;
+    vec2 cell=st*25.+blot.b*1.4,span=vec2(1.,1.732);
+    diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.030,.095,.040),smoothstep(.52,.56,blot.r)*.85);
+    diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.25,.19,.05),(1.-smoothstep(.35,.40,blot.r))*.75);
+    diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.045,.20,.15),smoothstep(.56,.62,texture2D(pigment,st*.81+.37).r)*.7);
+    vec2 c1=mod(cell,span)-span*.5,c2=mod(cell-span*.5,span)-span*.5;
+    vec2 off=dot(c1,c1)<dot(c2,c2)?c1:c2;
+    float shadeOne=fract(sin(dot(floor((cell-off)*2.+.5),vec2(12.9,78.2)))*43758.5);
+    vec2 q=abs(off);
+    float rim=max(q.x,q.x*.5+q.y*.866),fine=1.-smoothstep(.35,1.,fwidth(cell.x)+fwidth(cell.y));
+    diffuseColor.rgb*=mix(1.,(.78+.5*shadeOne)*(1.18-.8*smoothstep(.27,.49,rim)),fine);
    }
    if(kind==10.){
     vec2 uv=surf.xz*.39+.5;
@@ -138,6 +155,7 @@ function material(kit){
    if(kind==5.)roughnessFactor=.17;
    if(kind==7.)roughnessFactor=.66;
    if(kind==8.)roughnessFactor=.56;
+   if(kind==12.)roughnessFactor=.6;
   `).replace('#include <metalnessmap_fragment>',`
    #include <metalnessmap_fragment>
    metalnessFactor=kind==3.||kind==9.?.49:kind==2.?.17:0.;

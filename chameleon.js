@@ -28,65 +28,86 @@ export const adaptation={
 }
 
 // ---------------------------------------------------------------- model
-const emerald=0x1f9a4a,deep=0x0f6a38,lime=0x6fd34a,belly=0xb9d884,ember=0xff6a1c,scarlet=0xd8331a,gold=0xffc23a,ink=0x101510
-const tau=Math.PI*2
+// Follows the owner's concept sheet: a heavy, scaled predator with a crocodile jaw,
+// a red dorsal crest, slit eyes and a tail rolled into a spiral.
+const moss=0x55702f,deep=0x2a4a2a,belly=0x8f8a4c,crest=0xb3261a,tip=0xe2562a,amber=0xff7d12,ivory=0xe8d8ae,ink=0x101510,maw=0x8a2424
+const TAIL=12
 export function chameleon(g,kit,h,group){
- const root=group(g,'animal',0,.03,0,true),sides=[-1,1]
- const lengthwise=(p,c,rows,f='plain',power=.86)=>{const m=h.loft(p,c,rows,f,power,kit.ultra?14:9);m.rotation.x=Math.PI/2;return m}
- // Barrel body, narrow from above and high in the back.
- lengthwise(root,emerald,[[-.47,.05,.06,-.4],[-.36,.13,.15,-.42],[-.14,.205,.235,-.46],[.1,.215,.25,-.47],[.28,.165,.2,-.47],[.4,.12,.145,-.48],[.44,.06,.08,-.48]])
- lengthwise(root,belly,[[-.34,.07,.05,-.25],[-.1,.14,.07,-.235],[.14,.145,.07,-.235],[.34,.09,.05,-.3]])
- // Lava bands and scales
- for(let j=0;j<6;j++)for(const s of sides){
-  const z=-.32+j*.125,w=.13+.09*Math.sin((j+.6)*.52)
-  const band=h.oval(root,j%2?lime:deep,s*(w+.012),.45+.02*Math.sin(j*2),z,.022,.15,.034);band.rotation.set(.35,0,s*.2)
-  h.oval(root,j%2?ember:gold,s*(w+.03),.38+.05*(j%3),z+.05,.014,.022,.016,j%2?'light':'plain')
+ const root=group(g,'animal',0,-.04,-.08,true),sides=[-1,1]
+ // Rows run from tail to snout: position, half width, half height, minus the centre height.
+ const lengthwise=(p,c,rows,f='scales',power=.9)=>{const m=h.loft(p,c,rows,f,power,kit.ultra?16:10);m.rotation.x=Math.PI/2;return m}
+ const spine=(p,y,z,k,lean=.4)=>{
+  const m=h.loft(p,crest,[[-.02,k*.16,k*.42],[k*.45,k*.12,k*.3,-k*.1],[k*.72,k*.075,k*.17,-k*.2]],'plain',.9,6)
+  const t=h.loft(p,tip,[[k*.68,k*.082,k*.185,-k*.19],[k*1.12,.002,.003,-k*.36]],'plain',.9,6)
+  for(const o of [m,t]){o.position.set(0,y,z);o.rotation.x=-lean*.3}
  }
- if(kit.ultra)for(let j=0;j<44;j++){
-  const a=j*2.4,z=-.36+.018*j,s=j%2?1:-1,y=.36+.24*Math.abs(Math.sin(a))
-  h.oval(root,j%3?0x2cb45a:lime,s*(.2-.35*Math.abs(z)*Math.abs(z)-.12*Math.max(0,y-.5)),y,z,.012,.019,.019)
- }
- // Dorsal sail of red and orange spikes
+ // Heavy trunk with a sagging belly and broad shoulders
+ lengthwise(root,moss,[[-.52,.03,.03,-.4],[-.47,.1,.105,-.405],[-.36,.175,.18,-.41],[-.16,.25,.245,-.43],[.06,.265,.255,-.455],[.24,.235,.235,-.475],[.38,.175,.185,-.5],[.5,.12,.13,-.53],[.53,.03,.03,-.53]])
+ lengthwise(root,belly,[[-.38,.1,.06,-.27],[-.14,.17,.075,-.232],[.1,.18,.075,-.24],[.3,.15,.07,-.3],[.46,.1,.05,-.4]],'plain')
  for(let j=0;j<11;j++){
-  const z=.36-j*.082,y=.66+.075*Math.sin(j*.3)-.012*Math.abs(j-5),k=.075+.095*Math.sin((j+1)*.26)
-  const m=h.loft(root,j%2?ember:scarlet,[[0,.022,.045],[k*.55,.014,.03,-.02],[k,.002,.004,-.05]],j%2?'light':'plain',.9,6);m.position.set(0,y-.03,z)
+  const z=.4-j*.083,y=[.665,.69,.7,.705,.7,.69,.675,.655,.625,.59,.55][j]
+  spine(root,y,z,[.12,.145,.165,.18,.185,.18,.17,.155,.135,.115,.1][j])
  }
- // Head: casque, turret eyes, articulated jaw, glowing throat
- const head=group(root,'head',0,.52,.4,true)
- h.oval(head,emerald,0,.03,.1,.135,.125,.17)
- lengthwise(head,emerald,[[.1,.125,.1,-.02],[.22,.105,.075,0],[.33,.07,.045,.01],[.37,.02,.02,.01]])
- const casque=h.loft(head,deep,[[.02,.09,.12,.02],[.14,.06,.09,-.05],[.25,.025,.05,-.11],[.31,.004,.008,-.15]],'plain',.9,8);casque.position.y=.05
- for(let j=0;j<4;j++){const m=h.loft(head,j%2?ember:scarlet,[[0,.014,.026],[.075,.001,.002,-.03]],j%2?'light':'plain',.9,5);m.position.set(0,.36-.055*j-.02,-.14+.045*j);m.rotation.x=-.4}
+ // Rows of raised scales along the flank
+ if(kit.ultra)for(const s of sides)for(let k=0;k<2;k++)for(let j=0;j<8;j++){
+  const z=.3-j*.088,w=.262-.42*(z-.06)**2
+  h.oval(root,j%3?0x86a040:0x3f7a5c,s*w*(k?.965:.9),k?.5:.58,z,.022,.024,.027,'scales')
+ }
+ // Head: flat skull, heavy brows, long toothed muzzle
+ const head=group(root,'head',0,.55,.4,true)
+ lengthwise(head,moss,[[-.08,.09,.09,0],[0,.165,.14,-.03],[.12,.18,.145,-.045],[.24,.15,.105,-.03],[.36,.118,.072,-.012],[.45,.095,.055,-.004],[.49,.055,.035,-.002],[.505,.01,.01,-.002]])
+ // The back edge of the skull lifts into a low bony ridge.
+ const ridge=lengthwise(head,deep,[[-.17,.03,.02,-.13],[-.08,.09,.045,-.125],[.05,.085,.04,-.15],[.14,.02,.015,-.15]]);ridge.name='ridge'
+ for(let j=0;j<3;j++)spine(head,.17-.005*j,.05-.085*j,.085+.02*j,.7)
  for(const s of sides){
-  const eye=group(head,s<0?'eyeL':'eyeR',s*.115,.085,.13,true)
-  h.oval(eye,lime,s*.018,0,0,.06,.066,.066);h.oval(eye,deep,s*.045,0,.004,.038,.05,.05);h.oval(eye,gold,s*.068,0,.008,.02,.03,.03,'light');h.oval(eye,ink,s*.083,0,.012,.009,.016,.012)
-  h.oval(head,scarlet,s*.112,-.012,.21,.014,.018,.1).rotation.y=-s*.3
-  h.rod(head,0xf4efd8,[s*.05,-.015,.335],[s*.05,-.055,.34],.01)
+  const brow=h.oval(head,deep,s*.125,.145,.135,.05,.028,.095,'scales');brow.rotation.set(.12,-s*.22,-s*.35)
+  h.oval(head,deep,s*.05,.052,.42,.02,.016,.026,'plain');h.oval(head,ink,s*.056,.058,.437,.009,.008,.011,'plain')
+  h.oval(head,moss,s*.15,-.02,.07,.055,.075,.09,'scales')
+  const eye=group(head,s<0?'eyeL':'eyeR',s*.148,.078,.15,true)
+  h.oval(eye,deep,s*.004,0,0,.045,.06,.062,'scales')
+  h.oval(eye,amber,s*.022,0,.006,.034,.046,.048,'light')
+  h.oval(eye,ink,s*.05,0,.011,.009,.034,.011,'plain')
+  for(let j=0;j<6;j++){
+   const z=.17+j*.057,x=s*(.146-.19*Math.max(0,z-.2)),l=.05-.012*(j%2)+(j===5?.012:0)
+   h.loft(head,ivory,[[-l,.001,.001],[0,.012,.013]],'plain',.9,5).position.set(x,-.028,z)
+  }
  }
- const throat=h.oval(head,ember,0,-.085,.05,.082,.066,.1,'light');throat.name='glow'
- const jaw=group(head,'jaw',0,-.035,.08,true)
- lengthwise(jaw,belly,[[-.02,.1,.03,.025],[.12,.09,.032,.03],[.23,.06,.024,.028],[.27,.015,.01,.02]])
- h.oval(jaw,0x7d1d1a,0,-.004,.11,.066,.012,.12)
+ const throat=h.oval(head,tip,0,-.06,.05,.1,.055,.08,'light');throat.name='glow'
+ h.oval(head,maw,0,-.03,.24,.105,.016,.2,'plain')
+ const jaw=group(head,'jaw',0,-.05,.04,true)
+ lengthwise(jaw,moss,[[-.06,.09,.04,.02],[.02,.155,.05,.035],[.16,.142,.046,.04],[.3,.108,.036,.034],[.39,.082,.028,.03],[.43,.045,.02,.028],[.445,.01,.01,.028]])
+ lengthwise(jaw,belly,[[-.04,.09,.03,.062],[.14,.11,.03,.07],[.3,.075,.024,.056],[.38,.04,.012,.045]],'plain')
+ h.oval(jaw,maw,0,.004,.19,.1,.014,.19,'plain')
+ for(const s of sides)for(let j=0;j<5;j++){
+  const z=.16+j*.057,x=s*(.126-.2*Math.max(0,z-.16))
+  h.loft(jaw,ivory,[[0,.011,.012],[.04-.01*(j%2),.001,.001]],'plain',.9,5).position.set(x,.002,z)
+ }
  // The tongue is modelled one hex long and stretched along its axis.
- const tongue=group(head,'tongue',0,-.02,.2,true)
- h.rod(tongue,0xe0526a,[0,0,0],[0,0,1],.02,'plain');h.oval(tongue,0xf27e8e,0,0,1,.05,.05,.075)
- // Four articulated legs with grasping feet
- for(const [k,x,z] of [[0,-.16,.25],[1,.16,.25],[2,-.16,-.25],[3,.16,-.25]]){
-  const s=Math.sign(x),leg=group(root,'leg'+k,x,.42,z,true)
-  h.oval(leg,emerald,s*.03,-.01,0,.075,.09,.085)
-  h.sleeve?.(leg,emerald,[0,0,0],[s*.17,-.12,.02],.075,'plain')
-  const shin=group(leg,'shin'+k,s*.17,-.12,.02,true)
-  h.sleeve?.(shin,deep,[0,0,0],[s*.015,-.255,.035],.056,'plain')
-  h.oval(shin,lime,0,0,0,.05,.05,.05)
-  for(const d of [-1,1]){h.oval(shin,emerald,s*(.015+d*.028),-.275,.06+d*.01,.03,.026,.068).rotation.y=d*.35;h.rod(shin,gold,[s*(.015+d*.04),-.28,.115],[s*(.015+d*.05),-.292,.145],.009)}
+ const tongue=group(head,'tongue',0,-.025,.36,true)
+ h.rod(tongue,0xe4567a,[0,0,-.12],[0,0,1],.024,'plain');h.oval(tongue,0xf27e9a,0,0,1,.055,.05,.08,'plain')
+ // Sprawling legs with thick thighs, spread toes and claws
+ for(const [k,x,z] of [[0,-.18,.27],[1,.18,.27],[2,-.18,-.24],[3,.18,-.24]]){
+  const s=Math.sign(x),rear=z<0,leg=group(root,'leg'+k,x,.42,z,true)
+  h.oval(leg,moss,s*.035,-.005,0,.1,rear?.135:.12,rear?.135:.115,'scales')
+  h.sleeve(leg,moss,[0,.01,0],[s*.225,-.1,.02],rear?.108:.095,'scales')
+  const shin=group(leg,'shin'+k,s*.225,-.12,.02,true)
+  h.oval(shin,deep,0,.005,-.005,.066,.066,.066,'scales')
+  h.sleeve(shin,moss,[0,0,0],[s*.012,-.17,.04],.072,'scales')
+  h.oval(shin,moss,s*.012,-.192,.055,.066,.035,.07,'scales')
+  for(let j=0;j<4;j++){
+   const a=s*(-.55+.42*j),dx=Math.sin(a),dz=Math.cos(a),X=s*.012+dx*.05,Z=.06+dz*.05
+   h.rod(shin,moss,[X,-.198,Z],[X+dx*.065,-.21,Z+dz*.065],.021,'scales')
+   const claw=h.loft(shin,ivory,[[0,.015,.016],[.055,.001,.001]],'plain',.9,5)
+   claw.position.set(X+dx*.06,-.206,Z+dz*.06);claw.rotation.set(Math.PI/2+.25,0,0);claw.rotation.order='YXZ';claw.rotation.y=a
+  }
  }
- // Tail in linked segments that end in a curl
- let p=group(root,'tail0',0,.39,-.42,true),r=.095
- for(let j=0;j<9;j++){
-  h.sleeve?.(p,j%3===2?deep:emerald,[0,0,.015],[0,0,-.135],r*1.0,'plain')
-  if(j<5){const m=h.loft(p,j%2?ember:scarlet,[[0,.012,.024],[.055-.006*j,.001,.002,-.02]],j%2?'light':'plain',.9,5);m.position.set(0,r*.5,-.06)}
-  r*=.82
-  if(j<8)p=group(p,'tail'+(j+1),0,0,-.128,true)
+ // Tail in linked, shrinking segments that roll up into a spiral
+ let p=group(root,'tail0',0,.41,-.44,true),r=.115,l=.165
+ for(let j=0;j<TAIL;j++){
+  h.sleeve(p,moss,[0,0,.02],[0,0,-l-.012],r,'scales')
+  if(j<3)spine(p,r*.75,-l*.45,.085-.018*j,.2)
+  if(j<TAIL-1)p=group(p,'tail'+(j+1),0,0,-l,true)
+  r*=.865;l*=.915
  }
 }
 // One pose function for both graphics modes: joints are kept by the voxel builder.
@@ -94,7 +115,7 @@ export function poseChameleon(g,{time=0,walk=0,swim=0,bite=0,spit=0,tongue=0,rea
  const root=g.getObjectByName('animal');if(!root)return
  const at=n=>root.getObjectByName(n),w=time*(walk||swim?9:1.8),s=Math.sin
  // While swimming the back is awash and only the head and sail stay above the surface.
- root.position.y=.03-.4*swim+(swim?.02*s(time*2.4):.008*s(w))
+ root.position.y=-.04-.33*swim+(swim?.02*s(time*2.4):.008*s(w))
  root.rotation.set(-.2*swim+.12*bite,.06*s(w)*walk,.05*s(w*.5)*walk+1.5*dying)
  for(let k=0;k<4;k++){
   const leg=at('leg'+k),shin=at('shin'+k),phase=[0,Math.PI,Math.PI,0][k],side=k%2?1:-1
@@ -102,15 +123,15 @@ export function poseChameleon(g,{time=0,walk=0,swim=0,bite=0,spit=0,tongue=0,rea
   leg.rotation.set(s(w+phase)*(.5*walk+.75*swim),side*.55*swim*s(w+phase),side*(.35*swim+.1*Math.max(0,s(w+phase))*walk))
   shin.rotation.x=.45*Math.max(0,Math.cos(w+phase))*walk+.7*swim
  }
- const head=at('head');head.position.y=.52+.13*swim;head.position.z=.4+.12*bite
+ const head=at('head');head.position.y=.55+.12*swim;head.position.z=.4+.12*bite
  head.rotation.set(.22*swim-.24*spit+.3*bite,.12*s(time*.8)*(1-walk)*(1-tongue),0)
  for(const n of ['eyeL','eyeR']){const e=at(n);if(e)e.rotation.set(.35*s(time*1.3+(n==='eyeL'?0:2)),.4*s(time*.9+(n==='eyeL'?1:0)),0)}
  at('jaw').rotation.x=.75*Math.max(bite,spit,tongue*.8)+.04*s(time*1.7)
  const t=at('tongue');t.visible=tongue>.01;t.scale.set(1+.6*(1-Math.min(1,tongue)),1+.6*(1-Math.min(1,tongue)),Math.max(.01,tongue*reach))
- for(let j=0;j<9;j++){
+ for(let j=0;j<TAIL;j++){
   const m=at('tail'+j);if(!m)break
-  // Curled on land, stretched and swinging side to side in water.
-  m.rotation.x=(j<2?.05:.17+.075*j)*(1-swim)*(1+.08*s(time*1.1))-.05*swim
+  // Rolled up on land, stretched and swinging side to side in water.
+  m.rotation.x=(j<1?.12:j<3?.36:.46+.045*(j-3))*(1-swim)*(1+.05*s(time*1.1))-.03*swim
   m.rotation.y=(.07*s(time*1.2-j*.5)*(1-swim)+.34*s(w*.7-j*.6)*swim)
  }
 }

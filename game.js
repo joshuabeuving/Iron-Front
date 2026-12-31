@@ -4359,7 +4359,7 @@ function infernoFX(e){
  const a=cell(e.from),real=units.find(isChameleon),wet=a.water?1:0
  const body=makeUnitModel(CHAMELEON,NEUTRAL,$('f1').value,undefined,$('map').value).g
  const ms={bite:900,spit:1250,tongue:1350,death:2300}[e.action],dx=t.x-a.x,dz=t.z-a.z,length=Math.hypot(dx,dz)
- const yaw=length?Math.atan2(dx,dz):real?.g.rotation.y||0,mouth=new T.Vector3(a.x+Math.sin(yaw)*.72,.62-.27*wet,a.z+Math.cos(yaw)*.72)
+ const yaw=length?Math.atan2(dx,dz):real?.g.rotation.y||0,mouth=new T.Vector3(a.x+Math.sin(yaw)*.8,.5-.15*wet,a.z+Math.cos(yaw)*.8)
  const end=new T.Vector3(t.x,.5,t.z)
  if(!e.hit)end.add(new T.Vector3(-Math.cos(yaw)*.7,-.3,Math.sin(yaw)*.7))
  body.position.set(a.x,0,a.z);body.rotation.y=yaw
@@ -4378,7 +4378,7 @@ function infernoFX(e){
  if(e.action==='death'){fxBurst(a.x,a.z,.5,1.2,0x49d86f,300);fxRing(a.x,.12,a.z,0x6fe39a,2.6,1300,500);for(let j=0;j<5;j++)fxBurst(a.x,a.z,.7,.8,j%2?0xff7a2a:0xffc34a,600+j*180);soundFX('blast')}
  if(e.action==='spit'){
   const throat=new T.Mesh(new T.SphereGeometry(.13,10,8),glow(0xff7a1c,.9))
-  fxShow(throat,560,(m,p)=>{m.position.set(a.x+Math.sin(yaw)*.44,.46-.2*wet,a.z+Math.cos(yaw)*.44);m.scale.setScalar(.5+1.1*p);m.material.opacity=.35+.6*p})
+  fxShow(throat,560,(m,p)=>{m.position.set(a.x+Math.sin(yaw)*.5,.47-.15*wet,a.z+Math.cos(yaw)*.5);m.scale.setScalar(.5+1.1*p);m.material.opacity=.35+.6*p})
   const ball=new T.Group();ball.add(new T.Mesh(new T.IcosahedronGeometry(.2,look.retro?0:2),glow(0xff5c12,.95)),new T.Mesh(new T.IcosahedronGeometry(.12,1),glow(0xffe08a,1)))
   const at=p=>mouth.clone().lerp(end,p).setY(mouth.y+(end.y-mouth.y)*p+.55*Math.sin(p*Math.PI))
   fxShow(ball,430,(m,p)=>{m.position.copy(at(p));m.scale.setScalar(1+.25*Math.sin(p*40));m.rotation.y=p*9},560)
