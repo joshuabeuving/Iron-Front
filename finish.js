@@ -6,6 +6,7 @@ import {surface,groundType} from './environment.js'
 // Palette values are pigment colours. Badges, optics and team colours keep
 // their own albedo irrespective of the surface underneath a miniature.
 const palettes = {
+ madagascar:[0x6c7a44,0x3c4630,0xd9b277,0x55422f,0xa8643c],
  steppe:[0xb19d5f,0x6a542d,0xcab36c,0x795335,0xd3a863],
  guadalcanal:[0x657241,0x354337,0xe6ca85,0x484534,0xc0ad79],
  highlands:[0x738144,0x333e32,0xc3b27e,0x53473b,0x75634a],

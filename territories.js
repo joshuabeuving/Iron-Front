@@ -22,5 +22,5 @@ for(const [name,f] of Object.entries(factions))registerTerritory(name,f,regions[
 export const factionArt=Object.fromEntries(Object.values(territories).map(v=>[v.name,v.portrait]))
 export const victoryArt=Object.fromEntries(Object.values(territories).map(v=>[v.name,v.art]))
 export const avalon={id:'AV',name:'Avalon',x:490,y:191,map:'fort',flag:'⚑'}
-export const maps={steppe:'Mongolian Steppe',amazon:'Amazon Frontier',grass:'Aotearoa River Valley',snow:'Arctic Outpost',highlands:'Himalayan Highlands',guadalcanal:'Guadalcanal',fort:'Siege Citadel',dutch:'Dutch Tulip Fields'}
+export const maps={madagascar:'Madagascar — Black Gold',steppe:'Mongolian Steppe',amazon:'Amazon Frontier',grass:'Aotearoa River Valley',snow:'Arctic Outpost',highlands:'Himalayan Highlands',guadalcanal:'Guadalcanal',fort:'Siege Citadel',dutch:'Dutch Tulip Fields'}
 export const modes={annihilation:'Annihilation',domination:'Domination',ctf:'Capture the Flag',siege:'Siege'}

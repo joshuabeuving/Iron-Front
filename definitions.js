@@ -1,6 +1,8 @@
 // The numeric slot is part of the original network protocol. Never renumber it.
 // slot, identity, class, cost, move/attack/defence/HP, range, ability IDs, recharge, display names
 import {navalRows,limited} from './naval.js'
+import {CHAMELEON,infernoRows,infernoBriefs} from './chameleon.js'
+import {CARRIER,CARRIER_CAPACITY,isCarrier,carrierRows,carrierBriefs} from './carrier.js'
 import {MN,RIDER,GHOST,SNAKE,steppeRows,steppeHeroes,steppeFaction,warlord,hunter} from './steppe.js'
 export const GURKHA=12,YETI=13,NEUTRAL=2
 export const ISLANDS='Solomon Islands', RAIDER=14, SHARK=15, EAGLE=16, CROC=17, DRONE=8
@@ -33,7 +35,7 @@ export const mountainSkills={
  Arjun:['Himalayan Blade · Two melee dice. Infantry and heroes only.','Hide in trees until an enemy approaches. Tanks crush tree occupants.','Spin against adjacent enemy infantry and heroes, including concealed troops. Each D6 deals 1 on 3–5 or 2 on 6. 3 rounds.','Vehicles cannot directly target Arjun. Area damage and hazards still apply.'],
  Gurkha:['Mountain infantry · Assault rifle and kukri.','Occupy trees to hide until an enemy is adjacent. Tanks crush tree occupants.','Enter and stop on rocks for 1 movement point.','Enemies see a moving, targetable rock until adjacent or you attack. Restores next round.']
 }
-const rows=[...steppeRows,...navalRows,
+const rows=[...steppeRows,...navalRows,...infernoRows,...carrierRows,
  [RAIDER,'Island Raider','infantry',100,[7,4,3,4],10,['hopper','drown','sabotage'],[0,3,3],['Island Hopper','Drowning','Sabotage']],
  [SHARK,'Reef Shark','companion',0,[9,3,3,5],1,['bite'],[0],['Shark Bite']],
  [EAGLE,'Sea Eagle','companion',0,[12,2,4,3],3,['swoop'],[0],['Swoop Attack']],
@@ -78,11 +80,13 @@ const heroSkills={
  Jack:['Airstrike','Recon Drone','Medic Transfer']
 }
 export const skillsFor=(name,i)=>heroSkills[name]||defs[i].skills
+// Wildlife, companions and the free Assault Carrier are never bought and never keep an army alive.
+const recruit=(i,kind)=>!summoned({i})&&kind!=='beast'&&i!==CARRIER
 export const defs=[]
 for(const [i,name,kind,cost,stats,range,keys,cool,skills] of rows){
  defs[i]={i,name,kind,cost,stats,range,keys,cool,skills,shoot:i===9?2:1,melee:i===YETI?3:i===10?2:1,
-   temporary:summoned({i}),persistent:!summoned({i})&&kind!=='beast',refundable:!summoned({i})&&kind!=='beast',
-   factions:summoned({i})||kind==='beast'?[]:Object.keys(factions).filter(f=>![RIDER,GURKHA,RAIDER,9,10].includes(i)||factions[f].specialist===i)}
+   temporary:summoned({i}),persistent:recruit(i,kind),refundable:recruit(i,kind),
+   factions:!recruit(i,kind)?[]:Object.keys(factions).filter(f=>![RIDER,GURKHA,RAIDER,9,10].includes(i)||factions[f].specialist===i)}
 }
 export const types=defs.map(d=>d.name),stats=defs.map(d=>d.stats)
 export const regular=u=>defs[u.i].kind==='infantry',hero=u=>defs[u.i].kind==='hero'
@@ -100,12 +104,12 @@ export function unitStats(i,name){
  const [move,atk,def,hp]=stats[i]
  return [heroes[name]?.move??move,heroes[name]?.atk??atk,def,heroes[name]?.hp??hp]
 }
-export const canSwim=u=>hopper(u)||u.i===SHARK||u.i===CROC||amphibious(u)||ship(u)||u.i===3||u.name==='Manaia'
-export const stepCost=(u,t)=>flying(u)||ship(u)||u.i===SHARK||u.i===CROC||climbs(u)||highlander(u)&&t.tree?1:t.water||((t.rock||t.tree&&(t.jungle||u.i===6))&&u.name!=='Manaia')?2:1
+export const canSwim=u=>hopper(u)||u.i===SHARK||u.i===CROC||u.i===CHAMELEON||amphibious(u)||ship(u)||u.i===3||u.name==='Manaia'
+export const stepCost=(u,t)=>flying(u)||u.i===CHAMELEON||isCarrier(u)&&t.water||ship(u)||u.i===SHARK||u.i===CROC||climbs(u)||highlander(u)&&t.tree?1:t.water||((t.rock||t.tree&&(t.jungle||u.i===6))&&u.name!=='Manaia')?2:1
 // Unique units: heroes, and the naval units with their own limit.
 export const most=i=>hero({i})?1:limited(i)
 export function validRoster(p,f,limit){
- if(!Object.hasOwn(names,f)||!Array.isArray(p)||![8,12,14,15,18,23,defs.length].includes(p.length))return false
+ if(!Object.hasOwn(names,f)||!Array.isArray(p)||![8,12,14,15,18,23,24,defs.length].includes(p.length))return false
  let count=0,total=0
  for(const [i,n] of p.entries()){
   if(!Number.isInteger(n)||n<0||n&&(!available(i,f)||n>most(i)))return false
@@ -115,6 +119,7 @@ export function validRoster(p,f,limit){
  return total<=limit&&count>0&&count<=20
 }
 export const briefs={
+ [CHAMELEON]:infernoBriefs,[CARRIER]:carrierBriefs,
  9:['Twin pistols • 2 shots at one target, 1 HP per wound. One melee die.',
  'Choose two different enemies in range and confirm one shot at each. 2 rounds.',
  'Deal 2 HP to visible enemy infantry or a hero. At range 2, choose a shared open hex and stay there. Entry hazards apply before the stab. No MP cost.',
@@ -130,6 +135,7 @@ export const briefs={
 }
 
 export const capacity=3
+export const seats=a=>isCarrier(a)?CARRIER_CAPACITY:capacity
 export function legalTarget(key,v){
  switch(key){
   case 'knife':return foot(v)

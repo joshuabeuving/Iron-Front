@@ -25,6 +25,8 @@ SCENES={
    ridges=[['#8a7fae',.44,.8],['#665c8b',.26,1.5],['#46506a',.13,2.6]],caps='#ffdcc4',units=[['Nepal',4,13,18,2.7],['Nepal',12,14,18,2.7],['Nepal',12,15,18,2.7]]),
  'guadalcanal':dict(cam=[12.4,3,18.2],look=[4.5,1.7,-6],fov=43,sky=['#1c4a86','#5eb2cf','#ffd79a'],sun=[.3,.07,'#fff3c4'],light='#ffe3b0',key=[-13,11,-15],fog=['#b9dcdd',28,96],
    ridges=[['#5e93a2',.13,1.5],['#3f7a72',.07,2.7]],units=[['Solomon Islands',4,23,19,3.3],['Solomon Islands',14,24,19,3.4],['Solomon Islands',14,22,19,3.2]]),
+ 'madagascar':dict(cam=[-9.6,3.1,7.2],look=[9,1.5,-7],fov=46,sky=['#1b4d8c','#57a9cc','#ffc98a'],sun=[.74,.09,'#ffeeb8'],light='#ffdca4',key=[17,11,-9],fog=['#d8c0a0',30,110],
+   ridges=[['#a07a62',.1,1.6],['#7c5a3c',.05,2.6]],units=[['Russia',25,14,14,1.9],['Russia',0,16,14,1.8],['Russia',0,15,15,1.7],['Russia',4,16,15,1.8]]),
  'steppe':dict(cam=[-5.8,2.3,12.7],look=[1,2.1,-8],fov=43,sky=['#16356f','#5d8cc4','#ffd89a'],sun=[.76,.08,'#fff0bb'],light='#ffdfa6',key=[17,9,-13],fog=['#d9c7a0',28,96],
    ridges=[['#8e93b0',.13,1.2],['#a38b6b',.07,2.2]],units=[['Mongolia',4,14,16,2.7],['Mongolia',18,16,16,2.7],['Mongolia',18,17,17,2.8],['Mongolia',21,15,17,2.6]]),
  'fort':dict(cam=[-5.2,2.7,19.4],look=[.6,3,2],fov=44,sky=['#2b2a48','#b0523f','#ffb060'],sun=[.66,.1,'#ffd483'],light='#ffb877',key=[13,8,-15],fog=['#a8664a',22,80],smoke=True,

@@ -31,6 +31,12 @@ export function surface(id,ultra){
 }
 export function groundType(map,t){
  if(map==='steppe'&&gobi(t.q,t.r))return 'aerial_ground_rock'
+ if(map==='madagascar'){
+  if(t.water)return 'grass'
+  if(t.beach)return 'aerial_ground_rock'
+  if(t.street||t.yard)return 'cobblestone_floor_05'
+  if(!t.beach)return look.retro?'laterite':'aerial_ground_rock'
+ }
  if(t.beach)return 'aerial_ground_rock'
  if(t.water||t.bridge)return map==="amazon"?"leafy_grass":"grass"
  if(map==='snow')return 'snow_02'
@@ -166,7 +172,7 @@ export function clearScenery(t){
 }
 export function plant(world,tiles,map,ultra,rand,width){
  if(look.retro)return retroPlant(world,tiles,map,rand)
- const trunks=[],crowns=[],branches=[],shrubs=[],blades=[],stones=[],pine=map==='snow'||map==='highlands',tropical=map==='amazon',dry=map==='fort'||map==='steppe'
+ const trunks=[],crowns=[],branches=[],shrubs=[],blades=[],stones=[],pine=map==='snow'||map==='highlands',tropical=map==='amazon'||map==='madagascar',dry=map==='fort'||map==='steppe'
  for(const t of tiles){
   const {q,r,x,z}=t
   const rng=i=>rand(q,r,200+i)

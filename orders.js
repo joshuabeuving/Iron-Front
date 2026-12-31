@@ -1,14 +1,14 @@
 import {MN} from './steppe.js'
 // Both online APIs and the local campaign accept orders through this boundary.
 // The tactical engine validates paths, visibility, ability costs and targeting.
-const movement=new Set(['embark','exit','pair','separate'])
-const combat=new Set(['attack','structure','house','clear','split','ability','deploy'])
+const movement=new Set(['veil','embark','exit','pair','separate'])
+const combat=new Set(['veil','attack','structure','house','clear','split','ability','deploy'])
 function check(ok,status=422,message='Order unavailable'){
  if(!ok)throw Object.assign(Error(message),{status})
 }
 function changes(b){
  return JSON.stringify([b.side,b.phase,b.round,b.finished,b.units.map(v=>
-  [v.q,v.r,v.hp,v.buried,v.used,v.spent,v.command,v.carrier,v.partner,v.cool,v.deployed,v.frozen]),b.effects.length])
+  [v.q,v.r,v.hp,v.buried,v.used,v.spent,v.command,v.carrier,v.partner,v.cool,v.deployed,v.frozen,v.veil]),b.effects.length,b.props])
 }
 export function resolveTactical(game,battle,seat,m){
  check(battle&&!battle.finished&&battle.side===seat,403,'Waiting for the other player')

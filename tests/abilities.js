@@ -7,6 +7,7 @@ import {rules} from '../server/rules.js'
 import {defs,names,factions,skillsFor,cooldown,hero} from '../definitions.js'
 import {info} from '../abilities.js'
 import {copy,at,fixed,stage,unit,send} from './ability-kit.js'
+import * as M from './madagascar-kit.js'
 
 const cast=(b,a,p,extra={})=>send(b,{order:'ability',id:b.who[0],a,at:at(p.q,p.r),...extra})
 const shoot=(b,from,to,style='shoot',seat)=>send(b,{order:'attack',id:unit(b,from).uid,at:at(unit(b,to).q,unit(b,to).r),target:unit(b,to).uid,style},seat)
@@ -509,6 +510,31 @@ const cases={
 'Leviathan/Magnetic Pull'(){
  const b=stage('Russia','USA',[['Leviathan',0,9,14,{deployed:3}],['Tank',1,14,14],['Assault',1,13,14],['Assault',1,30,2]])
  const out=active(2,b,at(14),{invalid:[[at(13)],[at(20)]]});has(out,1,{hp:0});has(out,2,{hp:3,q:13});return 'Drags an enemy vehicle into water and sinks it'
+},
+'Inferno Chameleon/Invisibility'(){
+ const b=M.bay([[M.X,2,20,12],['Assault',0,26,12],['Assault',1,33,22],['Assault',0,33,3]],{wildlife:true})
+ const look=(b,s)=>{const g=rules();g.load(copy(b));return !g.view(s).units.find(u=>u.uid===b.who[0]).redacted}
+ assert(!look(b,0)&&!look(b,1));unit(b,1).q=25;assert(look(b,0)&&!look(b,1));return 'Hidden from each side until one of its living units is within five hexes'
+},
+'Inferno Chameleon/Fire Spit'(){
+ const b=M.bay([[M.X,2,20,12,{cool:{2:99}}],['Tank',0,25,12],['Assault',1,33,22]],{wildlife:true}),out=M.wild(b,[6])
+ assert.equal(unit(out,1).hp,6);assert.equal(unit(out,0).cool[1],b.round+2);assert.equal(unit(M.wild(b,[1]),1).hp,8);return 'Two HP within three hexes, then two rounds to recover'
+},
+'Inferno Chameleon/Tongue Snatch'(){
+ const b=M.bay([[M.X,2,20,12,{cool:{1:99}}],['Assault',0,24,12],['Assault',1,33,22],['Assault',0,33,3]],{wildlife:true})
+ const hit=M.wild(b,[5]),miss=M.wild(b,[4]);assert(unit(hit,1).q<24);assert.equal(unit(miss,1).q,24)
+ for(const o of [hit,miss]){assert.equal(unit(o,1).hp,3);assert.equal(unit(o,0).cool[2],b.round+3)}
+ return 'Drags infantry up to two hexes on a natural 5 or 6, no damage'
+},
+'Armoured Assault Carrier/Amphibious Hull'(){
+ const b=M.bay([[M.A,0,13,12],['Assault',0,33,3],['Assault',1,33,22]],{phase:0});has(M.move(b,0,at(16,12)),0,{q:16});refused(()=>M.move(b,0,at(17,12)));return 'Sails five hexes, drives three'
+},
+'Armoured Assault Carrier/Assault Transport'(){
+ const b=M.bay([[M.A,0,15,12],['Tank',0,15,12],['Assault',1,33,22]],{phase:0});unit(b,1).carrier=b.who[0];const out=M.exit(b,1,at(16,12));has(out,1,{q:16,carrier:null});return 'Lands vehicles, infantry and heroes on free ground'
+},
+'Armoured Assault Carrier/Active Protection System'(){
+ const b=q=>M.bay([[M.A,0,q,12],['Assault',1,18,12],['Assault',0,33,3]]),go=q=>{const c=b(q);c.side=1;return fixed(6,()=>send(c,{order:'ability',id:c.who[1],a:0,at:at(q,12)},1))}
+ has(go(14),0,{hp:8});assert(unit(go(15),0).hp<8);return 'Stops abilities on water, not on the beach'
 },
 'Steppe Wolf/Pack Hunt':()=>beast('Steppe Wolf',1),
 'Mongolian Death Worm/Eruption':()=>beast('Mongolian Death Worm',3)

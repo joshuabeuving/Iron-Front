@@ -1,5 +1,6 @@
 import {skillsFor,cooldown,skillKey,islandBriefs,mountainSkills,briefs,NEUTRAL,YETI,EAGLE,SHARK,CROC,DRONE} from './definitions.js'
 import {steppeBriefs} from './steppe.js'
+import {inferno} from './chameleon.js'
 import {isLeviathan,navalBriefs,naval} from './naval.js'
 const shotgunAim=2,shotgunSide=3
 const roles={Assault:'Frontline infantry for close-range attacks and defensive positions.',Medic:'Keeps infantry alive and disrupts enemy movement.',Engineer:'Anti-vehicle specialist who repairs vehicles and places obstacles.',Recon:'Long-range scout who detects traps and crosses water.',Tank:'Armoured firepower and battlefield detection. Reinforced Armour grants 1 temporary HP through this round. Standard successful shots deal 2 HP.',Motorcycle:'Mobile raider that can cross rocky terrain.',Boris:'Heavy assault hero with devastating area attacks.',Maxim:'Defensive commander who protects and strengthens nearby allies.',Tom:'Stealth commando specialising in vehicle sabotage and precision attacks.',Jack:'Support commander with seven HP, aerial attacks and reconnaissance.',Manaia:'Mobile support and intelligence hero.',Jackson:'Invisible melee specialist with a mere pounamu and seven HP.'}
@@ -19,13 +20,13 @@ const categories={
  Offensive:['✹','#983e36'],Defensive:['⬟','#24588d'],Support:['✚','#216344'],Movement:['➜','#785613'],Summoning:['✦','#6c438f'],Passive:['◇','#49525b']
 }
 const groups={
- Passive:['wind','indirect','spectral','scout','snakeHide',11,21,'Silent Hunter','Kiwi Endurance','Ghost Operative','duck','swim','tree','climb','disguise','I Am Groot','Toughen Up','One With the Earth','hopper','detect','beast'],
+ Passive:['chameleon','aps','wind','indirect','spectral','scout','snakeHide',11,21,'Silent Hunter','Kiwi Endurance','Ghost Operative','duck','swim','tree','climb','disguise','I Am Groot','Toughen Up','One With the Earth','hopper','detect','beast'],
  Summoning:['spirit','garden','Recon Drone','summonShark','summonEagle'],
  Movement:['mole','taxi','transport',22],
  Defensive:[1,4,7,10,19,'Sandbag Deployment','Cloaking Aura','bunker'],
  Support:['gaia',3,8,9,20,'Last Stand','Fire Squad','Let Them Bleed','Timber Clearance','Medic Transfer','Māori Rage','Enemy Eyes']
 }
-const ranges={freeze:naval.freeze.range,barrage:naval.barrage.range,pull:naval.pull.range,triple:8,spirit:3,lance:5,fear:1,garden:3,gaia:5,possess:1,venom:2,hunt:1,erupt:1,0:4,1:1,2:1,3:1,4:4,5:1,6:10,7:1,8:1,18:16,20:10,22:8,23:10,
+const ranges={firespit:inferno.spit.range,tongue:inferno.tongue.range,freeze:naval.freeze.range,barrage:naval.barrage.range,pull:naval.pull.range,triple:8,spirit:3,lance:5,fear:1,garden:3,gaia:5,possess:1,venom:2,hunt:1,erupt:1,0:4,1:1,2:1,3:1,4:4,5:1,6:10,7:1,8:1,18:16,20:10,22:8,23:10,
  'Minigun Barrage':12,'Timber Clearance':1,'Russian Nuke':18,'Sandbag Deployment':1,'Last Stand':1,'Vehicle Sabotage':1,'Precision Sniper':18,'Airstrike':18,'Recon Drone':1,'Medic Transfer':1,'Anti-Personnel Mine':1,'Fire Squad':6,'Kukris Tornado':1,
  split:5,knife:2,molotov:4,rage:1,pierce:10,suppress:12,drown:1,sabotage:1,bite:1,swoop:3,detonate:3,summonEagle:3,summonShark:3,bunker:1}
 export function info(u,a){

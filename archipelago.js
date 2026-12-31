@@ -34,9 +34,9 @@ export function tropicalHex(q,r,rand){
 }
 // A textured ocean covers the water cells only. The shore mask is generated
 // once per map and shared between peer replays.
-let mask
-function reefMask(tiles){
- if(mask)return mask
+const masks=new Map()
+function reefMask(tiles,map){
+ if(masks.has(map))return masks.get(map)
  const c=document.createElement('canvas');c.width=c.height=768
  const ctx=c.getContext('2d')
  ctx.fillStyle='black';ctx.fillRect(0,0,768,768)
@@ -44,12 +44,14 @@ function reefMask(tiles){
  for(const t of tiles)if(t.island){
   ctx.beginPath();ctx.arc(384+t.x*10,384+t.z*10,9.5,0,Math.PI*2);ctx.fill()
  }
- mask=new T.CanvasTexture(c);mask.flipY=false
+ const mask=new T.CanvasTexture(c);mask.flipY=false
+ masks.set(map,mask)
  return mask
 }
-export function lagoon(world,tiles,rand,ultra){
+// Tiles beyond the board only extend the shore and its palms.
+export function lagoon(world,tiles,rand,ultra,map=PACIFIC,beyond=[]){
  const ocean=new T.Mesh(new T.PlaneGeometry(185,185),new T.ShaderMaterial({
-  uniforms:{shore:{value:reefMask(tiles)},time:{value:0}},
+  uniforms:{shore:{value:reefMask([...tiles,...beyond],map)},time:{value:0}},
   vertexShader:`varying vec2 p;
   void main(){p=vec2(position.x,-position.y);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
   fragmentShader:`varying vec2 p;uniform float time;uniform sampler2D shore;
@@ -78,7 +80,7 @@ export function lagoon(world,tiles,rand,ultra){
   if(!groups.has(kind))groups.set(kind,[])
   groups.get(kind).push([o.matrix,t,c])
  }
- for(const t of tiles){
+ for(const t of [...tiles,...beyond]){
   const {q,r,x,z}=t
   if(!t.tree||look.retro)continue
   const h=1.68+.72*rand(q,r,2),lean=.52*(rand(q,r,7)-.5)

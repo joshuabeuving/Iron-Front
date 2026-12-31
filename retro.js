@@ -88,12 +88,12 @@ function trace(vox,geo,matrix,r,g,b){
 
 // ---------------------------------------------------------------- units
 // Keeps the joints of the original model, so every walk, recoil and rotor still works.
-const kitbag=new Map(),wild=new Set([13,15,16,17,19,20,21,22])
+const kitbag=new Map(),wild=new Set([13,15,16,17,19,20,21,22,24])
 export function voxelUnit(root,kit){
  root.updateMatrixWorld(true)
  const joints=[root],paint=new T.MeshLambertMaterial({vertexColors:true})
  root.traverse(o=>{if(o.userData.joint)joints.push(o)})
- const size=[6,7,11,23].includes(kit.i)?.044:.037
+ const size=[6,7,11,23,25].includes(kit.i)?.044:.037
  const id=[kit.i,kit.s,kit.name,kit.faction,kit.terrain,!!kit.wreck,JSON.stringify(kit.look||'')].join()
  const team=new T.Color(kit.s?0xd8160f:0x1557e8),c=new T.Color(),painted=!wild.has(kit.i)&&kit.s<2
  joints.forEach((joint,n)=>{
@@ -211,7 +211,7 @@ function sapling(kind,n){
 export function retroPlant(world,tiles,map,rand){
  const groups=new Map()
  const add=(t,kind,n,x,z,s,yaw)=>{const k=kind+':'+n;if(!groups.has(k))groups.set(k,[]);groups.get(k).push([t,x,z,s,yaw])}
- const wood=map==='snow'?'snowpine':map==='highlands'?'pine':map==='guadalcanal'?'palm':map==='amazon'?'jungle':'leaf'
+ const wood=map==='snow'?'snowpine':map==='highlands'?'pine':map==='guadalcanal'||map==='madagascar'?'palm':map==='amazon'?'jungle':'leaf'
  for(const t of tiles){
   const {q,r,x,z}=t,n=k=>rand(q,r,300+k)
   if(t.tree)add(t,wood,Math.floor(n(0)*3),x,z,.84+.3*n(1),Math.floor(n(2)*4)*Math.PI/2)
@@ -225,7 +225,7 @@ export function retroPlant(world,tiles,map,rand){
 }
 const boulders=new Map()
 export function boulder(t,map,rand){
- const n=Math.floor(rand(t.q,t.r,41)*4),tone=map==='snow'?[0x5d6b7a,0x8b9bab,0xb6c5d3,0xf0f7ff]:map==='fort'||map==='steppe'?[0x5d4630,0x80623f,0xa38157,0xc4a172]:[0x40433f,0x5c605a,0x7b7f76,0x9ba093]
+ const n=Math.floor(rand(t.q,t.r,41)*4),tone=map==='snow'?[0x5d6b7a,0x8b9bab,0xb6c5d3,0xf0f7ff]:map==='madagascar'?[0x5a3222,0x7d4a31,0x9d6644,0xbd8a63]:map==='fort'||map==='steppe'?[0x5d4630,0x80623f,0xa38157,0xc4a172]:[0x40433f,0x5c605a,0x7b7f76,0x9ba093]
  const key=map+n
  if(!boulders.has(key)){
   const v=new Voxels(.075)
@@ -238,6 +238,7 @@ export function boulder(t,map,rand){
 
 // ---------------------------------------------------------------- pixel ground
 const tilesets={
+ laterite:['#7c3f26','#8d4a2c','#a05a36','#b36c42','#c98656'],
  grass:['#4a6b2c','#547633','#60823a','#6d8f43','#83a252'],leafy_grass:['#30562a','#386331','#437038','#517f41','#6a9450'],
  snow_02:['#9db4cc','#b2c6da','#c4d5e6','#d6e4f1','#eef6fd'],aerial_ground_rock:['#a57c45','#b88d52','#c99f61','#d8b174','#e6c58b'],
  cobblestone_floor_05:['#5e605e','#767875','#8a8c88','#9c9e99','#b2b4ae'],rock_face_03:['#4c504c','#626761','#787d76','#8f948c','#a9ada4'],
@@ -252,7 +253,7 @@ export function pixels(kind){
  const wave=(a,b)=>Math.sin(a/S*Math.PI*6+Math.sin(b/S*Math.PI*4)*1.4)*Math.cos(b/S*Math.PI*4+1)+.6*Math.sin(a/S*Math.PI*10+b/S*Math.PI*14)
  for(let a=0;a<S;a++)for(let b=0;b<S;b++)dot(a,b,Math.round(2+wave(a,b)*.55+(hash(a,b)-.5)*1.7))
  if(kind==='grass'||kind==='leafy_grass')for(let i=0;i<420;i++){const a=Math.floor(hash(i,1)*S),b=Math.floor(hash(i,2)*S);dot(a,b,4);dot(a,b+1,3);dot(a+1,b+1,0)}
- if(kind==='aerial_ground_rock'||kind==='snow_02')for(let i=0;i<150;i++){const a=Math.floor(hash(i,1)*S),b=Math.floor(hash(i,2)*S);dot(a,b,4,2);dot(a,b+1,0,2)}
+ if(kind==='laterite'||kind==='aerial_ground_rock'||kind==='snow_02')for(let i=0;i<150;i++){const a=Math.floor(hash(i,1)*S),b=Math.floor(hash(i,2)*S);dot(a,b,4,2);dot(a,b+1,0,2)}
  if(['cobblestone_floor_05','sandstone_blocks_04','road'].includes(kind)){
   const h=kind==='road'?32:8,w=kind==='road'?32:16
   for(let b=0;b<S;b+=h)for(let a=0;a<S;a+=w){const o=kind==='road'?0:(b/h%2)*w/2;const tone=Math.floor(hash(a,b)*2);if(tone)dot(a+o+1,b+1,3,w-2,h-2);dot(a+o,b,4,w-1);dot(a+o,b+h-1,0,w);for(let k=0;k<h;k++)dot(a+o+w-1,b+k,0)}

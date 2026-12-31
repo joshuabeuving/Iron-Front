@@ -4,6 +4,7 @@ import {createHash,randomUUID} from 'node:crypto'
 import {rules} from './rules.js'
 import {defs,validRoster,factions} from '../definitions.js'
 import {strandedRoster,dryReason} from '../naval.js'
+import {MADAGASCAR,invasion} from '../madagascar.js'
 
 const hash=s=>createHash('sha256').update(s).digest('hex')
 export function requireInput(ok,status=400,message='Invalid request'){
@@ -37,8 +38,9 @@ function tactical(state,seat,msg){
   check(seat===0&&!config,403)
   const {mode,map,attacker,wildlife}=msg.config||{}
   check(['annihilation','ctf','domination','siege'].includes(mode)&&[0,1].includes(attacker)&&typeof wildlife==='boolean')
-  check(mode==='siege'?map==='fort':['grass','snow','amazon','dutch','highlands','guadalcanal',STEPPE].includes(map))
-  state.config={mode,map,attacker,wildlife}
+  check(mode==='siege'?map==='fort':['grass','snow','amazon','dutch','highlands','guadalcanal',STEPPE,MADAGASCAR].includes(map))
+  // Only a siege or a landing has an attacking side.
+  state.config={mode,map,attacker:mode==='siege'||invasion(map)?attacker:0,wildlife}
   if(map===STEPPE){
    const key=msg.config.packMode??'natural'
    check(typeof key==='string'&&Object.hasOwn(settings,key))
