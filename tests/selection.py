@@ -4,9 +4,12 @@ from shutil import which
 import os,sys
 from playwright.sync_api import sync_playwright
 CARDS="""()=>[...document.querySelectorAll('.pictureCard')].map(b=>{const r=b.getBoundingClientRect(),i=b.querySelector('.cardArt'),t=b.querySelector('.cardTitle');return{
+ faction:b.dataset.faction||b.dataset.nation,current:i.currentSrc.split('/').pop(),visible:i.checkVisibility({opacityProperty:true,visibilityProperty:true})&&i.offsetWidth>0,
  id:b.id,name:t.textContent.trim(),art:i.getAttribute('src'),loaded:i.complete&&i.naturalWidth>=400,x:r.x,y:r.y,w:r.width,h:r.height,
  clipped:t.scrollWidth>t.clientWidth+1||t.offsetHeight>r.height,pressed:b.getAttribute('aria-pressed')}})"""
 shots=sys.argv[1] if len(sys.argv)>1 else None
+portraits={'Russia':'russia','USA':'usa','New Zealand':'new-zealand','Nepal':'nepal','Solomon Islands':'solomons','Mongolia':'mongolia'}
+winners={**portraits,'Russia':'russia-2','New Zealand':'aotearoa-2'}
 checks=0
 style=os.getenv('STYLE','modern');place='terrain/'+('retro-' if style=='retro' else 'field-')
 def ok(v,why):
@@ -43,9 +46,17 @@ with sync_playwright() as pw:
   p.evaluate("run('showOpponent()')")
   opponents=screen('opponent',6)
   ok([v['art'] for v in factions]==[v['art'] for v in opponents],'opponents match factions')
+  for group in (factions,opponents):
+   ok(len({v['x'] for v in group})==2,'two portrait columns')
+   ok(group[0]['name'].startswith('🇷🇺'),'modern Russian flag')
+   for v in group:
+    stem='faction-'+portraits[v['faction']]
+    if style=='retro':ok(v['art']==f'terrain/retro-{stem}.webp' and v['current']==f'retro-{stem}.webp',f'{w} {stem} retro mapping');continue
+    ok(v['art']==stem+'.jpg' and v['current']==stem+('-card.jpg' if w<900 else '.jpg'),f"{w} {stem} mapping")
   for v in opponents:
    press('#'+v['id'])
-   ok([x['name'] for x in p.evaluate(CARDS) if x['pressed']=='true']==[v['name']],f"{w} select {v['name']}")
+   selected=[x for x in p.evaluate(CARDS) if x['pressed']=='true']
+   ok(len(selected)==1 and selected[0]['visible'] and selected[0]['loaded'] and selected[0]['current']==v['current'],f"{w} select {v['name']}")
   p.evaluate("run('showMap()')")
   fields=screen('map',7)
   ok(not {v['art'] for v in fields}&{v['art'] for v in factions},'locations never reuse faction art')
@@ -56,6 +67,18 @@ with sync_playwright() as pw:
    ok([x['id'] for x in p.evaluate(CARDS) if x['pressed']=='true']==[v['id']],f"{w} select {v['name']}")
    ok(v['art']==place+p.evaluate("run(\"$('map').value\")")+'.webp',f"{w} {v['name']} picks its own map")
   ok(p.evaluate("document.querySelector('#builder').scrollWidth<=innerWidth"),f'{w}: sideways scrolling')
+  for j,(f,key) in enumerate(winners.items()):
+   team='Red' if j%2 else 'Blue'
+   file='terrain/retro-victory-'+key+'.webp' if style=='retro' else 'victory-'+key+'.jpg'
+   p.evaluate('code=>run(code)',f'''finished=false;battleResult();setup=false;mode="local";
+    $("f1").value="{f if team=='Blue' else 'USA'}";$("f2").value="{f if team=='Red' else 'Nepal'}";
+    winnerText="{team} wins";finished=true;battleResult()''')
+   bg=p.locator('.victoryBackdrop').evaluate('el=>getComputedStyle(el).backgroundImage')
+   ok('/'+file in bg and f in p.locator('.victoryBackdrop p').inner_text(),f'{w} {team} {f} victory art')
+   p.evaluate('async file=>{const img=new Image();img.src=file;await img.decode()}',file)
+   if shots and key in ('nepal','solomons','mongolia'):p.screenshot(path=f'{shots}/victory-{key}-{w}.png')
+  p.evaluate('''run("finished=false;battleResult();winnerText='Draw';finished=true;battleResult()")''')
+  ok(not p.locator('.victoryBackdrop').count(),'draw has no winner art')
   ok(not errors,errors);p.close()
  b.close()
 print(checks,'selection checks passed')

@@ -20,7 +20,7 @@ SCENES={
 def main():
  wanted=[a for a in sys.argv[1:]] or [*SCENES,'art']
  if 'art' in wanted:
-  for src in [*sorted(Path('.').glob('victory-*.jpg')),Path('file_00000000f5f092a781821864d2eca5cf.png')]:
+  for src in [*sorted(Path('.').glob('victory-*.jpg')),*(f for f in sorted(Path('.').glob('faction-*.jpg')) if not f.stem.endswith('-card')),Path('file_00000000f5f092a781821864d2eca5cf.png')]:
    im=Image.open(src).convert('RGB');menu=src.suffix=='.png';w=520 if menu else 400
    im=im.resize((w,round(im.height*w/im.width)),Image.LANCZOS)
    im=ImageEnhance.Contrast(ImageEnhance.Color(im).enhance(1.35)).enhance(1.12)

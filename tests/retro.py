@@ -59,5 +59,5 @@ with sync_playwright() as pw:
     ok(r['fov']==(14 if style=='retro' else 42) and r['fog']==(style=='modern') and r['ground']==(style=='retro'),f'{style} {m}: mixed styles {r}')
   ok(not errors,errors[:3]);p.context.close()
  b.close()
-missing=[f for f in [*map(str,Path('.').glob('victory-*.jpg'))] if not Path('terrain/retro-'+Path(f).stem+'.webp').exists()];ok(not missing,missing)
+missing=[f for f in [str(f) for k in ('victory','faction') for f in Path('.').glob(k+'-*.jpg') if not f.stem.endswith('-card')] if not Path('terrain/retro-'+Path(f).stem+'.webp').exists()];ok(not missing,missing)
 print(checks,'graphics mode checks passed')

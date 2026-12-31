@@ -18,4 +18,4 @@ The `field-*.webp` location images are original renders of the game's own terrai
 
 # Retro RTS artwork
 
-The `retro-<battlefield>.webp` images are renders of the game's own retro mode. `retro-menu.webp` and `retro-victory-*.webp` are reduced-palette versions of this project's existing menu and faction paintings. `tests/retro_art.py` makes both sets. The style is inspired by early 2000s strategy games. No sprites, logos or other assets from any of them are used.
+The `retro-<battlefield>.webp` images are renders of the game's own retro mode. `retro-menu.webp`, `retro-faction-*.webp` and `retro-victory-*.webp` are reduced-palette versions of this project's existing menu and faction paintings. `tests/retro_art.py` makes both sets. The style is inspired by early 2000s strategy games. No sprites, logos or other assets from any of them are used.
