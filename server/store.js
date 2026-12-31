@@ -3,6 +3,7 @@ import {resolveTactical} from '../orders.js'
 import {createHash,randomUUID} from 'node:crypto'
 import {rules} from './rules.js'
 import {defs,validRoster,factions} from '../definitions.js'
+import {strandedRoster,dryReason} from '../naval.js'
 
 const hash=s=>createHash('sha256').update(s).digest('hex')
 export function requireInput(ok,status=400,message='Invalid request'){
@@ -49,6 +50,7 @@ function tactical(state,seat,msg){
  const {picks,faction}=msg.army||{}
  check(typeof faction==='string'&&Object.hasOwn(factions,faction)&&Array.isArray(picks)&&picks.length===defs.length)
  check(msg.op==='draft'&&picks.every(n=>n===0)||validRoster(picks,faction,config.mode==='siege'&&config.attacker===seat?1250:1000),422,'Check army and budget')
+ check(!strandedRoster(picks,config.map),422,dryReason(config.map))
  armies[seat]={picks,faction}
  ready[seat]=msg.op==='ready'
  if(ready.every(Boolean))state.battle=rules().deploy(config,armies)

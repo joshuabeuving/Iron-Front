@@ -4,8 +4,9 @@ import {territories as land,avalon,maps,modes} from './territories.js'
 import {worldMap} from './worldmap.js'
 import {saves} from './saves.js'
 import {localIds,localRead,localWrite,localClear} from './solo.js'
-import {options,owned,income,levels,force,costOf} from './campaign.js'
-import {skillsFor,hero,unitStats,weaponRange} from './definitions.js'
+import {options,owned,income,levels,force,costOf,unique,ashore,landForce} from './campaign.js'
+import {skillsFor,hero,unitStats,weaponRange,ship} from './definitions.js'
+import {naval} from './naval.js'
 import {inspectAbility} from './abilities.js'
 
 const country=id=>id==='AV'?avalon:land[id]
@@ -184,7 +185,7 @@ Solo saves live in this browser. Online saves use a separate campaign PIN. Tap t
    worldMap(host,c,focus,id=>{focus=id;draw()})
    const box=node(grid,'aside','','dispatch')
    const region=country(focus),owner=c.owners[focus]
-   const reason=blocked||(focus==='AV'?'Avalon unlocks after total conquest':owner===s?'Already controlled':!p.army.length?'Recruit a permanent unit first':!owned(c,s).length?'Recovery required':'')
+   const reason=blocked||(focus==='AV'?'Avalon unlocks after total conquest':owner===s?'Already controlled':!p.army.length?'Recruit a permanent unit first':focus!=='AV'&&!landForce(c,s,focus).length?'No open water here. Recruit a land unit first.':!owned(c,s).length?'Recovery required':'')
    node(box,'h2',label(focus))
    const img=node(box,'img')
    img.src=pictures('terrain/field-'+region.map+'.webp');img.alt=maps[region.map]+' battlefield';img.className='homeland'
@@ -225,7 +226,7 @@ Solo saves live in this browser. Online saves use a separate campaign PIN. Tap t
     const grid=node(content,'div','','forces')
     if(b.stage==='conquest')for(const v of p.army){
      const checked=b.selected[s].includes(v.id)
-     button(grid,(checked?'✓ ':'+ ')+v.name+' · '+v.id+' · '+v.nation,()=>send('toggle',{idUnit:v.id}),!checked&&size>=20?'Deployment full':'',checked?'active':'')
+     button(grid,(checked?'✓ ':'+ ')+v.name+' · '+v.id+' · '+v.nation,()=>send('toggle',{idUnit:v.id}),checked?'':ashore(c,v)||(size>=20?'Deployment full':''),checked?'active':'')
     }
     for(const v of b.temporary[s])button(grid,'− Temporary '+v.name,()=>send('removeTemp',{idUnit:v.id}))
     if(b.funds[s])recruits(content,c,s,true,budget,size>=20?'Deployment full':'')
@@ -249,10 +250,10 @@ Solo saves live in this browser. Online saves use a separate campaign PIN. Tap t
   for(const v of options(c,s)){
    const box=node(grid,'article','','dispatch')
    node(box,'h3',v.name+' · '+v.cost)
-   node(box,'small',v.nation+(hero(v)?' · Unique hero':''))
+   node(box,'small',v.nation+(hero(v)?' · Unique hero':ship(v)?' · ⚓ Naval · One per army':''))
    const [move,atk,def,hp]=unitStats(v.i,v.name)
-   node(box,'p','HP '+hp+' · Move '+move+' · ATK '+atk+' · DEF '+def+' · Range '+weaponRange(v))
-   const reason=blocked||(cash<v.cost?'Insufficient points':hero(v)&&[...(c.stage==='conquest'?c.players[s].army:[]),...(c.pending?.temporary[s]||[])].some(u=>u.i===v.i)?'Already recruited':'')
+   node(box,'p','HP '+hp+' · Move '+(ship(v)?naval.land+' land / '+naval.water+' water':move)+' · ATK '+atk+' · DEF '+def+' · Range '+weaponRange(v))
+   const reason=blocked||temp&&ashore(c,v)||(cash<v.cost?'Insufficient points':!unique([...(c.stage==='conquest'?c.players[s].army:[]),...(c.pending?.temporary[s]||[])],v)?'Already recruited':'')
    button(box,temp?'Mobilise':'Recruit',()=>send(temp?'temp':'buy',{i:v.i}),reason,'primary')
    button(box,'Inspect',()=>{
     const d=$('abilityCard')

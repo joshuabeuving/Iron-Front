@@ -1,10 +1,12 @@
-# Iron Front v0.65 — Retro RTS Graphics
+# Iron Front v0.66 — Leviathan & Naval
 
 Iron Front is a Three.js tactical strategy game with standalone solo and local matches, asynchronous online matches and two-sided strategic campaigns.
 
 Mongolia brings the Steppe Rider, Temüjin and Baatar to standalone and campaign play. Select Mongolian Steppe to choose the wolf pack, Death Worm, both or neither. See [the development report](MONGOLIA.md) for combat rules, persistence, test coverage and playtest assumptions.
 
-Tap the Graphics mode button on the home screen to switch between Modern and Retro RTS. The choice stays in this browser and never affects rules or saves. `retro.js` holds the second style and `tests/retro_art.py` redraws its pictures.
+The Naval tab in the army builder holds the Leviathan, an amphibious siege platform for every faction. All its costs, ranges and cooldowns are in the `naval` table at the top of `naval.js`. `leviathan.js` holds the model and its three forms.
+
+Tap the Graphics mode button on the home screen, or the one in the corner of a battle, to switch between Modern and Retro RTS. The choice stays in this browser and never affects rules or saves. `retro.js` holds the second style and `tests/retro_art.py` redraws its pictures.
 
 Version 0.64 checks every ability before spending an action or cooldown and gives all factions and battlefields matching picture cards. See the [ability audit](ABILITY_AUDIT.md) for repairs and the test result of each ability.
 
@@ -29,7 +31,7 @@ Run the following commands with Python Playwright and Chromium on PATH for the b
 ```sh
 npm test
 for f in *.js api/*.js server/*.js tests/*.js; do node --check "$f" || exit 1; done
-for suite in steppe-ui rules expansion nepal miniatures pacific touch pacific-touch knife cards; do
+for suite in steppe-ui rules expansion nepal miniatures pacific touch pacific-touch knife cards naval; do
   python3 tests/browser.py --"$suite" || exit 1
 done
 python3 tests/ability_ui.py
@@ -42,7 +44,9 @@ Set `STYLE=retro` to run any of the browser suites in Retro RTS mode. `STYLE=mix
 
 `python3 tests/battlefield_art.py` renders the battlefield artwork again.
 
-For persistent browser checks start a disposable development server in another shell with `IRON_TEST_DB="$(mktemp -d)/db" npm run dev`. Use a fresh database for repeated runs.
+For persistent browser checks start a disposable development server in another shell with `IRON_TEST_DB="$(mktemp -d)/db" npm run dev`. Use a fresh database for repeated runs. `tests/naval_online.py` plays a naval battle between a Retro and a Modern client on the same server.
+
+`python3 tests/browser.py --balance` plays computer-only matches. `SHARD=0/4` runs a quarter of them, and `FLEET=1` puts a Leviathan in every army.
 
 ```sh
 TEST_URL=http://127.0.0.1:3061 TEST_PIN=000 python3 tests/persistent.py

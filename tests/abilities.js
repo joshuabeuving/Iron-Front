@@ -498,6 +498,18 @@ const cases={
  const b=stage('Mongolia','Russia',[['Venomous Snake',0,12,14],['Assault',1,14,14],['Tank',1,12,15],['Assault',0,2,2]]);refused(()=>cast(b,1,at(12,15)))
  let out=cast(b,1,at(14),{landing:at(13)});has(out,1,{hp:2,poison:8});has(out,0,{q:13});out.round=8;out.side=1;out.priority=0;has(fixed([6,6,1],()=>next(out)),1,{hp:1});return 'Lunge, 1 HP and a poison check next round'
 },
+'Leviathan/Satellite Freeze'(){
+ const b=stage('Russia','USA',[['Leviathan',0,9,14,{deployed:3}],['Assault',1,13,14],['Assault',1,30,2]])
+ has(active(0,b,at(13),{invalid:[[at(16)]]}),1,{frozen:8,hp:3});return 'Freezes a line of three hexes through the next round'
+},
+'Leviathan/Rocket Barrage'(){
+ const b=stage('Russia','USA',[['Leviathan',0,9,14,{deployed:3}],['Tank',1,13,14],['Assault',1,30,2]])
+ has(active(1,b,at(13),{invalid:[[at(16)],[at(12)]]}),1,{hp:5});return 'Six missiles, two hits per HP'
+},
+'Leviathan/Magnetic Pull'(){
+ const b=stage('Russia','USA',[['Leviathan',0,9,14,{deployed:3}],['Tank',1,14,14],['Assault',1,13,14],['Assault',1,30,2]])
+ const out=active(2,b,at(14),{invalid:[[at(13)],[at(20)]]});has(out,1,{hp:0});has(out,2,{hp:3,q:13});return 'Drags an enemy vehicle into water and sinks it'
+},
 'Steppe Wolf/Pack Hunt':()=>beast('Steppe Wolf',1),
 'Mongolian Death Worm/Eruption':()=>beast('Mongolian Death Worm',3)
 }

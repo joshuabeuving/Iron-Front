@@ -1,5 +1,6 @@
 // The numeric slot is part of the original network protocol. Never renumber it.
 // slot, identity, class, cost, move/attack/defence/HP, range, ability IDs, recharge, display names
+import {navalRows,limited} from './naval.js'
 import {MN,RIDER,GHOST,SNAKE,steppeRows,steppeHeroes,steppeFaction,warlord,hunter} from './steppe.js'
 export const GURKHA=12,YETI=13,NEUTRAL=2
 export const ISLANDS='Solomon Islands', RAIDER=14, SHARK=15, EAGLE=16, CROC=17, DRONE=8
@@ -32,7 +33,7 @@ export const mountainSkills={
  Arjun:['Himalayan Blade · Two melee dice. Infantry and heroes only.','Hide in trees until an enemy approaches. Tanks crush tree occupants.','Spin against adjacent enemy infantry and heroes, including concealed troops. Each D6 deals 1 on 3–5 or 2 on 6. 3 rounds.','Vehicles cannot directly target Arjun. Area damage and hazards still apply.'],
  Gurkha:['Mountain infantry · Assault rifle and kukri.','Occupy trees to hide until an enemy is adjacent. Tanks crush tree occupants.','Enter and stop on rocks for 1 movement point.','Enemies see a moving, targetable rock until adjacent or you attack. Restores next round.']
 }
-const rows=[...steppeRows,
+const rows=[...steppeRows,...navalRows,
  [RAIDER,'Island Raider','infantry',100,[7,4,3,4],10,['hopper','drown','sabotage'],[0,3,3],['Island Hopper','Drowning','Sabotage']],
  [SHARK,'Reef Shark','companion',0,[9,3,3,5],1,['bite'],[0],['Shark Bite']],
  [EAGLE,'Sea Eagle','companion',0,[12,2,4,3],3,['swoop'],[0],['Swoop Attack']],
@@ -86,7 +87,8 @@ for(const [i,name,kind,cost,stats,range,keys,cool,skills] of rows){
 export const types=defs.map(d=>d.name),stats=defs.map(d=>d.stats)
 export const regular=u=>defs[u.i].kind==='infantry',hero=u=>defs[u.i].kind==='hero'
 export const foot=u=>regular(u)||hero(u),amphibious=u=>defs[u.i].kind==='amphibious'
-export const vehicle=u=>amphibious(u)||defs[u.i].kind==='vehicle'
+export const ship=u=>defs[u.i]?.kind==='naval'
+export const vehicle=u=>amphibious(u)||ship(u)||defs[u.i].kind==='vehicle'
 export const meleeDice=u=>heroes[u.name]?.melee??defs[u.i].melee
 export const canCapture=(u,mode)=>armyUnit(u)&&!u.buried&&!u.carrier&&u.hp>0&&(mode==='domination'?u.i!==8:foot(u)||mode==='ctf'&&u.i===7)
 export const available=(i,f)=>defs[i]?.factions.includes(f)
@@ -98,13 +100,15 @@ export function unitStats(i,name){
  const [move,atk,def,hp]=stats[i]
  return [heroes[name]?.move??move,heroes[name]?.atk??atk,def,heroes[name]?.hp??hp]
 }
-export const canSwim=u=>hopper(u)||u.i===SHARK||u.i===CROC||amphibious(u)||u.i===3||u.name==='Manaia'
-export const stepCost=(u,t)=>flying(u)||u.i===SHARK||u.i===CROC||climbs(u)||highlander(u)&&t.tree?1:t.water||((t.rock||t.tree&&(t.jungle||u.i===6))&&u.name!=='Manaia')?2:1
+export const canSwim=u=>hopper(u)||u.i===SHARK||u.i===CROC||amphibious(u)||ship(u)||u.i===3||u.name==='Manaia'
+export const stepCost=(u,t)=>flying(u)||ship(u)||u.i===SHARK||u.i===CROC||climbs(u)||highlander(u)&&t.tree?1:t.water||((t.rock||t.tree&&(t.jungle||u.i===6))&&u.name!=='Manaia')?2:1
+// Unique units: heroes, and the naval units with their own limit.
+export const most=i=>hero({i})?1:limited(i)
 export function validRoster(p,f,limit){
- if(!Object.hasOwn(names,f)||!Array.isArray(p)||![8,12,14,15,18,defs.length].includes(p.length))return false
+ if(!Object.hasOwn(names,f)||!Array.isArray(p)||![8,12,14,15,18,23,defs.length].includes(p.length))return false
  let count=0,total=0
  for(const [i,n] of p.entries()){
-  if(!Number.isInteger(n)||n<0||n&&(!available(i,f)||hero({i})&&n>1))return false
+  if(!Number.isInteger(n)||n<0||n&&(!available(i,f)||n>most(i)))return false
   total+=n*unitCost(i,f)
   count+=n
  }

@@ -1,3 +1,5 @@
+import {LEVIATHAN} from './naval.js'
+import {leviathan,poseLeviathan} from './leviathan.js'
 import {hopper,EAGLE,SHARK,CROC,ISLANDS,foot,highlander,YETI,GURKHA} from './definitions.js'
 import * as T from 'three'
 import {bake,paintKit} from './finish.js'
@@ -79,7 +81,7 @@ function tools(kit){
 }
 
 function plinth(g,kit,h){
- const {i,team,dirt}=kit,hero=i===4||i===5,r=mounted(kit)?.547:i===11?.72:i===6?.685:i===7?.56:.397
+ const {i,team,dirt}=kit,hero=i===4||i===5,r=mounted(kit)?.547:i===LEVIATHAN?.8:i===11?.72:i===6?.685:i===7?.56:.397
  if(look.retro)return groundMark(g,team,r,hero)
  // Keep the side disc separate. The concealment overlay changes its depth test.
  const base=new T.Mesh(new T.CylinderGeometry(r,r+.012,.032,40),new T.MeshStandardMaterial({color:team,roughness:.48,metalness:.18}))
@@ -571,9 +573,10 @@ export function miniature(i,s,faction,name,appearance,terrain,ultra){
  else if(mounted(kit))cavalry(g,kit,appearance,h)
  else if(foot({i}))infantry(g,kit,appearance,h)
  else{
-  const model=i===7||i===11?group(g,'chassis',0,0,0,true):g
-  vehicle(model,i,kit)
-  if(faction==='Nepal'&&i!==8)insignia(model,h,-.14,i===6?.47:i===7?.49:.492,i===6?.593:i===7?.302:.53,.103)
+  const model=i===7||i===11||i===LEVIATHAN?group(g,'chassis',0,0,0,true):g
+  if(i===LEVIATHAN)leviathan(model,kit)
+  else vehicle(model,i,kit)
+  if(faction==='Nepal'&&i!==8)insignia(model,h,-.14,i===6?.47:i===7?.49:i===LEVIATHAN?.4:.492,i===6?.593:i===7?.302:i===LEVIATHAN?.8:.53,.103)
   if(i===7)rider(model,kit,appearance,h)
  }
  if(faction===ISLANDS&&i!==8){
@@ -596,7 +599,8 @@ export function miniature(i,s,faction,name,appearance,terrain,ultra){
   const glow=new T.Points(geometry,new T.PointsMaterial({color:0x91eafe,size:.061,transparent:true,opacity:.76,depthWrite:false}))
   glow.name='embers';glow.raycast=()=>{};g.add(glow)
  }
- if(i===11){
+ if(i===LEVIATHAN)poseLeviathan(g)
+ if(i===11||i===LEVIATHAN){
   const wake=group(g,'wake',0,.073,-.34)
   for(const s of [-1,1])for(let n=0;n<3;n++){
    const foam=new T.Mesh(new T.RingGeometry(.58+n*.074,.61+n*.074,20,1,-1,.99),new T.MeshBasicMaterial({color:0xe4faf7,transparent:true,opacity:.66-.18*n,depthWrite:false,side:T.DoubleSide}))

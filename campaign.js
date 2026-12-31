@@ -1,7 +1,8 @@
 import {settings,STEPPE} from './steppe.js'
 import {resolveTactical} from './orders.js'
 import {territories as land,avalon} from './territories.js'
-import {defs,hero,unitCost,available} from './definitions.js'
+import {defs,hero,unitCost,available,most,ship} from './definitions.js'
+import {dryReason} from './naval.js'
 
 const sides=[0,1],pick=a=>a[Math.floor(Math.random()*a.length)]
 export const levels=['Recruit','Veteran','Elite']
@@ -72,7 +73,10 @@ export function options(c,s){
  return c.stage!=='conquest'&&s===c.resistance?native(c.nations[s]):choices(c.nations[s],owned(c,s))
 }
 function newUnit(c,d){return {...d,id:'u'+(++c.seq)}}
-const unique=(army,d)=>!hero(d)||!army.some(v=>v.name===d.name)
+export const unique=(army,d)=>army.filter(v=>hero(d)?v.name===d.name:v.i===d.i).length<most(d.i)
+export const landForce=(c,s,target)=>c.players[s].army.filter(v=>!ship(v)||!dryReason(land[target].map))
+// Naval units stay in reserve where there is no water to sail.
+export const ashore=(c,d)=>ship(d)&&c.pending?dryReason(c.pending.map):''
 function buy(c,s,i){
  const p=c.players[s],d=options(c,s).find(d=>d.i===i)
  legal(d&&unique(p.army,d),'Recruitment unavailable')
@@ -87,11 +91,12 @@ function refund(c,s,v,reason){
 // Reserve an exact, legal purchase path for the native neutral force.
 // Repeatable regular units suffice to fill the remainder without duplicate heroes.
 function assemble(c,menu,cash,slots,base,target,exact=false){
- const force=[],map=land[target]?.map
+ const force=[],map=target==='AV'?avalon.map:land[target]?.map
+ if(dryReason(map))menu=menu.filter(d=>!ship(d))
  const strength=rank(c)
  const fill=new Map([[0,0]])
  if(exact)for(let pts=1;pts<=cash;pts++){
-  const n=Math.min(...menu.filter(d=>!hero(d)&&fill.has(pts-d.cost)).map(d=>fill.get(pts-d.cost)+1))
+  const n=Math.min(...menu.filter(d=>most(d.i)===Infinity&&fill.has(pts-d.cost)).map(d=>fill.get(pts-d.cost)+1))
   if(n<=slots)fill.set(pts,n)
  }
  while(slots-->0){
@@ -100,7 +105,7 @@ function assemble(c,menu,cash,slots,base,target,exact=false){
   if(!available.length)break
   function score(d){
    const count=base.concat(force).filter(v=>v.i===d.i).length
-   const utility=(map===STEPPE&&land[target]?.heroes.includes(d.name)?3:0)+(d.i===land[target]?.specialist?6:0)+(map==='guadalcanal'&&d.kind==='amphibious'?4:0)
+   const utility=(map===STEPPE&&land[target]?.heroes.includes(d.name)?3:0)+(d.i===land[target]?.specialist?6:0)+(map==='guadalcanal'&&d.kind==='amphibious'?4:0)+(d.kind==='naval'?2:0)
    return (d.cost/45+utility*strength+Math.random()*3)/(1+count)
   }
   const d=strength?available.map(d=>[score({...d,kind:defs[d.i].kind}),d]).sort((a,b)=>b[0]-a[0])[0][1]:pick(available)
@@ -128,6 +133,7 @@ export function force(c,s){
 function invasion(c,s,target){
  const stage=c.stage,final=stage!=='conquest',siege=stage==='avalon'
  if(!final)legal(c.countries.includes(target)&&c.owners[target]!==s&&c.players[s].army.length&&owned(c,s).length,'Choose a hostile territory and field an army')
+ if(!final)legal(landForce(c,s,target).length,'Recruit a unit that can fight without water first')
  const defender=final?1-s:c.owners[target]
  const funds=sides.map(i=>final?siege&&i!==s?1000:1250:i===defender?500:0)
  c.pending={id:'b'+(++c.seq),target,stage,attack:s,defender,funds,map:siege?avalon.map:land[target].map,
@@ -142,9 +148,13 @@ function prepare(c,s,m){
  if(m.op==='toggle'){
   legal(regular&&c.players[s].army.some(u=>u.id===m.idUnit))
   const list=p.selected[s],index=list.indexOf(m.idUnit)
-  if(index<0)list.push(m.idUnit);else list.splice(index,1)
+  if(index<0){
+   const reason=ashore(c,c.players[s].army.find(u=>u.id===m.idUnit))
+   legal(!reason,reason);list.push(m.idUnit)
+  }else list.splice(index,1)
  }else if(m.op==='temp'){
   const d=options(c,s).find(v=>v.i===m.i)
+  legal(!d||!ashore(c,d),d&&ashore(c,d))
   legal(d&&costOf(p.temporary[s])+d.cost<=p.funds[s]&&unique(regular?c.players[s].army.concat(p.temporary[s]):p.temporary[s],d))
   p.temporary[s].push(newUnit(c,d))
  }else if(m.op==='removeTemp'){
@@ -159,7 +169,7 @@ function prepare(c,s,m){
 }
 function autoPrepare(c,s){
  const p=c.pending
- let army=c.stage==='conquest'?c.players[s].army.slice():[]
+ let army=c.stage==='conquest'?c.players[s].army.filter(v=>!ashore(c,v)):[]
  const reserve=rank(c)===2&&army.length>12&&owned(c,s).length>1?2:0
  const defending=p.funds[s]===500
  const weight=v=>v.cost+(v.i===land[p.target]?.specialist?130:0)+(p.mode==='ctf'&&defs[v.i].kind==='infantry'?50:0)
@@ -193,8 +203,8 @@ function computer(c){
  const reserve=danger?0:[0,80,180][difficulty]
  const planned=assemble(c,options(c,s),Math.max(0,p.money-reserve),Math.max(0,22-p.army.length),p.army,target)
  for(const d of planned)buy(c,s,d.i)
- if(!p.army.length){
-  const cheap=options(c,s).find(d=>d.cost<=p.money)
+ if(!landForce(c,s,target).length){
+  const cheap=options(c,s).find(d=>!ship(d)&&d.cost<=p.money)
   if(!cheap)return skip(c,s)
   buy(c,s,cheap.i)
  }

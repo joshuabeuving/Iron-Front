@@ -13,6 +13,9 @@ G='grass'
 # faction, foe, units (slot, side, q, r, overrides), ability slot, taps after the card, result expression, options
 A=lambda i,q=14,r=14,s=1,x='{}':(i,s,q,r,x)
 CASES=[
+ ('Satellite Freeze','Russia','USA',[(23,0,9,14,'{deployed:3}'),A(0,13)],0,[(13,14)],'units[1].frozen===8'),
+ ('Rocket Barrage','Russia','USA',[(23,0,9,14,'{deployed:3}'),A(6,13)],1,[(13,14)],'units[1].hp===5'),
+ ('Magnetic Pull','Russia','USA',[(23,0,9,14,'{deployed:3}'),A(6,13)],2,[(13,14)],'!units[1].hp&&units[1].q===9'),
  ('Grenade','Russia','USA',[(0,0,12,14,'{}'),A(0)],0,[(14,14)],'units[1].hp===1'),
  ('Sandbag','Russia','USA',[(0,0,12,14,'{}'),A(0,20)],1,[(13,14)],"effects.some(e=>e.kind==='sand')"),
  ('Shotgun','Russia','USA',[(0,0,12,14,'{}'),A(0,13)],2,[(13,14)],'units[1].hp===2'),

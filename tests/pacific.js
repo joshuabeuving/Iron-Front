@@ -6,7 +6,7 @@
  beginBuilder();showFaction()
  $('factions').querySelector('[data-nation="Solomon Islands"]').click()
  ok($('f1').value===ISLANDS&&factions[ISLANDS].territory==='SB','flag and territory')
- ok(defs.filter(d=>available(d.i,ISLANDS)).map(d=>d.i).join()==='0,1,2,3,4,5,6,7,11,14','roster')
+ ok(defs.filter(d=>available(d.i,ISLANDS)).map(d=>d.i).join()==='0,1,2,3,4,5,6,7,11,14,23','roster')
  ok([RAIDER,4,5].map(i=>unitCost(i,ISLANDS)).join()==='100,200,175','costs')
  for(const i of [RAIDER,4,5,SHARK,EAGLE,CROC]){
   const m=makeUnitModel(i,0,ISLANDS)

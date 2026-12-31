@@ -116,3 +116,12 @@ body.retro #builder footer{background:#15181b}
 }
 body.retro .victoryBackdrop{image-rendering:pixelated}
 body.retro #builder [data-level][aria-pressed=true]{background:linear-gradient(#a06c12,#6a4206)!important;border-color:#ffd970 #3d2503 #2c1a02 #e8b84a!important}
+
+/* Change the graphics mode during a battle. */
+#styleSwitch{position:absolute;top:8px;right:8px;z-index:5;min-height:40px;padding:6px 10px;font:600 12px/1.2 system-ui,sans-serif;opacity:.88}
+#styleSwitch[hidden]{display:none}
+/* Battlefields without open water while an army has a naval unit. */
+#factions button.dry{opacity:.45;filter:grayscale(.8)}
+.forms button[aria-pressed=true]{outline:2px solid #6fd3f5;color:#fff}
+#info .forms button,.forms button{min-height:40px;font-size:12px}
+@media(max-width:420px){#tabs button{padding-inline:7px;font-size:13px}}

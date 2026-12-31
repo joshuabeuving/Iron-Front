@@ -239,3 +239,28 @@ The owner approved the release. main fast-forwarded from f1a23da to 9f90607 and 
 - Two browser profiles, one in each graphics mode, played a live online battle with separate deployment, refused third player, retry, recovery, restart and phase handoff. PASS. The battle used the unused PIN 847 and was deleted.
 - NOT TESTED on production: a World Dominance campaign on this version, and a physical phone. Three.js came from a local copy in these checks.
 - To roll back, promote the f1a23da deployment in Vercel. No database step is needed.
+
+## v0.66 · Leviathan and the Naval category
+
+- Unit 23 has its own kind, `naval`, appended to the roster so stored armies keep their numbering. Saves stay on schema 61. A unit stores `deployed` (the round it deployed) and `frozen` (the last frozen round). Land and naval form follow from the terrain, so they cannot disagree with the position.
+- Movement: each hex costs 1. A step onto land is allowed while the total stays within 5, and the sixth point exists only on water. A bridge counts as land, so a boat may pass one but not end its sixth step there.
+- Deploy is a combat action on open water. Weapons are ready from the next round.
+- The laser uses the normal hit roll (4+, harder with cover, smoke and trees) and a hit always deals 2 HP. There is no separate wound roll. A friendly Ammo Station adds its usual +1.
+- Freeze lasts for the rest of the round and the whole next round. Otherwise a target that had already acted would lose nothing. Flying and buried units are not affected.
+- The barrage passes six targets to the rules, all the same today, so distributed targeting only needs a different list. Missiles arc over obstacles.
+- Magnetic Pull uses the nearest free water hex to the target that is closer to the Leviathan. Vehicles that already swim cannot be pulled, and an enemy Leviathan on land floats when pulled.
+- Retro voxels are cached per moving part, and all three forms pose the same parts. No form is stored in the cache, so one form can never show another's picture.
+- The requested concept artwork was not in the session or the repository. The model follows the written description.
+
+| Area | Result |
+|---|---|
+| `tests/leviathan.js`: movement, deployment, all weapon outcomes, freeze expiry, saves, fog, campaign, six factions | PASS, 19 groups |
+| `tests/browser.py --naval` in each mode: builder, models, controls, previews, AI in three postures, graphics switch, six factions | PASS, 276 checks each |
+| `tests/naval_online.py`: Retro against Modern on a local server | PASS |
+| 89 ability rules, 67 abilities by touch in each mode | PASS |
+| 38 computer-only matches as before, 30 with Leviathans | PASS, all finish |
+| Every existing suite in modern, and the retro set used for v0.65 | PASS |
+| Online battle and campaign with mixed graphics on local servers | PASS |
+| `tests/browser.py --network` | FAIL before and after this work. It drives the peer-to-peer code that v0.61 removed |
+| Physical phone, live site, live database | NOT TESTED |
+| Release | BLOCKED until the owner approves. Nothing was pushed |

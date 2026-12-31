@@ -12,7 +12,7 @@
  ok($('factions').children.length===Object.keys(factions).length&&$('factions').querySelector('.flag59'),'Nepal faction flag')
  $('factions').querySelector('[data-nation=Nepal]').click()
  ok($('f1').value==='Nepal','select Nepal')
- ok(defs.filter(v=>available(v.i,'Nepal')).map(v=>v.i).join()==='0,1,2,3,4,5,6,7,11,12','Nepal roster')
+ ok(defs.filter(v=>available(v.i,'Nepal')).map(v=>v.i).join()==='0,1,2,3,4,5,6,7,11,12,23','Nepal roster')
  ok([4,5,GURKHA].map(i=>unitCost(i,'Nepal')).join()==='175,200,95','Nepal points')
  ok(!validRoster(aiArmies.Nepal,'Russia',1250)&&!available(YETI,'Nepal'),'exclusive units')
  mode='solo';showOpponent();$('opponentNepal').click()

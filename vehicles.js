@@ -7,7 +7,7 @@ const TAU=Math.PI*2
 const iron=0x434a4b,black=0x151b1c,rubber=0x222525,steel=0x98a0a0
 const glass=0x246574,ivory=0xe6dfbe,amber=0xf5a943,red=0xef4537
 
-function workshop(g,kit){
+export function workshop(g,kit){
  const materials=new Map(),templates=new Map()
  const square=new T.BoxGeometry()
  const up=new T.Vector3(0,1,0)

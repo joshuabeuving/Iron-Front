@@ -1,3 +1,14 @@
+# Iron Front v0.66 — Leviathan & Naval
+
+- The army builder has a Naval tab. Its first unit is the Leviathan, an amphibious siege platform for every faction: 220 points, 5 HP, one per army, no unlock.
+- It drives 5 hexes on land, sails 6 on water and changes form by itself at the shore. It is unarmed until it deploys on open water. Deployment costs a combat action, is permanent and asks for confirmation with a preview of the ranges.
+- Deployed weapons: Laser Cannon (2 HP, range 5), Satellite Freeze (three hexes, range 6), Rocket Barrage (six missiles, range 6) and Magnetic Pull (drags enemy vehicles into water, range 10).
+- Recruitment closes with an explanation in Siege and on battlefields without open water. World Dominance keeps a Leviathan in reserve there.
+- The computer recruits, sails, deploys and fires the Leviathan.
+- A button in the corner of the battlefield switches the graphics mode during a battle without changing its state.
+- Range highlights now line up with the hexes. They were turned by 30 degrees.
+- Existing battles and campaigns carry on. No database migration is required.
+
 # Iron Front v0.65 — Retro RTS Graphics
 
 - One tap on the home screen’s Graphics mode button switches between two looks. Modern is the existing look. Retro RTS redraws every unit, creature, tree, building and battlefield as chunky pixel models under a near-isometric camera, inspired by strategy games of the early 2000s.

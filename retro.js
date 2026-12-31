@@ -93,7 +93,7 @@ export function voxelUnit(root,kit){
  root.updateMatrixWorld(true)
  const joints=[root],paint=new T.MeshLambertMaterial({vertexColors:true})
  root.traverse(o=>{if(o.userData.joint)joints.push(o)})
- const size=[6,7,11].includes(kit.i)?.044:.037
+ const size=[6,7,11,23].includes(kit.i)?.044:.037
  const id=[kit.i,kit.s,kit.name,kit.faction,kit.terrain,!!kit.wreck,JSON.stringify(kit.look||'')].join()
  const team=new T.Color(kit.s?0xd8160f:0x1557e8),c=new T.Color(),painted=!wild.has(kit.i)&&kit.s<2
  joints.forEach((joint,n)=>{

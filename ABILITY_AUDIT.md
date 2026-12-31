@@ -124,6 +124,9 @@ The highlighted hexes, the tap handler and the rule that ran the ability each de
 | Ghost Rider | Summon or wildlife | Possession | Offensive | — | Takes infantry on 5+, failure banishes and recharges | PASS | PASS |
 | Venomous Snake | Summon or wildlife | Camouflage | Passive | — | Hidden until adjacent | PASS | Automatic |
 | Venomous Snake | Summon or wildlife | Venomous Bite | Offensive | — | Lunge, 1 HP and a poison check next round | PASS | PASS |
+| Leviathan | All | Satellite Freeze | Offensive | 4 | Freezes a line of three hexes through the next round | PASS | PASS |
+| Leviathan | All | Rocket Barrage | Offensive | 3 | Six missiles, two hits per HP | PASS | PASS |
+| Leviathan | All | Magnetic Pull | Offensive | 4 | Drags an enemy vehicle into water and sinks it | PASS | PASS |
 | Steppe Wolf | Summon or wildlife | Pack Hunt | Offensive | — | 1 HP bite when controlled | PASS | PASS |
 | Mongolian Death Worm | Summon or wildlife | Eruption | Offensive | — | 3 HP bite when controlled | PASS | PASS |
 
