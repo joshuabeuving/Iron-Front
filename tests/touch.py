@@ -12,6 +12,8 @@ def exercise(page, pacific=False):
                 'touchPoints': [{'id': j, 'x': x, 'y': y}
                                 for j, (x, y) in enumerate(frame)]})
         cdp.send('Input.dispatchTouchEvent', {'type': 'touchEnd', 'touchPoints': []})
+        # Chromium drops the click of a tap that interrupts a flick. Let the flick end, as a hand does.
+        page.wait_for_timeout(600)
 
     # Render on demand between gestures on the software GPU.
     run("renderer.setAnimationLoop(null); graphics.value='balanced'")

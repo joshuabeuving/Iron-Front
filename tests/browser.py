@@ -36,6 +36,8 @@ with sync_playwright() as pw:
     page.on('pageerror', lambda err: errors.append(err.stack))
     page.on('console', lambda msg: errors.append(msg.text) if msg.type == 'error' else None)
     page.route('**/*', serve)
+    # STYLE=retro runs any suite in the second graphics mode.
+    page.add_init_script(f"localStorage.setItem('ironFront.style','{os.environ.get('STYLE', 'modern')}')")
     page.goto('http://localhost/')
     if '--touch' in sys.argv or '--pacific-touch' in sys.argv:
         from touch import exercise

@@ -16,6 +16,8 @@ with sync_playwright() as pw:
   p.on('pageerror',lambda e:errors.append(str(e)))
   p.on('console',lambda e:errors.append([e.text,e.location.get('url','').split('?')[0]]) if e.type=='error' else None)
   p.on('dialog',lambda d:(print('dialog',d.message,flush=True),d.accept()))
+  style=os.getenv('STYLE','modern')
+  p.add_init_script(f"localStorage.setItem('ironFront.style','{['retro','modern'][i] if style=='mixed' else style}')")
   p.route('**/three.module.js',lambda route:route.fulfill(path='node_modules/three/build/three.module.js',content_type='application/javascript',headers={'Access-Control-Allow-Origin':'*'}))
   p.route('**/game.js',lambda r:r.fulfill(body=Path('game.js').read_text().replace('/* browser harness */','renderer.setAnimationLoop(null); window.run=x=>eval(x)'),content_type='application/javascript'))
   p.goto(base)

@@ -175,7 +175,7 @@
  endRound();ok(!livingBeast(),'no respawn')
  field();spawnBeast();add(0,0,2);update()
  ok(finished&&winnerText==='Blue wins','neutral ignored for elimination')
- ok(resultScreen.innerHTML.includes('victory-nepal.jpg')||resultScreen.style.cssText.includes('victory-nepal.jpg'),'Nepal victory art')
+ ok((resultScreen.innerHTML+resultScreen.style.cssText).includes(look.retro?'retro-victory-nepal.webp':'victory-nepal.jpg'),'Nepal victory art')
  field();spawnBeast();y=livingBeast();at(y,17)
  victoryMode='domination';initObjectives();p=add(0,0,16);add(0,1,32)
  const center=objectives.find(t=>t.r===12)

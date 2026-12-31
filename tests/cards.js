@@ -11,7 +11,7 @@
    const u={i:d.i,name:n},meta=info(u,a)
    ok(meta.description.length>35&&!meta.description.includes('undefined'),n+' '+title)
    inspectAbility(u,a,'',null)
-   ok($('abilityCard').open&&$('abilityCard').innerText.includes(title),'read '+title)
+   ok($('abilityCard').open&&$('abilityCard').innerText.toLowerCase().includes(title.toLowerCase()),'read '+title)
    $('abilityCard').close()
   }
  }

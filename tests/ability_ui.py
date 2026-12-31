@@ -96,6 +96,7 @@ with sync_playwright() as pw:
   if path=='game.js':return route.fulfill(body=Path(path).read_text().replace('/* browser harness */','renderer.setAnimationLoop(null);window.run=x=>eval(x)'),content_type='application/javascript')
   return route.fulfill(path=path) if Path(path).is_file() else route.fulfill(status=404)
  p.route('**/*',serve)
+ p.add_init_script(f"localStorage.setItem('ironFront.style','{os.getenv('STYLE','modern')}')")
  p.goto('http://localhost/')
  run=lambda x:p.evaluate('x=>run(x)',x)
  run("""window.tapAt=(q,r)=>{const t=tile(q,r);camera.updateMatrixWorld();scene.updateMatrixWorld(true)
