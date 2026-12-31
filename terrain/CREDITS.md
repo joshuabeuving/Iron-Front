@@ -11,3 +11,7 @@ The game serves local WebP conversions of the following CC0 material scans. Albe
 - [Sandstone Blocks 04](https://polyhaven.com/a/sandstone_blocks_04) from Poly Haven
 
 [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/)
+
+# Battlefield artwork
+
+The `field-*.webp` location images are original renders of the game's own terrain and miniatures. `tests/battlefield_art.py` composes each scene with procedural skies, ridges and colour grading. They contain no third-party pictures.
