@@ -1,6 +1,6 @@
 import {settings,steppeHex,gobi,MN,RIDER,GHOST,SNAKE,WOLF,WORM,STEPPE,acceptsBuff,mounted,warlord,hunter,balance as mb} from './steppe.js'
 import {command} from './command.js'
-import {factionArt} from './territories.js'
+import {factionArt,victoryArt} from './territories.js'
 import {info,armyDescription,inspectAbility} from './abilities.js'
 import {saves} from './saves.js'
 import {ISLANDS,RAIDER,SHARK,EAGLE,CROC,DRONE,factions,hopper,flying,summoned,armyUnit,originalNation,islandBriefs} from './definitions.js'
@@ -710,7 +710,16 @@ function escortLeader(u){return units.find(v=>v.name==='Jackson'&&v.s===u.s&&v.h
 function formationPlan(u,t){if(u.name!=='Jackson'||u.escort<=round||!u.escortIds)return [];let o=tile(u.q,u.r),out=[];for(const j of u.escortIds){let v=units[j];if(!v||v.hp<=0||v.carrier||dist(v,u)!==1)continue;let p=tile(v.q,v.r);let dest=tiles.find(h=>Math.hypot(h.x-(p.x+t.x-o.x),h.z-(p.z+t.z-o.z))<.1);if(!dest||blocked(v,dest)||dest.rock&&!climbs(v)||dest.tree&&!highlander(v)||v.used||!Number.isFinite(movementCost(v,dest)))return null;out.push([v,dest])}return out}
 function refreshRage(){for(const u of units){let active=acceptsBuff(u)&&u.hp>0&&units.some(v=>v!==u&&v.name==='Manaia'&&v.s===u.s&&v.hp>0&&v.rage>round&&dist(v,u)===1);if(active&&!u.rageHP){u.rageHP=1;u.max++;u.hp++}else if(!active&&u.rageHP){u.rageHP=0;u.max--;if(u.hp>0)u.hp=Math.max(1,u.hp-1)}}}
 
-var placement;var resultScreen;function battleResult(){if(!finished||setup){resultScreen?.remove();resultScreen=null;return}if(resultScreen)return;let alive=[0,1].map(s=>units.some(u=>u.s===s&&u.hp>0&&armyUnit(u)));let w=/blue/i.test(winnerText)?0:/red/i.test(winnerText)?1:/draw/i.test(winnerText)?null:alive[0]&&!alive[1]?0:alive[1]&&!alive[0]?1:null;let viewer=mode==='online'?role:0;let faction=w===null?'':$(w?'f2':'f1').value;let art=factionArt[faction];let el=document.createElement('div');resultScreen=el;el.style.cssText='position:fixed;inset:0;z-index:10000;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;padding:24px;box-sizing:border-box;color:white;text-align:center;background:#111';if(art)el.style.backgroundImage='linear-gradient(transparent 25%,rgba(0,0,0,.92)),url('+art+')';el.style.backgroundSize='cover';el.style.backgroundPosition=faction==='Nepal'?'28% center':'center';let h=document.createElement('h1');h.textContent=w===null?'DRAW':mode==='local'?(w?'RED VICTORY':'BLUE VICTORY'):w===viewer?'VICTORY':'DEFEAT';h.style.cssText='font-size:clamp(36px,9vw,76px);letter-spacing:4px;color:'+(w!==null&&mode!=='local'&&w!==viewer?'#ff7979':'#f2d18a')+';text-shadow:0 3px 8px black;margin:0';if(['Nepal',ISLANDS].includes(faction)){let flag=faction===ISLANDS?islandFlag():flagImage();flag.style.height='76px';el.append(flag)}el.append(h);let p=document.createElement('p');p.textContent=(faction||'Neither faction')+' • Round '+round+' • '+vp.join(' : ');el.append(p);let b=document.createElement('button');b.textContent='Return to main menu';b.onclick=()=>location.reload();el.append(b);document.body.append(el)}function sandArea(u,t,rot){
+var placement;var resultScreen;function battleResult(){if(!finished||setup){resultScreen?.remove();resultScreen=null;return}if(resultScreen)return;let alive=[0,1].map(s=>units.some(u=>u.s===s&&u.hp>0&&armyUnit(u)));let w=/blue/i.test(winnerText)?0:/red/i.test(winnerText)?1:/draw/i.test(winnerText)?null:alive[0]&&!alive[1]?0:alive[1]&&!alive[0]?1:null;let viewer=mode==='online'?role:0;let faction=w===null?'':$(w?'f2':'f1').value;let art=victoryArt[faction];let el=document.createElement('div');resultScreen=el;el.style.cssText='position:fixed;inset:0;z-index:10000;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;padding:24px;box-sizing:border-box;color:white;text-align:center;background-color:#111';if(art){
+ const focus={Nepal:'37%',[ISLANDS]:'31%',[MN]:'55%'}[faction]
+ el.style.backgroundImage='linear-gradient(transparent var(--fade-start,25%),rgba(0,0,0,var(--shade,.92)) var(--fade-end,100%)),url('+art+')'
+ el.className='victoryBackdrop'
+ if(focus){
+  el.classList.add('wideVictory')
+  el.style.setProperty('--focus',focus)
+ }
+}
+let h=document.createElement('h1');h.textContent=w===null?'DRAW':mode==='local'?(w?'RED VICTORY':'BLUE VICTORY'):w===viewer?'VICTORY':'DEFEAT';h.style.cssText='font-size:clamp(36px,9vw,76px);letter-spacing:4px;color:'+(w!==null&&mode!=='local'&&w!==viewer?'#ff7979':'#f2d18a')+';text-shadow:0 3px 8px black;margin:0';if(['Nepal',ISLANDS].includes(faction)){let flag=faction===ISLANDS?islandFlag():flagImage();flag.style.height='76px';el.append(flag)}el.append(h);let p=document.createElement('p');p.textContent=(faction||'Neither faction')+' • Round '+round+' • '+vp.join(' : ');el.append(p);let b=document.createElement('button');b.textContent='Return to main menu';b.onclick=()=>location.reload();el.append(b);document.body.append(el)}function sandArea(u,t,rot){
  let o=tile(u.q,u.r),p=tile(t.q,t.r)
  let angle=(rot+Math.round(Math.atan2(p.z-o.z,p.x-o.x)*3/Math.PI))*Math.PI/3
  let dirs=[-2,-1,0,1,2].map(j=>angle+j*Math.PI/3)
@@ -2453,11 +2462,21 @@ const battlefields=[['snowPick','snow','Arctic Outpost'],['grassPick','grass','A
 // Every faction, opponent and battlefield card has this one structure.
 function pictureCard(button,title,art,flag){
  button.type='button';button.classList.add('pictureCard')
- const img=new Image();img.src=art;img.alt='';img.className='cardArt';img.decoding='sync'
+ const img=new Image();img.alt='';img.className='cardArt';img.decoding=flag?'async':'sync'
+ let visual=img
+ if(flag){
+  // Attach the mobile source before setting src to avoid a second download.
+  visual=document.createElement('picture')
+  const compact=document.createElement('source')
+  compact.media='(max-width: 899px)'
+  compact.srcset=art.replace(/\.jpg$/,'-card.jpg')
+  visual.append(compact,img)
+ }
+ img.src=art
  const label=document.createElement('span');label.className='cardTitle'
  if(flag)label.append(flag)
  label.append(document.createTextNode(title))
- button.replaceChildren(img,label)
+ button.replaceChildren(visual,label)
 }
 function factionCard(button,f,opponent=false){
  const {flag,flagAsset}=factions[f]

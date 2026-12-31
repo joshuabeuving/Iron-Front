@@ -7,18 +7,20 @@ const regions={
  US:['840',307,170,'amazon','usa'],
  RU:['643',843,89,'snow','russia'],
  NP:['524',853,206,'highlands','nepal'],
- NZ:['554',1093,464,'grass','aotearoa'],
+ NZ:['554',1093,464,'grass','aotearoa','new-zealand'],
  SB:['090',1100,344,'guadalcanal','solomons']
 }
 export const territories={}
 export function registerTerritory(name,f,region){
- const [feature,x,y,map,art]=region
+ const [feature,x,y,map,art,portrait=art]=region
  territories[f.territory]={id:f.territory,name,feature,x,y,map,flag:f.flag,flagAsset:f.flagAsset,
+  portrait:`faction-${portrait}.jpg`,
   specialist:f.specialist,unitName:defs[f.specialist]?.name,heroes:f.heroes,ai:f.doctrines||name,art:'victory-'+art+(['aotearoa','russia'].includes(art)?'-2':'')+'.jpg'}
 }
 for(const [name,f] of Object.entries(factions))registerTerritory(name,f,regions[f.territory])
-// One source for faction portraits in menus, the atlas and victory screens.
-export const factionArt=Object.fromEntries(Object.values(territories).map(v=>[v.name,v.art]))
+// Keep selection portraits independent of tactical and campaign victory art.
+export const factionArt=Object.fromEntries(Object.values(territories).map(v=>[v.name,v.portrait]))
+export const victoryArt=Object.fromEntries(Object.values(territories).map(v=>[v.name,v.art]))
 export const avalon={id:'AV',name:'Avalon',x:490,y:191,map:'fort',flag:'⚑'}
 export const maps={steppe:'Mongolian Steppe',amazon:'Amazon Frontier',grass:'Aotearoa River Valley',snow:'Arctic Outpost',highlands:'Himalayan Highlands',guadalcanal:'Guadalcanal',fort:'Siege Citadel',dutch:'Dutch Tulip Fields'}
 export const modes={annihilation:'Annihilation',domination:'Domination',ctf:'Capture the Flag',siege:'Siege'}

@@ -60,7 +60,18 @@ body:has(#saveBar:not([hidden])) #command{padding-top:57px}
 .pictureCard .cardFlag{flex:none;height:20px;width:auto;font-style:normal;line-height:20px;filter:drop-shadow(0 1px 2px #000)}
 .pictureCard[aria-pressed=true]::after{content:'';position:absolute;inset:0;border:3px solid #ffdf8a;border-radius:5px;box-shadow:inset 0 0 14px #ffdf8a88}
 .pictureCard:focus-visible{outline:3px solid #9fd0ff;outline-offset:-3px}
-@media(min-width:900px){#factions,.cardGrid{grid-template-columns:repeat(4,minmax(0,1fr))}}
-@media(min-width:900px){#factions:not(:has([data-map])),.cardGrid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+#factions:has([data-nation]),.cardGrid{max-width:clamp(480px,calc(118vh - 450px),800px);margin-inline:auto}
+@media(min-width:900px){#factions:has([data-map]){grid-template-columns:repeat(4,minmax(0,1fr))}}
 .pictureCard.siegeCard{aspect-ratio:auto;height:clamp(110px,24vh,190px)}
 .siegeCard .cardArt{object-position:center 66%}
+
+/* Frame wide victory paintings above the result and controls on tall phones. */
+.victoryBackdrop{background-size:cover;background-position:center}
+@media(orientation:portrait){
+ .victoryBackdrop.wideVictory{
+  --fade-start:36%;--fade-end:60%;--shade:1;
+  background-size:100% 100%,max(100%,108vh) auto;
+  background-position:center,var(--focus) top;
+  background-repeat:no-repeat
+ }
+}
