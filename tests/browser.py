@@ -57,7 +57,7 @@ with sync_playwright() as pw:
         assert not errors, errors
         browser.close()
         sys.exit(0)
-    suite = next((name for name in ('steppe-ui', 'cards', 'knife', 'balance', 'miniatures', 'expansion', 'nepal', 'pacific', 'naval', 'invasion') if '--' + name in sys.argv), 'rules')
+    suite = next((name for name in ('steppe-ui', 'cards', 'knife', 'balance', 'miniatures', 'expansion', 'nepal', 'pacific', 'naval', 'invasion', 'toa-ui') if '--' + name in sys.argv), 'rules')
     page.evaluate('([shard, fleet, only]) => { window.SHARD = shard; window.FLEET = fleet; window.ONLY = only }', [os.environ.get('SHARD', ''), os.environ.get('FLEET', ''), os.environ.get('ONLY', '')])
     checks = page.evaluate('code => run(code)', Path(f'tests/{suite}.js').read_text())
     page.wait_for_timeout(800)

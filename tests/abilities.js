@@ -196,6 +196,23 @@ const cases={
  b=fixed(6,()=>shoot(turn(b,0),0,1));has(b,1,{hp:0})
  return 'Survives one lethal hit at 1 HP, not a second'
 },
+'Toa/All on Me'(){
+ const b=stage('New Zealand','Russia',[['Toa',0,12,14],['Medic',0,14,14],['Assault',1,20,14]])
+ const out=cast(b,0,at(12));has(out,0,{challenge:7,used:true,cool:{0:10}})
+ const hit=fixed(6,()=>shoot(turn(out,1),2,1));has(hit,0,{hp:9});has(hit,1,{hp:3});refused(()=>cast(turn(out,0),0,at(12)),'ignored cooldown')
+ return 'The shot at the Medic costs the Toa 1 HP'
+},
+"Toa/I'll Eat You"(){
+ const b=stage('New Zealand','Russia',[['Toa',0,12,14,{hp:9}],['Assault',1,13,14,{hp:1}],['Medic',1,11,14],['Tank',1,20,14]])
+ const out=active(1,b,at(13),{invalid:[[at(11)],[at(20)]]});has(out,0,{hp:10});has(out,1,{hp:0})
+ return 'Removes a 1 HP enemy and restores 1 HP'
+},
+"Toa/Māui's Hook"(){
+ const b=stage('New Zealand','Russia',[['Toa',0,12,14],['Assault',1,16,14],['Tank',1,12,17],['Medic',1,24,14]])
+ const out=active(2,b,at(16),{extra:{landing:at(13)},invalid:[[at(12,17),{landing:at(13)}],[at(24),{landing:at(13)}],[at(16),{landing:at(15)}]]})
+ has(out,1,{hp:1,q:13,r:14})
+ return 'Pulls the target next to him and deals 2 HP'
+},
 'Gulag Warrior/Molotov Cocktail'(){
  let b=stage('Russia','USA',[['Gulag Warrior',0,12,14],['Assault',1,15,14],['Medic',1,17,14]])
  b=active(0,b,at(15),{invalid:[[at(17)]]});assert.equal(fx(b,'fire')[0].until,10)

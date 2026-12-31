@@ -3,13 +3,14 @@
 import {navalRows,limited} from './naval.js'
 import {CHAMELEON,infernoRows,infernoBriefs} from './chameleon.js'
 import {CARRIER,CARRIER_CAPACITY,isCarrier,carrierRows,carrierBriefs} from './carrier.js'
+import {TOA,toa,toaRows,toaBriefs} from './toa.js'
 import {MN,RIDER,GHOST,SNAKE,steppeRows,steppeHeroes,steppeFaction,warlord,hunter} from './steppe.js'
 export const GURKHA=12,YETI=13,NEUTRAL=2
 export const ISLANDS='Solomon Islands', RAIDER=14, SHARK=15, EAGLE=16, CROC=17, DRONE=8
 export const factions={
  Russia:{territory:'RU',flag:'🇷🇺',heroes:['Boris','Maxim'],specialist:10},
  USA:{territory:'US',flag:'🇺🇸',heroes:['Tom','Jack'],specialist:9},
- 'New Zealand':{territory:'NZ',flag:'🇳🇿',heroes:['Manaia','Jackson'],specialist:9},
+ 'New Zealand':{territory:'NZ',flag:'🇳🇿',heroes:['Manaia','Jackson'],specialist:TOA},
  Nepal:{territory:'NP',flag:'🇳🇵',heroes:['Birendra','Arjun'],specialist:GURKHA},
  [ISLANDS]:{territory:'SB',flag:'🇸🇧',flagAsset:'solomons.svg',color:'#118764',homeland:'guadalcanal',
    heroes:['Kaleo','Tavita'],nativeHeroesOnly:true,specialist:RAIDER,recruitUnlock:[RAIDER],
@@ -21,7 +22,7 @@ export const hopper=u=>u?.i===RAIDER||u?.name==='Kaleo'||u?.name==='Tavita'
 export const flying=u=>u?.i===DRONE||u?.i===EAGLE
 export const summoned=u=>flying(u)||[SHARK,GHOST,SNAKE].includes(u?.i)
 export const armyUnit=u=>u.s!==NEUTRAL&&!!defs[u.i]?.persistent
-export const originalNation=(i,f)=>({[RIDER]:MN,[GHOST]:MN,[SNAKE]:MN,[RAIDER]:ISLANDS,[SHARK]:ISLANDS,[EAGLE]:ISLANDS,10:'Russia',[GURKHA]:'Nepal',[DRONE]:'USA'})[i]??f
+export const originalNation=(i,f)=>({[RIDER]:MN,[GHOST]:MN,[SNAKE]:MN,[RAIDER]:ISLANDS,[SHARK]:ISLANDS,[EAGLE]:ISLANDS,10:'Russia',[GURKHA]:'Nepal',[TOA]:'New Zealand',[DRONE]:'USA'})[i]??f
 export const islandBriefs={
  'Island Raider':['Assault rifle and machete.','Swim at 2 MP and fire in water. Hidden underwater until detected or attacking this round. Native troops are safe from crocodiles.','From water, kill an adjacent visible enemy on foot in water or on a beach. 3 rounds.','Deal 2 HP to an adjacent vehicle and immobilize it next round. 3 rounds.'],
  Kaleo:['The Sea Hunter · Assault rifle and knife.','Swim at 2 MP and shoot submerged. Hidden until detected or attacking this round. Immune to crocodiles.','Summon one reef shark within 3 water hexes. Bite once for 3 HP and lose the shark. Available after 5 rounds.','In movement select the shark beside Kaleo or a Raider in water. Pool remaining points at 2 per step. Detach or switch without refunds.'],
@@ -35,7 +36,7 @@ export const mountainSkills={
  Arjun:['Himalayan Blade · Two melee dice. Infantry and heroes only.','Hide in trees until an enemy approaches. Tanks crush tree occupants.','Spin against adjacent enemy infantry and heroes, including concealed troops. Each D6 deals 1 on 3–5 or 2 on 6. 3 rounds.','Vehicles cannot directly target Arjun. Area damage and hazards still apply.'],
  Gurkha:['Mountain infantry · Assault rifle and kukri.','Occupy trees to hide until an enemy is adjacent. Tanks crush tree occupants.','Enter and stop on rocks for 1 movement point.','Enemies see a moving, targetable rock until adjacent or you attack. Restores next round.']
 }
-const rows=[...steppeRows,...navalRows,...infernoRows,...carrierRows,
+const rows=[...steppeRows,...navalRows,...infernoRows,...carrierRows,...toaRows,
  [RAIDER,'Island Raider','infantry',100,[7,4,3,4],10,['hopper','drown','sabotage'],[0,3,3],['Island Hopper','Drowning','Sabotage']],
  [SHARK,'Reef Shark','companion',0,[9,3,3,5],1,['bite'],[0],['Shark Bite']],
  [EAGLE,'Sea Eagle','companion',0,[12,2,4,3],3,['swoop'],[0],['Swoop Attack']],
@@ -86,7 +87,7 @@ export const defs=[]
 for(const [i,name,kind,cost,stats,range,keys,cool,skills] of rows){
  defs[i]={i,name,kind,cost,stats,range,keys,cool,skills,shoot:i===9?2:1,melee:i===YETI?3:i===10?2:1,
    temporary:summoned({i}),persistent:recruit(i,kind),refundable:recruit(i,kind),
-   factions:!recruit(i,kind)?[]:Object.keys(factions).filter(f=>![RIDER,GURKHA,RAIDER,9,10].includes(i)||factions[f].specialist===i)}
+   factions:!recruit(i,kind)?[]:Object.keys(factions).filter(f=>![RIDER,GURKHA,RAIDER,TOA,9,10].includes(i)||factions[f].specialist===i)}
 }
 export const types=defs.map(d=>d.name),stats=defs.map(d=>d.stats)
 export const regular=u=>defs[u.i].kind==='infantry',hero=u=>defs[u.i].kind==='hero'
@@ -97,6 +98,8 @@ export const meleeDice=u=>heroes[u.name]?.melee??defs[u.i].melee
 export const canCapture=(u,mode)=>armyUnit(u)&&!u.buried&&!u.carrier&&u.hp>0&&(mode==='domination'?u.i!==8:foot(u)||mode==='ctf'&&u.i===7)
 export const available=(i,f)=>defs[i]?.factions.includes(f)
 export const unitCost=(i,f)=>heroes[names[f]?.[i-4]]?.cost??defs[i].cost
+// Fights hand to hand only. A bunker or the shooting stance never gives reach.
+export const brawler=u=>u.name==='Jackson'||u.name==='Arjun'||u.i===TOA
 export const weaponRange=u=>heroes[u.name]?.range??defs[u.i].range
 export const skillKey=(u,a)=>hero(u)?(heroes[u.name]?.keys||heroSkills[u.name])?.[a]:defs[u.i].keys[a]
 export const cooldown=(u,a)=>(heroes[u.name]||defs[u.i]).cool[a]
@@ -107,19 +110,21 @@ export function unitStats(i,name){
 export const canSwim=u=>hopper(u)||u.i===SHARK||u.i===CROC||u.i===CHAMELEON||amphibious(u)||ship(u)||u.i===3||u.name==='Manaia'
 export const stepCost=(u,t)=>flying(u)||u.i===CHAMELEON||isCarrier(u)&&t.water||ship(u)||u.i===SHARK||u.i===CROC||climbs(u)||highlander(u)&&t.tree?1:t.water||((t.rock||t.tree&&(t.jungle||u.i===6))&&u.name!=='Manaia')?2:1
 // Unique units: heroes, and the naval units with their own limit.
-export const most=i=>hero({i})?1:limited(i)
-export function validRoster(p,f,limit){
- if(!Object.hasOwn(names,f)||!Array.isArray(p)||![8,12,14,15,18,23,24,defs.length].includes(p.length))return false
+export const most=i=>hero({i})?1:i===TOA?toa.limit:limited(i)
+// New Zealand no longer recruits Gunslingers. Battles that started with them play on.
+export const retired=(i,f)=>i===9&&f==='New Zealand'
+export function validRoster(p,f,limit,running=false){
+ if(!Object.hasOwn(names,f)||!Array.isArray(p)||![8,12,14,15,18,23,24,26,defs.length].includes(p.length))return false
  let count=0,total=0
  for(const [i,n] of p.entries()){
-  if(!Number.isInteger(n)||n<0||n&&(!available(i,f)||n>most(i)))return false
+  if(!Number.isInteger(n)||n<0||n&&(!available(i,f)&&!(running&&retired(i,f))||n>most(i)))return false
   total+=n*unitCost(i,f)
   count+=n
  }
  return total<=limit&&count>0&&count<=20
 }
 export const briefs={
- [CHAMELEON]:infernoBriefs,[CARRIER]:carrierBriefs,
+ [TOA]:toaBriefs,[CHAMELEON]:infernoBriefs,[CARRIER]:carrierBriefs,
  9:['Twin pistols • 2 shots at one target, 1 HP per wound. One melee die.',
  'Choose two different enemies in range and confirm one shot at each. 2 rounds.',
  'Deal 2 HP to visible enemy infantry or a hero. At range 2, choose a shared open hex and stay there. Entry hazards apply before the stab. No MP cost.',

@@ -1,4 +1,4 @@
-# Iron Front v0.68 — Inferno Chameleon
+# Iron Front v0.69 — Toa
 
 Iron Front is a Three.js tactical strategy game with standalone solo and local matches, asynchronous online matches and two-sided strategic campaigns.
 
@@ -7,6 +7,8 @@ Mongolia brings the Steppe Rider, Temüjin and Baatar to standalone and campaign
 The Naval tab in the army builder holds the Leviathan, an amphibious siege platform for every faction. All its costs, ranges and cooldowns are in the `naval` table at the top of `naval.js`. `leviathan.js` holds the model and its three forms.
 
 Madagascar — Black Gold is an amphibious invasion for any two factions. Its layout and the tables for the tanker, barrels, Domination start and burning oil are in `madagascar.js`. `carrier.js` and `chameleon.js` each hold the values and the models of the Armoured Assault Carrier and the Inferno Chameleon.
+
+New Zealand’s infantry specialist is the Toa, a Māori warrior who draws attacks away from his comrades, pulls enemies in and finishes the wounded. `toa.js` holds his numbers, model, poses and symbols.
 
 Tap the Graphics mode button on the home screen, or the one in the corner of a battle, to switch between Modern and Retro RTS. The choice stays in this browser and never affects rules or saves. `retro.js` holds the second style and `tests/retro_art.py` redraws its pictures.
 
@@ -33,7 +35,7 @@ Run the following commands with Python Playwright and Chromium on PATH for the b
 ```sh
 npm test
 for f in *.js api/*.js server/*.js tests/*.js; do node --check "$f" || exit 1; done
-for suite in steppe-ui rules expansion nepal miniatures pacific touch pacific-touch knife cards naval; do
+for suite in steppe-ui rules expansion nepal miniatures pacific touch pacific-touch knife cards naval toa-ui; do
   python3 tests/browser.py --"$suite" || exit 1
 done
 python3 tests/ability_ui.py

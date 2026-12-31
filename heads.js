@@ -1,4 +1,5 @@
 import * as T from 'three';
+import {look} from './retro.js';
 
 // Height, half-width, depth at the back and depth at the face. The last two
 // columns are measured from the ear axis, not the midpoint of each slice.
@@ -21,6 +22,7 @@ const portraits = {
   Maxim:   {jaw:1.03, nose:1.07, hair:0x7d7770, beard:1, brow:4},
   Tom:     {jaw:.95,  nose:.97,  hair:0x352823, beard:3, brow:5},
   Jack:    {jaw:.99,  nose:.94,  hair:0x92613c, beard:0, brow:3},
+  Toa:     {jaw:1.16, nose:1.24, hair:0x16110f, beard:2, brow:8},
   Manaia:  {jaw:1.09, nose:1.2,  hair:0x201e1c, beard:2, brow:6},
   Jackson: {jaw:.96,  nose:1.08, hair:0x251f1a, beard:1, brow:5}
 };
@@ -31,7 +33,9 @@ export function soldierHead(g, appearance, kit) {
   const {name,i,uniform,ultra} = kit;
   const hero = portraits[name];
   const skin = appearance.skin, hair = hero?.hair ?? appearance.hair;
-  const beard = hero?.beard ?? appearance.facial;
+  // A few voxels cannot carry a full beard and facial markings as well.
+  const coarse = name==='Toa' && look.retro;
+  const beard = coarse ? 1 : hero?.beard ?? appearance.facial;
   const seed = ((skin ^ hair) & 255) / 255;
   const jaw = hero?.jaw ?? .93 + .14 * seed;
   const nose = hero?.nose ?? .92 + .16 * (1-seed);
@@ -82,6 +86,40 @@ export function soldierHead(g, appearance, kit) {
       const [y,w,d,x=0,z=0,tilt=0]=rows[j], a=u*tau;
       return [x+Math.sin(a)*w,y+Math.sin(a)*tilt-drop*(1-Math.cos(a))*(1-v),z+Math.cos(a)*d];
     },color,finish,true);
+  }
+  // Long hair in a high topknot with two pairs of feathers, and stylised moko curves.
+  function warriorHead(){
+    const ink=0x2b1a14,surface=(x,y)=>{
+      let j=1;while(j<profile.length-1&&profile[j][0]<y)j++;
+      const [y0,r0,b0,f0]=profile[j-1],[y1,r1,b1,f1]=profile[j],k=(y-y0)/(y1-y0);
+      const r=(r0+(r1-r0)*k)*(1+Math.max(0,-y/110)*(jaw-1)),b=b0+(b1-b0)*k,f=f0+(f1-f0)*k;
+      const sn=Math.max(-.98,Math.min(.98,x/r));
+      return (b+f+(f-b)*Math.sqrt(1-sn*sn))/2;
+    };
+    const line=(points,w)=>{
+      const curve=new T.CatmullRomCurve3(points.map(([x,y])=>new T.Vector3(x,y,surface(x,y)+(Math.abs(x)>25&&Math.abs(x)<80&&y>-40&&y<0?7:3))));
+      add(new T.TubeGeometry(curve,ultra?14:8,w,5),ink,'skin');
+    };
+    for(const s of [-1,1]){
+      for(let k=0;k<(ultra?3:coarse?1:2);k++)line([[s*(16+k*14),44+k*3],[s*(38+k*11),66-k*2],[s*(66+k*7),58-k*8],[s*(82+k*4),36-k*8]],ultra?4:5);
+      if(!coarse)line([[s*34,-24],[s*62,-4],[s*86,-10],[s*84,-34],[s*64,-40],[s*54,-26],[s*66,-19]],ultra?4.6:5);
+      if(ultra)line([[s*30,-38],[s*44,-50],[s*70,-52],[s*92,-38]],3.6);
+      if(ultra)line([[s*12,34],[s*16,14],[s*22,-6]],3.4);
+    }
+    if(coarse){oval(0,-104,82,52,30,30,hair,'plain');for(const s of [-1,1])oval(s*88,-52,42,16,50,34,hair,'plain');}
+    shell([[36,105,116,0,-6],[70,109,117,0,-8],[104,92,98,0,-10],[131,50,56,0,-12],[143,0,0,0,-12]],hair,'plain',22);
+    for(let j=-3;j<=3;j++)oval(20*j,104-Math.abs(j)*5,20,8,24,78,0x241b17,'plain').rotation.x=.2;
+    // Topknot with its binding
+    shell([[126,40,44,0,-26],[146,34,36,0,-28],[150,31,33,0,-28]],0xb92a20,'leather');
+    oval(0,184,-34,62,50,60,hair,'plain');oval(0,212,-50,42,30,42,0x241b17,'plain');
+    for(let j=0;j<3;j++)oval(0,62-j*46,-122-j*6,34-j*5,36,28,hair,'plain');
+    const plume=(x,y,z,l,c,tilt,yaw)=>{
+      const m=add(new T.OctahedronGeometry(1,0),c,'leather',x,y,z);
+      m.scale.set(ultra?30:34,l,8);m.rotation.set(tilt,yaw,0,'YXZ');
+    };
+    // Swept back and to the side like the reference sheet
+    plume(-72,292,-78,122,0xc3231b,-.6,1.1);plume(-112,244,-74,122,0xf4eee0,-1.0,1.15);
+    plume(-28,292,-122,116,0xf4eee0,-.72,.45);plume(-122,192,-86,108,0xf4eee0,-1.38,1.0);
   }
   const biker=i===7;
   const helmet=!hero&&i!==9&&i!==10;
@@ -157,7 +195,8 @@ export function soldierHead(g, appearance, kit) {
     }
   }
 
-  if(['Temüjin','Baatar','Ghost Rider','Steppe Rider'].includes(name)){
+  if(name==='Toa')warriorHead();
+  else if(['Temüjin','Baatar','Ghost Rider','Steppe Rider'].includes(name)){
     shell([[41,117,131],[81,121,138],[125,102,118],[192,31,40],[207,0,0]],0x684425,'paint')
     for(let i=0;i<24;i++)oval(119*Math.sin(i*.262),64,133*Math.cos(i*.262),31,33,30,name==='Baatar'?0xab875e:0xd9b47d)
     oval(0,95,141,25,32,12,0xffc33e)

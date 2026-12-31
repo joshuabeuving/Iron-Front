@@ -299,3 +299,14 @@ Balance note: the free Carriers favour the landing force when armies fight to th
 - The owner supplied the concept sheet. All values on it already matched the rules, so only the model, its skin finish and the origin of its fire changed.
 - `finish.js` has a new `scales` finish. `retro.js` gives the same parts blotched voxels.
 - The Assault Carrier has 6 HP instead of 8, as decided by the owner. Computer matches afterwards: Annihilation 21 won by the landing force, 3 by the defenders, 12 undecided after round 24 (19, 3 and 14 before). Domination 17 and 23 (18 and 22 before). The change alone does not shift the balance between computer players. The turret and the number of free Carriers are the next levers.
+
+## v0.69 · Toa, Māori warrior
+
+- Unit id 26, appended. New Zealand's Gunslinger is retired from recruitment only. Battles and campaigns that already hold one remain valid (`retired` in `definitions.js`).
+- `toa.js` holds the values, model, poses, symbols and descriptions. `game.js` has one block of rules (`champion`, `divert`, `hookRoutes`, `challenge`, `execute`, `throwHook`) and one block for the board (`toaFX`, `animateToa`, `showAura`).
+- All on Me stores the last round it covers. It always spans exactly one enemy combat phase, whoever has priority. The nearest active Toa takes the attack and the attack never moves on from him.
+- Units on foot means infantry and heroes, as in the other abilities. Grenades, shotguns, air strikes, explosions, fire, mines, suppressive lines and house storming are not targeted attacks and are never redirected.
+- The hook only uses hexes the target could enter itself. It never drags through rocks, buildings, trees, fences, water or units, and never away from the Toa.
+- Older clients need a reload to see the new unit. The schema is unchanged and no migration is needed.
+- Cost 180 and one per army are proposals from the specification and need a decision after playtests.
+- Known and unchanged: a unit can walk onto an enemy it cannot see in a bush, so two units then share that hex.

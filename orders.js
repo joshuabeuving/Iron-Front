@@ -8,7 +8,7 @@ function check(ok,status=422,message='Order unavailable'){
 }
 function changes(b){
  return JSON.stringify([b.side,b.phase,b.round,b.finished,b.units.map(v=>
-  [v.q,v.r,v.hp,v.buried,v.used,v.spent,v.command,v.carrier,v.partner,v.cool,v.deployed,v.frozen,v.veil]),b.effects.length,b.props])
+  [v.q,v.r,v.hp,v.buried,v.used,v.spent,v.command,v.carrier,v.partner,v.cool,v.deployed,v.frozen,v.veil,v.challenge]),b.effects.length,b.props])
 }
 export function resolveTactical(game,battle,seat,m){
  check(battle&&!battle.finished&&battle.side===seat,403,'Waiting for the other player')

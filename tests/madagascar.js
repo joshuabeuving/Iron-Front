@@ -93,7 +93,7 @@ suite('Madagascar',{
  const again=same(out,{units:out.units.map(u=>({...u,used:false}))});refused(()=>fixed(6,()=>blast(again,at(20,5))))
 },
 'grenades and rockets set barrels off'(){
- const b=bay([['Assault',0,18,5],['Assault',1,33,22]]);const out=cast(b,0,at(20,5))
+ const b=bay([['Assault',0,18,5],['Assault',1,33,22]]);const out=fixed(6,()=>cast(b,0,at(20,5)))
  assert(prop(out,at(20,5))<2,'grenade')
  const ship=bay([['Leviathan',0,3,12,{deployed:3}],['Assault',0,33,3],['Assault',1,33,22]]);assert.equal(prop(fixed(6,()=>cast(ship,1,at(6,12))),at(6,12)),3,'barrage on the tanker')
 },

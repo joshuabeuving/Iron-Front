@@ -95,9 +95,12 @@ The highlighted hexes, the tap handler and the rule that ran the ability each de
 | Motorcycle | All | Drive-by Attack | Movement | 3 | Hits for 1 HP, then rides on with the remaining movement | PASS | PASS |
 | Motorcycle | All | Motor Rocket | Offensive | 3 | 2 HP rocket, empty ground and vehicle-proof heroes refused | PASS | PASS |
 | Recon Drone | Summon or wildlife | Diving Detonation | Offensive | — | 2 HP to troops, 1 HP to vehicles, drone lost | PASS | PASS |
-| Gunslinger | USA · New Zealand | Split Shot | Offensive | 2 | One shot at each of two targets | PASS | PASS |
-| Gunslinger | USA · New Zealand | That's Not a Knife | Offensive | 3 | Lunges to the chosen hex and deals 2 HP | PASS | PASS |
-| Gunslinger | USA · New Zealand | Duck and Cover | Passive | — | Survives one lethal hit at 1 HP, not a second | PASS | Automatic |
+| Gunslinger | USA | Split Shot | Offensive | 2 | One shot at each of two targets | PASS | PASS |
+| Gunslinger | USA | That's Not a Knife | Offensive | 3 | Lunges to the chosen hex and deals 2 HP | PASS | PASS |
+| Gunslinger | USA | Duck and Cover | Passive | — | Survives one lethal hit at 1 HP, not a second | PASS | Automatic |
+| Toa | New Zealand | All on Me | Defensive | 3 | The shot at the Medic costs the Toa 1 HP | PASS | PASS |
+| Toa | New Zealand | I'll Eat You | Offensive | 2 | Removes a 1 HP enemy and restores 1 HP | PASS | PASS |
+| Toa | New Zealand | Māui's Hook | Offensive | 3 | Pulls the target next to him and deals 2 HP | PASS | PASS |
 | Gulag Warrior | Russia | Molotov Cocktail | Offensive | 4 | Fire lasts three rounds, burns occupants 1 HP and clears trees | PASS | PASS |
 | Gulag Warrior | Russia | Rage | Offensive | 3 | Three melee swings for up to 3 HP | PASS | PASS |
 | Gulag Warrior | Russia | Armour-Piercing Bullets | Offensive | 3 | 3 HP to a vehicle, troops refused | PASS | PASS |
