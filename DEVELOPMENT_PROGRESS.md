@@ -124,3 +124,7 @@
 ### v0.63 · Register Mongolia, roster, portraits and articulated mounted miniatures
 
 Milestone 1. Added append-only unit slots, both heroes, flag, selection and victory illustration, and mounted geometry. Roster, costs, miniature bounds and existing headless resolver tests passed. Next implement mounted fire, evasion and buff exclusions. No production changes.
+
+### v0.63 · Resolve mounted artillery and strike evasion through tactical orders
+
+Milestone 2. Rider fire, area previews, simultaneous projectiles, no-cover attacks, vehicle hit threshold, strike evasion and outside buff exclusions. Orders tested against vehicles, friendly fire, an empty border hex, excessive range and infantry rejection. Default arrow hit 4+. Next implement Temüjin.

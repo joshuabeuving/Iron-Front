@@ -15,7 +15,7 @@ descriptions.Medic=['Build adjacent. Heals adjacent friendly troops on foot by 1
 descriptions.Recon[1]='Hide for up to 3 rounds with movement reduced to 3. Firing or entering water breaks the cloak.'
 descriptions.Engineer[2]='Deploy next to the engineer for 3 rounds. Adjacent friendly shooters gain +1 damage.'
 const categories={
- Offensive:['✹','#983e36'],Defensive:['⬟','#24588d'],Support:['gaia','✚','#216344'],Movement:['mole','➜','#785613'],Summoning:['spirit','garden','✦','#6c438f'],Passive:['◇','#49525b']
+ Offensive:['✹','#983e36'],Defensive:['⬟','#24588d'],Support:['✚','#216344'],Movement:['➜','#785613'],Summoning:['✦','#6c438f'],Passive:['◇','#49525b']
 }
 const groups={
  Passive:['wind','indirect','spectral','scout','snakeHide',11,21,'Silent Hunter','Kiwi Endurance','Ghost Operative','duck','swim','tree','climb','disguise','I Am Groot','Toughen Up','One With the Earth','hopper','detect','beast'],
@@ -28,6 +28,7 @@ const ranges={triple:8,spirit:3,lance:5,fear:1,garden:3,gaia:5,possess:1,venom:2
  'Minigun Barrage':12,'Timber Clearance':1,'Russian Nuke':18,'Sandbag Deployment':1,'Last Stand':1,'Vehicle Sabotage':1,'Precision Sniper':18,'Airstrike':18,'Recon Drone':1,'Medic Transfer':1,'Anti-Personnel Mine':1,'Fire Squad':6,'Kukris Tornado':1,
  split:5,knife:2,molotov:4,rage:1,pierce:10,suppress:12,drown:1,sabotage:1,bite:1,swoop:3,detonate:3,summonEagle:3,summonShark:3,bunker:1}
 export function info(u,a){
+ if(a===-1)return {name:'TNT Arrow',key:'tnt',category:'Offensive',icon:'✹',color:'#983e36',description:'Standard attack · Any hex within 8 and all six neighbours. Independent 4+ for 1 HP per ground unit or structure. Friendly fire. Ignores obstacles. One combat action, no cooldown.',area:true,confirm:'Fire',action:'Select Area'}
  const name=skillsFor(u.name,u.i)[a], key=skillKey(u,a)
  const category=Object.keys(groups).find(c=>groups[c].includes(key))||'Offensive'
  const [icon,color]=categories[category],passive=category==='Passive'
