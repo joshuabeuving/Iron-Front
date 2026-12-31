@@ -1,10 +1,12 @@
-# Iron Front v0.66 — Leviathan & Naval
+# Iron Front v0.67 — Madagascar
 
 Iron Front is a Three.js tactical strategy game with standalone solo and local matches, asynchronous online matches and two-sided strategic campaigns.
 
 Mongolia brings the Steppe Rider, Temüjin and Baatar to standalone and campaign play. Select Mongolian Steppe to choose the wolf pack, Death Worm, both or neither. See [the development report](MONGOLIA.md) for combat rules, persistence, test coverage and playtest assumptions.
 
 The Naval tab in the army builder holds the Leviathan, an amphibious siege platform for every faction. All its costs, ranges and cooldowns are in the `naval` table at the top of `naval.js`. `leviathan.js` holds the model and its three forms.
+
+Madagascar — Black Gold is an amphibious invasion for any two factions. Its layout and the tables for the tanker, barrels, Domination start and burning oil are in `madagascar.js`. `carrier.js` and `chameleon.js` each hold the values and the models of the Armoured Assault Carrier and the Inferno Chameleon.
 
 Tap the Graphics mode button on the home screen, or the one in the corner of a battle, to switch between Modern and Retro RTS. The choice stays in this browser and never affects rules or saves. `retro.js` holds the second style and `tests/retro_art.py` redraws its pictures.
 
@@ -46,7 +48,9 @@ Set `STYLE=retro` to run any of the browser suites in Retro RTS mode. `STYLE=mix
 
 For persistent browser checks start a disposable development server in another shell with `IRON_TEST_DB="$(mktemp -d)/db" npm run dev`. Use a fresh database for repeated runs. `tests/naval_online.py` plays a naval battle between a Retro and a Modern client on the same server.
 
-`python3 tests/browser.py --balance` plays computer-only matches. `SHARD=0/4` runs a quarter of them, and `FLEET=1` puts a Leviathan in every army.
+`python3 tests/browser.py --invasion` checks Madagascar in the browser and `tests/madagascar_online.py` plays a landing between two clients. `node tests/madagascar_ai.js` lets the computer play both sides through the server rules. `MATCHES`, `MODES`, `SHARD` and `GRACE` change the sample.
+
+`python3 tests/browser.py --balance` plays computer-only matches. `SHARD=0/4` runs a quarter of them, `FLEET=1` puts a Leviathan in every army and `ONLY=madagascar` picks one battlefield.
 
 ```sh
 TEST_URL=http://127.0.0.1:3061 TEST_PIN=000 python3 tests/persistent.py

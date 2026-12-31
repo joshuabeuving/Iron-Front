@@ -127,6 +127,12 @@ The highlighted hexes, the tap handler and the rule that ran the ability each de
 | Leviathan | All | Satellite Freeze | Offensive | 4 | Freezes a line of three hexes through the next round | PASS | PASS |
 | Leviathan | All | Rocket Barrage | Offensive | 3 | Six missiles, two hits per HP | PASS | PASS |
 | Leviathan | All | Magnetic Pull | Offensive | 4 | Drags an enemy vehicle into water and sinks it | PASS | PASS |
+| Armoured Assault Carrier | Landing force, free | Active Protection System | Passive | — | At sea, intercepts abilities, displacement and freezing. Basic attacks still hit | PASS | Automatic |
+| Inferno Chameleon | Wildlife | Bite | Offensive | — | 2 HP to an adjacent unit | PASS | Neutral turn |
+| Inferno Chameleon | Wildlife | Invisibility | Passive | — | Hidden beyond five hexes until it attacks | PASS | Automatic |
+| Inferno Chameleon | Wildlife | Fire Spit | Offensive | 2 | 2 HP at range 3 | PASS | Neutral turn |
+| Inferno Chameleon | Wildlife | Tongue Snatch | Offensive | 3 | Pulls infantry up to two hexes on 5+ | PASS | Neutral turn |
+| Any infantry | Chameleon Adaptation | Invisibility | Defensive | — | Hidden beyond five hexes until the unit attacks | PASS | Button |
 | Steppe Wolf | Summon or wildlife | Pack Hunt | Offensive | — | 1 HP bite when controlled | PASS | PASS |
 | Mongolian Death Worm | Summon or wildlife | Eruption | Offensive | — | 3 HP bite when controlled | PASS | PASS |
 

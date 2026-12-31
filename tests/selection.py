@@ -58,7 +58,7 @@ with sync_playwright() as pw:
    selected=[x for x in p.evaluate(CARDS) if x['pressed']=='true']
    ok(len(selected)==1 and selected[0]['visible'] and selected[0]['loaded'] and selected[0]['current']==v['current'],f"{w} select {v['name']}")
   p.evaluate("run('showMap()')")
-  fields=screen('map',7)
+  fields=screen('map',8)
   ok(not {v['art'] for v in fields}&{v['art'] for v in factions},'locations never reuse faction art')
   a,c=[next(v for v in fields if v['id']==i) for i in ('highlandsPick','pacificPick')]
   ok(a['y']==c['y'] and 0<c['x']-a['x']-a['w']<20,f'{w}: Himalayan Highlands and Guadalcanal are not side by side')

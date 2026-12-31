@@ -77,7 +77,7 @@ export function service(transaction,table='battles',init=initial,advance=tactica
   return transaction(async c=>{
    if(op==='join')await c.query('INSERT INTO '+db+'(pin,id,blue,state) VALUES($1,$2,$3,$4) ON CONFLICT DO NOTHING',[pin,randomUUID(),key,JSON.stringify(init())])
    const read=['poll','summary','resume','recover'].includes(op)
-   const columns=op==='poll'?'id,revision,blue,red':'*'
+   const columns=op==='poll'?'id,pin,revision,blue,red':'*'
    const r=await c.query('SELECT '+columns+' FROM '+db+' WHERE pin=$1'+(read?'':' FOR UPDATE'),[pin])
    const row=r.rows[0]
    check(row&&(!id||id===row.id),404,'Save unavailable')

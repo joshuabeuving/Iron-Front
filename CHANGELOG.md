@@ -1,3 +1,14 @@
+# Iron Front v0.67 — Madagascar
+
+- New battlefield, Madagascar — Black Gold. One army lands from the sea and the other holds the island. Choose the landing side on the battlefield screen.
+- The landing force receives one free Armoured Assault Carrier per four land units. It carries four infantry, vehicles or heroes, stops special attacks while afloat, and fights on as a turret after unloading.
+- The Inferno Chameleon lives in a cave in the north. It bites, spits fire, pulls infantry with its tongue and is invisible beyond five hexes. The army that kills it unlocks Invisibility for its infantry. It can be switched off.
+- Explosive barrels surround two refineries. They can be targeted, damage everyone next to them and set each other off. The tanker blocks ships until it is destroyed, then leaves burning oil for three rounds.
+- In Domination on Madagascar, control points score from round 7 so the landing force has time to arrive.
+- The computer plays both the landing and the defence.
+- Online battles no longer get stuck on “Connection lost” after the opponent’s move. Waiting players previously had to reload the page.
+- Existing battles and campaigns carry on. No database migration is required.
+
 # Iron Front v0.66 — Leviathan & Naval
 
 - The army builder has a Naval tab. Its first unit is the Leviathan, an amphibious siege platform for every faction: 220 points, 5 HP, one per army, no unlock.

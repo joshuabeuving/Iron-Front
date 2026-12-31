@@ -17,6 +17,15 @@ neutralTurn=y=>{
  beastAttack(y)
  endRound()
 }
+chameleonTurn=()=>{
+ const c=lizard()
+ if(!c||c.lastActivation===round)return endRound()
+ c.lastActivation=round
+ const path=planInferno(c);c.spent=path.length
+ if(path.length)Object.assign(c,{q:path.at(-1).q,r:path.at(-1).r})
+ if(c.hp>0)infernoStrike(c)
+ if(phase===2)endRound()
+}
 let swap=()=>{
  side=1-side;attacker=1-attacker
  for(let v of [...units,...effects])if(v.s!==NEUTRAL)v.s=1-v.s

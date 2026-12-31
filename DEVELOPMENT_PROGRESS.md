@@ -264,3 +264,32 @@ The owner approved the release. main fast-forwarded from f1a23da to 9f90607 and 
 | `tests/browser.py --network` | FAIL before and after this work. It drives the peer-to-peer code that v0.61 removed |
 | Physical phone, live site, live database | NOT TESTED |
 | Release | BLOCKED until the owner approves. Nothing was pushed |
+
+## v0.67 · Madagascar — Black Gold
+
+- Units 24 (Inferno Chameleon) and 25 (Armoured Assault Carrier) are appended to the roster. Neither can be recruited. Saves stay on schema 61 and gain optional fields: `props` for barrels and tanker, `unlocked` for the Chameleon Adaptation, `veil` and `unveiled` per unit. Older saves load without them.
+- The Carrier reuses the Amphibious APC transport code. Its Active Protection System depends only on the terrain under it. It works on water and applies to abilities, displacement and freezing. Basic attacks and burning oil still hurt.
+- Units leave a Carrier only while it is on land. A Carrier lost at sea takes everyone aboard with it. On land, survivors lose 1 HP.
+- A Carrier on its own does not keep an army alive in Annihilation.
+- The tanker is one structure of three hexes with 6 HP. Barrels have 2 HP. One blast hurts a unit once per exploding stack.
+- Invisibility is a free action. It is unavailable in a round in which the unit has attacked. There is no reward if the beast dies in the wildlife phase.
+- Domination uses both refineries and the central road, and scores from round 7. In computer matches with scoring from round 1 the defenders won before the landing force arrived.
+- Molotov Cocktail still cannot target water, as on every other battlefield.
+- `server/store.js` left the PIN out of poll answers since v0.61. A waiting client could not poll again after its opponent moved. `tests/storage.js` now covers this.
+- The requested concept images were not in the session or the repository. The map and both models follow the written description.
+
+| Area | Result |
+|---|---|
+| `tests/madagascar.js`, `carrier.js`, `chameleon.js` | PASS, 18, 16 and 20 groups |
+| `tests/browser.py --invasion` in each mode | PASS, 72 checks each |
+| `tests/madagascar_online.py`: Retro against Modern on a local server | PASS |
+| 95 ability rules, 67 abilities by touch in each mode | PASS |
+| Computer against computer, Domination, 40 matches | 18 won by the landing force, 22 by the defenders |
+| Computer against computer, Annihilation, 36 matches | 19 won by the landing force, 3 by the defenders, 14 undecided after round 24 |
+| 92 regression matches on all battlefields, half with Leviathans, 24 on Madagascar | PASS, all finish |
+| Every existing node and browser suite, both modes, and the online suites | PASS |
+| `tests/browser.py --miniatures` in Retro | FAIL before and after this work. It counts details of the Modern models |
+| `tests/browser.py --network` | FAIL before and after this work. It drives the peer-to-peer code that v0.61 removed |
+| Physical phone | NOT TESTED |
+
+Balance note: the free Carriers favour the landing force when armies fight to the end. Fewer Carriers, less HP or a weaker turret are the obvious levers, all in `carrier.js`. The values follow the owner's specification and need a decision after playtests.

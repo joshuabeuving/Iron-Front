@@ -37,6 +37,11 @@ for(const pin of ['000','999']){
  row=await submit(active(),'order',move)
  const retry=await submit(active(),'order',move)
  assert.equal(row.revision,retry.revision)
+ // The waiting player only polls: that answer must be as complete as a resume, or their client cannot continue.
+ const waiting=1-active(),polled=await request(waiting,'poll',{id,revision:0})
+ assert.deepEqual(polled,await request(waiting,'resume',{id}))
+ assert.equal(polled.pin,pin)
+ assert.deepEqual(await request(waiting,'poll',{id,revision:polled.revision}),{unchanged:true})
  assert.equal(retry.battle.units.find(v=>v.uid===u.uid).spent,1)
  await assert.rejects(submit(active(),'order',{...move,action:randomUUID()}),{status:409})
  const results=await Promise.allSettled([0,1].map(()=>submit(active(),'order',play('next'))))
