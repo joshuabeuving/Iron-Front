@@ -128,3 +128,7 @@ Milestone 1. Added append-only unit slots, both heroes, flag, selection and vict
 ### v0.63 · Resolve mounted artillery and strike evasion through tactical orders
 
 Milestone 2. Rider fire, area previews, simultaneous projectiles, no-cover attacks, vehicle hit threshold, strike evasion and outside buff exclusions. Orders tested against vehicles, friendly fire, an empty border hex, excessive range and infantry rejection. Default arrow hit 4+. Next implement Temüjin.
+
+### v0.63 · Implement spirit possession, cavalry charge and fear orders
+
+Milestone 3. Added ghost detection and invulnerability, reversible allegiance, single spirit slot, charge and retreat planning with hazards, fear displacement and suppression. Deterministic order tests passed for possession outcomes, nationality, three lance damage bands, alternate landing and suppression with both priorities. Next implement Baatar and wildlife control.
