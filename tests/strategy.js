@@ -7,7 +7,7 @@ const features=new Set(JSON.parse(readFileSync('world.json')).map(v=>v[0]))
 for(const t of Object.values(territories)){
  assert(features.has(t.feature))
  accessSync(t.art)
- accessSync('terrain/preview-'+t.map+'.webp')
+ accessSync('terrain/field-'+t.map+'.webp')
 }
 export function make(solo=false,ids=countries,difficulty='Veteran'){
  const c=newCampaign();c.solo=solo

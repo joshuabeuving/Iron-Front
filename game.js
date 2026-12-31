@@ -1,5 +1,6 @@
 import {settings,steppeHex,gobi,MN,RIDER,GHOST,SNAKE,WOLF,WORM,STEPPE,acceptsBuff,mounted,warlord,hunter,balance as mb} from './steppe.js'
 import {command} from './command.js'
+import {factionArt} from './territories.js'
 import {info,armyDescription,inspectAbility} from './abilities.js'
 import {saves} from './saves.js'
 import {ISLANDS,RAIDER,SHARK,EAGLE,CROC,DRONE,factions,hopper,flying,summoned,armyUnit,originalNation,islandBriefs} from './definitions.js'
@@ -372,7 +373,32 @@ function showRoster(){buildStep='roster';let p=picks[buildSide],spent=p.reduce((
  label.onclick=()=>inspectAbility({name:n,i},a,'',null)
  label.onkeydown=e=>{if(e.key==='Enter'||e.key===' ')label.click()}
 });c.querySelector('.minus').disabled=!p[i];c.querySelector('.plus').disabled=spent+unitCost(i,$(factionId()).value)>budget(buildSide)||count>=20||((i===4||i===5)&&p[i]>=1);c.querySelector('.minus').onclick=()=>{p[i]--;showRoster();saveRoster()};c.querySelector('.plus').onclick=()=>{p[i]++;showRoster();saveRoster()};$('cards').append(c)}$('buildNext').hidden=false;$('buildNext').disabled=!count;$('buildNext').textContent='Confirm army'}
-function showMap(){if(victoryMode==='siege'){$('map').value='fort';buildStep='map';$('buildNext').onclick();return}buildStep='map';$('buildTitle').textContent='Choose battlefield';$('buildBody').innerHTML='<div id="factions"><button id="snowPick">Arctic Outpost</button><button id="grassPick">Aotearoa River Valley</button><button id="tulip">Dutch Tulip Fields</button><button id="amazonPick">Amazon Frontier</button><button id="highlandsPick">Himalayan Highlands</button><button id="pacificPick">Guadalcanal</button><button id="steppePick">Mongolian Steppe</button></div><label hidden id="packLabel">Steppe wildlife <select id="packChoice"></select></label><label hidden id="wildSetting"><input id="wildCheck" type="checkbox" checked> Saltwater crocodiles · two channel patrols</label><div hidden id="yetiSetting"><label><input id="yetiToggle" type="checkbox" checked> Neutral Yeti</label><small>Patrols the valley after combat. Detects troops within 5 hexes. Disable for competitive play.</small></div><p id="mapChoice"></p>';yetiEnabled=true;$('yetiToggle').onchange=e=>yetiEnabled=e.target.checked;$('highlandsPick').onclick=()=>choose('highlands');wildlifeEnabled=true;$('wildCheck').onchange=e=>wildlifeEnabled=e.target.checked;$('pacificPick').onclick=()=>choose(PACIFIC);for(const [id,title] of Object.entries(settings))$('packChoice').add(new Option(title,id));packMode='natural';$('packChoice').onchange=e=>packMode=e.target.value;$('steppePick').onclick=()=>choose(STEPPE);function choose(m){$('packLabel').hidden=m!==STEPPE;$('wildSetting').hidden=m!==PACIFIC;$('map').value=m;$('yetiSetting').hidden=m!=='highlands';$('mapChoice').textContent=m===STEPPE?'Mongolian Steppe':m===PACIFIC?'Selected: Guadalcanal':m==='highlands'?'Selected: Himalayan Highlands':m==='dutch'?'Selected: Dutch Tulip Fields':m==='snow'?'Selected: Arctic Outpost':m==='amazon'?'Selected: Amazon Frontier':'Selected: Aotearoa River Valley';$('buildNext').disabled=false} $('tulip').onclick=()=>choose('dutch');$('snowPick').onclick=()=>choose('snow');$('grassPick').onclick=()=>choose('grass');$('amazonPick').onclick=()=>choose('amazon');$('buildNext').hidden=false;$('buildNext').textContent=storage?.active?'Confirm battlefield':'Deploy armies';choose($('map').value)}
+function showMap(){
+ if(victoryMode==='siege'){$('map').value='fort';buildStep='map';$('buildNext').onclick();return}
+ buildStep='map';$('buildTitle').textContent='Choose battlefield'
+ $('buildBody').innerHTML='<div id="factions"></div><label hidden id="packLabel">Steppe wildlife <select id="packChoice"></select></label><label hidden id="wildSetting"><input id="wildCheck" type="checkbox" checked> Saltwater crocodiles · two channel patrols</label><div hidden id="yetiSetting"><label><input id="yetiToggle" type="checkbox" checked> Neutral Yeti</label><small>Patrols the valley after combat. Detects troops within 5 hexes. Disable for competitive play.</small></div><p id="mapChoice"></p>'
+ for(const [id,m,title] of battlefields){
+  const b=document.createElement('button')
+  b.id=id;b.dataset.map=m
+  pictureCard(b,title,'terrain/field-'+m+'.webp')
+  b.onclick=()=>choose(m)
+  $('factions').append(b)
+ }
+ yetiEnabled=wildlifeEnabled=true;packMode='natural'
+ $('yetiToggle').onchange=e=>yetiEnabled=e.target.checked
+ $('wildCheck').onchange=e=>wildlifeEnabled=e.target.checked
+ for(const [id,title] of Object.entries(settings))$('packChoice').add(new Option(title,id))
+ $('packChoice').onchange=e=>packMode=e.target.value
+ function choose(m){
+  $('map').value=m
+  $('packLabel').hidden=m!==STEPPE;$('wildSetting').hidden=m!==PACIFIC;$('yetiSetting').hidden=m!=='highlands'
+  $('mapChoice').textContent='Selected: '+battlefields.find(v=>v[1]===m)[2]
+  for(const b of $('factions').children)b.setAttribute('aria-pressed',String(b.dataset.map===m))
+  $('buildNext').disabled=false
+ }
+ $('buildNext').hidden=false;$('buildNext').textContent=storage?.active?'Confirm battlefield':'Deploy armies'
+ choose($('map').value)
+}
 function waitArmy(){buildStep='wait';$('buildTitle').textContent='Waiting for opponent';$('buildBody').textContent='Your army is ready.';$('buildNext').hidden=true}
 $('buildNext').onclick=()=>{
  if(storage?.active){
@@ -684,7 +710,7 @@ function escortLeader(u){return units.find(v=>v.name==='Jackson'&&v.s===u.s&&v.h
 function formationPlan(u,t){if(u.name!=='Jackson'||u.escort<=round||!u.escortIds)return [];let o=tile(u.q,u.r),out=[];for(const j of u.escortIds){let v=units[j];if(!v||v.hp<=0||v.carrier||dist(v,u)!==1)continue;let p=tile(v.q,v.r);let dest=tiles.find(h=>Math.hypot(h.x-(p.x+t.x-o.x),h.z-(p.z+t.z-o.z))<.1);if(!dest||blocked(v,dest)||dest.rock&&!climbs(v)||dest.tree&&!highlander(v)||v.used||!Number.isFinite(movementCost(v,dest)))return null;out.push([v,dest])}return out}
 function refreshRage(){for(const u of units){let active=acceptsBuff(u)&&u.hp>0&&units.some(v=>v!==u&&v.name==='Manaia'&&v.s===u.s&&v.hp>0&&v.rage>round&&dist(v,u)===1);if(active&&!u.rageHP){u.rageHP=1;u.max++;u.hp++}else if(!active&&u.rageHP){u.rageHP=0;u.max--;if(u.hp>0)u.hp=Math.max(1,u.hp-1)}}}
 
-var placement;var resultScreen;function battleResult(){if(!finished||setup){resultScreen?.remove();resultScreen=null;return}if(resultScreen)return;let alive=[0,1].map(s=>units.some(u=>u.s===s&&u.hp>0&&armyUnit(u)));let w=/blue/i.test(winnerText)?0:/red/i.test(winnerText)?1:/draw/i.test(winnerText)?null:alive[0]&&!alive[1]?0:alive[1]&&!alive[0]?1:null;let viewer=mode==='online'?role:0;let faction=w===null?'':$(w?'f2':'f1').value;let art={Mongolia:'victory-mongolia.jpg',[ISLANDS]:'victory-solomons.jpg','USA':'victory-usa.jpg','Russia':'victory-russia-2.jpg','New Zealand':'victory-aotearoa-2.jpg',Nepal:'victory-nepal.jpg'}[faction];let el=document.createElement('div');resultScreen=el;el.style.cssText='position:fixed;inset:0;z-index:10000;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;padding:24px;box-sizing:border-box;color:white;text-align:center;background:#111';if(art)el.style.backgroundImage='linear-gradient(transparent 25%,rgba(0,0,0,.92)),url('+art+')';el.style.backgroundSize='cover';el.style.backgroundPosition=faction==='Nepal'?'28% center':'center';let h=document.createElement('h1');h.textContent=w===null?'DRAW':mode==='local'?(w?'RED VICTORY':'BLUE VICTORY'):w===viewer?'VICTORY':'DEFEAT';h.style.cssText='font-size:clamp(36px,9vw,76px);letter-spacing:4px;color:'+(w!==null&&mode!=='local'&&w!==viewer?'#ff7979':'#f2d18a')+';text-shadow:0 3px 8px black;margin:0';if(['Nepal',ISLANDS].includes(faction)){let flag=faction===ISLANDS?islandFlag():flagImage();flag.style.height='76px';el.append(flag)}el.append(h);let p=document.createElement('p');p.textContent=(faction||'Neither faction')+' • Round '+round+' • '+vp.join(' : ');el.append(p);let b=document.createElement('button');b.textContent='Return to main menu';b.onclick=()=>location.reload();el.append(b);document.body.append(el)}function sandArea(u,t,rot){
+var placement;var resultScreen;function battleResult(){if(!finished||setup){resultScreen?.remove();resultScreen=null;return}if(resultScreen)return;let alive=[0,1].map(s=>units.some(u=>u.s===s&&u.hp>0&&armyUnit(u)));let w=/blue/i.test(winnerText)?0:/red/i.test(winnerText)?1:/draw/i.test(winnerText)?null:alive[0]&&!alive[1]?0:alive[1]&&!alive[0]?1:null;let viewer=mode==='online'?role:0;let faction=w===null?'':$(w?'f2':'f1').value;let art=factionArt[faction];let el=document.createElement('div');resultScreen=el;el.style.cssText='position:fixed;inset:0;z-index:10000;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;padding:24px;box-sizing:border-box;color:white;text-align:center;background:#111';if(art)el.style.backgroundImage='linear-gradient(transparent 25%,rgba(0,0,0,.92)),url('+art+')';el.style.backgroundSize='cover';el.style.backgroundPosition=faction==='Nepal'?'28% center':'center';let h=document.createElement('h1');h.textContent=w===null?'DRAW':mode==='local'?(w?'RED VICTORY':'BLUE VICTORY'):w===viewer?'VICTORY':'DEFEAT';h.style.cssText='font-size:clamp(36px,9vw,76px);letter-spacing:4px;color:'+(w!==null&&mode!=='local'&&w!==viewer?'#ff7979':'#f2d18a')+';text-shadow:0 3px 8px black;margin:0';if(['Nepal',ISLANDS].includes(faction)){let flag=faction===ISLANDS?islandFlag():flagImage();flag.style.height='76px';el.append(flag)}el.append(h);let p=document.createElement('p');p.textContent=(faction||'Neither faction')+' • Round '+round+' • '+vp.join(' : ');el.append(p);let b=document.createElement('button');b.textContent='Return to main menu';b.onclick=()=>location.reload();el.append(b);document.body.append(el)}function sandArea(u,t,rot){
  let o=tile(u.q,u.r),p=tile(t.q,t.r)
  let angle=(rot+Math.round(Math.atan2(p.z-o.z,p.x-o.x)*3/Math.PI))*Math.PI/3
  let dirs=[-2,-1,0,1,2].map(j=>angle+j*Math.PI/3)
@@ -796,7 +822,7 @@ function collapseHouse(t){if(headless){Object.assign(t,{houseHP:0,building:false
 function shootHouse(u,t){if(u.i===RIDER||wildlife(u)||u.buried||u.suppressed===round)return;if(requesting())return requestOrder('house',u,t);if(u.name==='Arjun'||!t.building||u.carrier||u.used||u.s!==side||phase!==1||summoned(u)||u.name==='Jackson'||combatStyle!=='shoot'||!amphibious(u)&&!hopper(u)&&tile(u.q,u.r).water||dist(u,t)<1||dist(u,t)>aiRange(u))return;let path=shotPath(u,t);if(path.some(p=>p.rock||p.building)){say('Shot blocked');return}let a=die(),hit=a>=(u.i===3?3:4)&&(!path.some(p=>p.tree)||a===6);revealAttack(u,false);u.used=true;u.cloak=0;u.revealed=round+1;revealAttack(u,false);faceUnit(u,t);combatFX(u.i===6?'tank':u.i===3?'sniper':'rifle',u,t,null);if(hit){t.houseHP-=u.i===6?2:1;if(t.houseHP<=0)collapseHouse(t)}say(hit?(t.building?'Building damaged: '+t.houseHP+' HP':'Building destroyed; occupant exposed'):'Shot missed building');showRoll({id:Date.now()+'-'+(++rollSerial),s:u.s,attacker:attackLabel(u),defender:'Building',melee:false,a,hit,damage:hit})}
 function refreshHouses(){for(const t of tiles){if(t.cap)t.cap.visible=!occupant(t);if(!t.building)continue;let v=occupant(t);if(v&&!identified(v,feedbackViewer()))v=null;t.houseRing.visible=!!v;if(v)t.houseRing.material.color.setHex(v.s?0xb94f42:0x3979bd);t.fortification.visible=!!v;if(v){let color=v.s?0xb94f42:0x3979bd;t.teamPanels.forEach(m=>m.material.color.setHex(color));}t.houseBars.forEach((b,j)=>b.material.color.setHex(j<t.houseHP?0x73bd65:0x513b36))}for(const u of units){if(u.hp>0){if(!u.travel)u.g.position.y=footing(u);}}}
 
-function showVictoryMode(){buildStep='victory';$('buildTitle').textContent='Choose victory mode';$('buildBody').innerHTML='';for(const [id,title,desc] of [['siege','Siege','Storm or hold the citadel'],['annihilation','Annihilation','Eliminate every enemy unit'],['domination','Domination','Capture three objectives; first to 10 VP'],['ctf','Capture the Flag','Extract the neutral flag twice']]){let b=document.createElement('button');b.style.cssText='display:block;width:100%;padding:20px;margin:12px 0';b.textContent=title+' — '+desc;b.onclick=()=>{victoryMode=id;let chooseRole=s=>{attacker=s;if(storage?.active)return showMap();showFaction()};
+function showVictoryMode(){buildStep='victory';$('buildTitle').textContent='Choose victory mode';$('buildBody').innerHTML='';for(const [id,title,desc] of [['siege','Siege','Storm or hold the citadel'],['annihilation','Annihilation','Eliminate every enemy unit'],['domination','Domination','Capture three objectives; first to 10 VP'],['ctf','Capture the Flag','Extract the neutral flag twice']]){let b=document.createElement('button');b.style.cssText='display:block;width:100%;padding:20px;margin:12px 0';b.textContent=title+' — '+desc;if(id==='siege'){pictureCard(b,b.textContent,'terrain/field-fort.webp');b.classList.add('siegeCard')}b.onclick=()=>{victoryMode=id;let chooseRole=s=>{attacker=s;if(storage?.active)return showMap();showFaction()};
 if(id!=='siege')return chooseRole(0);
 $('buildBody').innerHTML='<button id="attack">Attack · 1,250</button> <button id="defend">Defend · 1,000</button>';
 $('attack').onclick=()=>chooseRole(0);$('defend').onclick=()=>chooseRole(1)};$('buildBody').append(b)}$('buildNext').hidden=true}
@@ -825,7 +851,7 @@ function refreshWrecks(){
 let aiDifficulty='Veteran';
 const aiArmies={Mongolia:defs.map(d=>+([0,1,2,4,5,RIDER].includes(d.i))+(d.i===3?1:0)), [ISLANDS]:[1,1,1,0,1,1,0,0,0,0,0,1,0,0,2],Nepal:[1,1,1,0,1,1,0,0,0,0,0,1,2,0],Russia:[2,1,1,0,0,1,1,0,0,0,1,1],USA:[1,1,1,1,1,0,1,0,0,1,0,1],'New Zealand':[1,1,1,1,1,1,0,1,0,1,0,1]};
 const doctrines={Mongolia:{cover:1.6,advance:1.8,support:2,objective:3},[ISLANDS]:{cover:2,advance:1.55,support:2,objective:3},Nepal:{cover:3,advance:1.35,support:2,objective:3},Russia:{cover:1.2,advance:1.3,support:1.8,objective:2.5},USA:{cover:1.7,advance:1,support:1.3,objective:2.8},'New Zealand':{cover:3,advance:1.4,support:.8,objective:3.4}};
-function showOpponent(){buildStep='opponent';$('buildTitle').textContent='Choose your opponent';let body=$('buildBody');body.innerHTML='';let panel=document.createElement('div');panel.style.cssText='display:grid;gap:12px;width:100%;box-sizing:border-box';body.append(panel);for(const f of Object.keys(flags)){let b=document.createElement('button');factionCard(b,f,true);b.style.cssText='width:100%;min-height:60px;font-size:18px;font-weight:650';b.onclick=()=>{$('f2').value=f;paint()};panel.append(b);b.dataset.faction=f}let d=document.createElement('div');d.textContent='Difficulty';d.style.cssText='margin-top:8px;font-size:16px';panel.append(d);let levels=document.createElement('div');levels.style.cssText='display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;width:100%';panel.append(levels);for(const level of ['Recruit','Veteran','Elite']){let b=document.createElement('button');b.textContent=level;b.style.cssText='width:100%;min-height:48px;font-size:15px';b.dataset.level=level;b.onclick=()=>{aiDifficulty=level;paint()};levels.append(b)}function paint(){for(const b of panel.querySelectorAll('button[data-faction],button[data-level]')){let active=b.dataset.faction===$('f2').value||b.dataset.level===aiDifficulty;b.style.background=active?'#62794c':'';b.style.borderColor=active?'#d4c7a2':'';b.setAttribute('aria-pressed',String(active))}picks[1]=aiArmies[$('f2').value].slice()}paint();let go=document.createElement('button');go.textContent=victoryMode==='siege'?'Deploy at the citadel':'Choose battlefield →';go.style.cssText='width:100%;min-height:56px;margin-top:8px;font-size:17px;font-weight:650';go.onclick=showMap;panel.append(go);$('buildNext').hidden=true}
+function showOpponent(){buildStep='opponent';$('buildTitle').textContent='Choose your opponent';let body=$('buildBody');body.innerHTML='';let panel=document.createElement('div');panel.className='cardGrid';body.append(panel);for(const f of Object.keys(flags)){let b=document.createElement('button');factionCard(b,f,true);b.onclick=()=>{$('f2').value=f;paint()};panel.append(b);b.dataset.faction=f}let d=document.createElement('div');d.textContent='Difficulty';d.style.cssText='grid-column:1/-1;margin-top:8px;font-size:16px';panel.append(d);let levels=document.createElement('div');levels.style.cssText='display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;width:100%;grid-column:1/-1';panel.append(levels);for(const level of ['Recruit','Veteran','Elite']){let b=document.createElement('button');b.textContent=level;b.style.cssText='width:100%;min-height:48px;font-size:15px';b.dataset.level=level;b.onclick=()=>{aiDifficulty=level;paint()};levels.append(b)}function paint(){for(const b of panel.querySelectorAll('button[data-faction],button[data-level]')){let active=b.dataset.faction===$('f2').value||b.dataset.level===aiDifficulty;if(b.dataset.level){b.style.background=active?'#62794c':'';b.style.borderColor=active?'#d4c7a2':''}b.setAttribute('aria-pressed',String(active))}picks[1]=aiArmies[$('f2').value].slice()}paint();let go=document.createElement('button');go.textContent=victoryMode==='siege'?'Deploy at the citadel':'Choose battlefield →';go.style.cssText='grid-column:1/-1;width:100%;min-height:56px;margin-top:8px;font-size:17px;font-weight:650';go.onclick=showMap;panel.append(go);$('buildNext').hidden=true}
 function aiOrder(u){return phase===0?(summoned(u)?-2:amphibious(u)?-1:u.i===6?0:u.i===8?1:u.i===2?3:2):(u.i===8?0:u.name==='Maxim'||u.name==='Manaia'?1:u.i===1||u.i===2?2:3)}
 function aiEnemies(){return units.filter(v=>v.i!==GHOST&&v.s===0&&v.hp>0&&(identified(v,1)||disguised(v,1)&&v.observed===round))}
 function aiFriends(){return units.filter(v=>v.s===1&&v.hp>0&&!v.carrier)}
@@ -2421,12 +2447,28 @@ function flagImage(){
  img.src='nepal.svg';img.alt='Nepal';img.className='flag59'
  return img
 }
+// Selection order. Himalayan Highlands and Guadalcanal share a row.
+const battlefields=[['snowPick','snow','Arctic Outpost'],['grassPick','grass','Aotearoa River Valley'],['tulip','dutch','Dutch Tulip Fields'],
+ ['amazonPick','amazon','Amazon Frontier'],['highlandsPick','highlands','Himalayan Highlands'],['pacificPick',PACIFIC,'Guadalcanal'],['steppePick',STEPPE,'Mongolian Steppe']]
+// Every faction, opponent and battlefield card has this one structure.
+function pictureCard(button,title,art,flag){
+ button.type='button';button.classList.add('pictureCard')
+ const img=new Image();img.src=art;img.alt='';img.className='cardArt';img.decoding='async'
+ const label=document.createElement('span');label.className='cardTitle'
+ if(flag)label.append(flag)
+ label.append(document.createTextNode(title))
+ button.replaceChildren(img,label)
+}
 function factionCard(button,f,opponent=false){
- if(f===ISLANDS){button.className='solomonCard';button.append(islandFlag(),document.createTextNode(f));return}
- if(f!=='Nepal'){button.textContent=flags[f]+' '+f;return}
- button.className='nepalCard'
- if(opponent)button.id='opponentNepal'
- button.append(flagImage(),document.createTextNode('Nepal'))
+ const {flag,flagAsset}=factions[f]
+ let mark
+ if(f==='Nepal')mark=flagImage()
+ else if(flagAsset)mark=islandFlag()
+ else{mark=document.createElement('i');mark.textContent=flag}
+ mark.classList.add('cardFlag')
+ pictureCard(button,f,factionArt[f],mark)
+ button.dataset[opponent?'faction':'nation']=f
+ if(opponent)button.id='opponent'+f.replaceAll(' ','')
 }
 function spotted(u,viewer){
  return units.some(v=>v.s===viewer&&v.hp>0&&!v.buried&&!v.carrier&&dist(v,u)===1)

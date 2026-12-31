@@ -186,7 +186,7 @@ Solo saves live in this browser. Online saves use a separate campaign PIN. Tap t
    const reason=blocked||(focus==='AV'?'Avalon unlocks after total conquest':owner===s?'Already controlled':!p.army.length?'Recruit a permanent unit first':!owned(c,s).length?'Recovery required':'')
    node(box,'h2',label(focus))
    const img=node(box,'img')
-   img.src='terrain/preview-'+region.map+'.webp';img.alt=maps[region.map]+' battlefield';img.className='homeland'
+   img.src='terrain/field-'+region.map+'.webp';img.alt=maps[region.map]+' battlefield';img.className='homeland'
    node(box,'p',maps[region.map]+' · '+(focus==='AV'?(c.stage==='conquest'?'Locked':'Final stronghold'):team(owner)+' control'+(owner===null?' · No income':' · 250 pts/round')+'\nNative forces · '+region.name+'\nUnlocks '+region.unitName))
    if(!c.finished){
     button(box,'Launch Invasion',()=>send('invade',{target:focus}),reason,'primary')

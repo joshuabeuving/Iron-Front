@@ -17,6 +17,8 @@ export function registerTerritory(name,f,region){
   specialist:f.specialist,unitName:defs[f.specialist]?.name,heroes:f.heroes,ai:f.doctrines||name,art:'victory-'+art+(['aotearoa','russia'].includes(art)?'-2':'')+'.jpg'}
 }
 for(const [name,f] of Object.entries(factions))registerTerritory(name,f,regions[f.territory])
+// One source for faction portraits in menus, the atlas and victory screens.
+export const factionArt=Object.fromEntries(Object.values(territories).map(v=>[v.name,v.art]))
 export const avalon={id:'AV',name:'Avalon',x:490,y:191,map:'fort',flag:'⚑'}
 export const maps={steppe:'Mongolian Steppe',amazon:'Amazon Frontier',grass:'Aotearoa River Valley',snow:'Arctic Outpost',highlands:'Himalayan Highlands',guadalcanal:'Guadalcanal',fort:'Siege Citadel',dutch:'Dutch Tulip Fields'}
 export const modes={annihilation:'Annihilation',domination:'Domination',ctf:'Capture the Flag',siege:'Siege'}

@@ -4,7 +4,7 @@
  const wait=async ready=>{for(let n=0;n<180&&!ready();n++)await new Promise(r=>setTimeout(r,90));ok(ready(),'animation settled')}
  renderer.setAnimationLoop(null);graphics.value='balanced';mode='local'
  beginBuilder();showFaction()
- $('factions').querySelector('.solomonCard').click()
+ $('factions').querySelector('[data-nation="Solomon Islands"]').click()
  ok($('f1').value===ISLANDS&&factions[ISLANDS].territory==='SB','flag and territory')
  ok(defs.filter(d=>available(d.i,ISLANDS)).map(d=>d.i).join()==='0,1,2,3,4,5,6,7,11,14','roster')
  ok([RAIDER,4,5].map(i=>unitCost(i,ISLANDS)).join()==='100,200,175','costs')

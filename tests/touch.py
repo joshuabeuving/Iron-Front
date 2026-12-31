@@ -18,7 +18,7 @@ def exercise(page, pacific=False):
     page.tap('#local')
     page.tap('#buildBody button:nth-child(2)')
     for team in [0, 1]:
-        page.tap('#factions .solomonCard' if pacific else '#factions .nepalCard')
+        page.tap('#factions [data-nation="Solomon Islands"]' if pacific else '#factions [data-nation=Nepal]')
         page.tap('#cards article:last-child .plus')
         page.tap('#tabs button:nth-child(2)')
         hero = page.locator('#cards article:first-child canvas')

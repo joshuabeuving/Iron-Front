@@ -81,7 +81,7 @@ def exercise(p, q, nepal=False, pacific=False):
 
 def highlands(p, q, run, wait):
     for tab, i in [(q, 1), (p, 0)]:
-        tab.tap('#factions .nepalCard')
+        tab.tap('#factions [data-nation=Nepal]')
         picks = [1,0,0,0,1,1,i,0,0,0,0,0,1-i,0]
         run(tab, f"picks[{i}]={picks};$('buildNext').onclick()")
         if i:
@@ -187,7 +187,7 @@ def highlands(p, q, run, wait):
 
 def islands(p, q, run, wait):
     for tab, i in [(q, 1), (p, 0)]:
-        tab.tap('#factions .solomonCard')
+        tab.tap('#factions [data-nation="Solomon Islands"]')
         run(tab, f"picks[{i}]=[0,0,0,0,1,1,0,0,0,0,0,0,0,0,1];$('buildNext').onclick()")
         if i:
             wait(p, '!!remoteArmy')
