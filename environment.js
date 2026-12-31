@@ -1,3 +1,4 @@
+import {gobi} from './steppe.js'
 import * as T from 'three';
 
 // Texture objects are shared by all rebuilds, including incoming multiplayer states.
@@ -24,6 +25,7 @@ export function surface(id,ultra){
  return {map:photo(id),normalMap:ultra?photo(id,true):null}
 }
 export function groundType(map,t){
+ if(map==='steppe'&&gobi(t.q,t.r))return 'aerial_ground_rock'
  if(t.beach)return 'aerial_ground_rock'
  if(t.water||t.bridge)return map==="amazon"?"leafy_grass":"grass"
  if(map==='snow')return 'snow_02'
@@ -71,7 +73,7 @@ function gorge(z){
 
 // Irregular ridgelines beyond the playable cells give the board a landscape horizon.
 export function outskirts(world,map,ultra,rand){
- const snow=map==='snow',dry=map==='fort',flat=map==='dutch'
+ const snow=map==='snow',dry=map==='fort'||map==='steppe',flat=map==='dutch'
  const size=ultra?168:84
  const plane=new T.PlaneGeometry(205,205,size,size)
  plane.rotateX(-Math.PI/2)
@@ -158,7 +160,7 @@ export function clearScenery(t){
  t.scenery=[]
 }
 export function plant(world,tiles,map,ultra,rand,width){
- const trunks=[],crowns=[],branches=[],shrubs=[],blades=[],stones=[],pine=map==='snow'||map==='highlands',tropical=map==='amazon',dry=map==='fort'
+ const trunks=[],crowns=[],branches=[],shrubs=[],blades=[],stones=[],pine=map==='snow'||map==='highlands',tropical=map==='amazon',dry=map==='fort'||map==='steppe'
  for(const t of tiles){
   const {q,r,x,z}=t
   const rng=i=>rand(q,r,200+i)

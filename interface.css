@@ -51,3 +51,4 @@ body:has(#saveBar:not([hidden])) #command{padding-top:57px}
 #command .homeland{height:auto;aspect-ratio:64/35;background:#0d222a}
 #command aside small{margin:4px 0}
 #command :is(header,article,.resources) p{line-height:1.55}
+#factions #steppePick{background:linear-gradient(#14201b33,#111a1ade),url("terrain/preview-steppe.webp") center/cover}

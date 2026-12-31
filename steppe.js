@@ -31,3 +31,13 @@ export const steppeBriefs={
  'Steppe Wolf':['Steppe wildlife.','Hunts lone troops within 6. Adjacent bite deals 1 HP.'],
  'Mongolian Death Worm':['Mythical wildlife.','Patrols underground, surfaces to strike adjacent ground targets for 3 HP. Detection radius 4.']
 }
+export const settings={natural:'Natural · Wolf pack',mythical:'Mythical · Death Worm',extreme:'Extreme · Both',off:'Disabled'}
+export function steppeHex(q,r,rand){
+ const x=Math.min(q,34-q),y=Math.min(r,24-r)
+ const building=[[8,7],[9,8],[10,7],[14,2],[15,3]].some(([a,b])=>x===a&&y===b)
+ const open=x<4||[5,12].includes(y)||x===17||building||y===9&&x===15
+ const n=rand(x,y,367)
+ return {building,river:false,bridge:false,fence:false,farm:false,tree:!open&&n>.975,
+  rock:!open&&n<.071,bush:!open&&n>.9&&n<=.975}
+}
+export const gobi=(q,r)=>Math.cos((q-17)*.35)+Math.sin(Math.abs(r-12)*.54)+Math.abs(r-12)*.14>1.5

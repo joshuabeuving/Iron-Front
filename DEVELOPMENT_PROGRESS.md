@@ -136,3 +136,7 @@ Milestone 3. Added ghost detection and invulnerability, reversible allegiance, s
 ### v0.63 · Implement snake ambush, wildlife allegiance and underground orders
 
 Milestone 4. Added snake model, poison, healing, wildlife ward and control, dig and surface orders, trails and explosive saves. Tests passed for snake lunge, poison schedule, Yeti control, rejection below threshold, underground travel below occupied land, surfacing costs, and legacy actions. Next build Steppe terrain and neutral turns.
+
+### v0.63 · Build Mongolian Steppe, gers and selectable wildlife patrols
+
+Milestone 5. Symmetric open deployment lanes, ger settlements, dry grassland and Gobi zones. Added four settings and one neutral activation per round. Restored all settings through ten phase changes. Fixed missing ger occupation panels after a failed browser render and generated the map thumbnail from Chromium. Next add AI tactics.

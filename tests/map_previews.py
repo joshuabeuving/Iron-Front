@@ -11,7 +11,7 @@ with sync_playwright() as pw:
  p.route('**/three.module.js',lambda route:route.fulfill(path='node_modules/three/build/three.module.js',content_type='application/javascript',headers={'Access-Control-Allow-Origin':'*'}))
  p.route('**/game.js',lambda r:r.fulfill(body=Path('game.js').read_text().replace('/* browser harness */','renderer.setAnimationLoop(null); window.run=x=>eval(x)'),content_type='application/javascript'))
  p.goto(os.getenv('TEST_URL','http://127.0.0.1:3062'))
- for terrain in ['snow','highlands','amazon','guadalcanal','grass','fort']:
+ for terrain in ['snow','highlands','amazon','guadalcanal','grass','fort','steppe']:
   p.evaluate("""m=>run("setup=true;graphics.value='ultra';$('map').value='"+m+"';victoryMode='"+(m==='fort'?'siege':'annihilation')+"';build()")""",terrain)
   p.wait_for_timeout(600)
   img=p.evaluate("""()=>run(`renderer.setPixelRatio(1);renderer.setSize(640,350);camera.aspect=640/350;camera.updateProjectionMatrix();camera.position.set(6,23,19);camera.lookAt(-1,0,-1);renderer.render(scene,camera);renderer.domElement.toDataURL('image/webp',.86)`)""")

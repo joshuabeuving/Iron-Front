@@ -521,6 +521,25 @@ export function miniature(i,s,faction,name,appearance,terrain,ultra){
  if(i===YETI){kit.team=0xd6ac60;plinth(g,kit,h);beast(g,kit,h);bake(g,kit);return g}
  plinth(g,kit,h)
  if(i===SNAKE||i===WORM)serpent(g,h,i===WORM)
+ else if(i===WOLF){
+  const hide=0x817567
+  h.oval(g,hide,0,.423,0,.179,.19,.448)
+  h.oval(g,0xbfb8a8,0,.556,.29,.198,.238,.21)
+  h.oval(g,hide,0,.721,.405,.177,.154,.181)
+  h.oval(g,0xc0ad95,0,.67,.569,.103,.08,.129)
+  h.oval(g,0x20201f,0,.69,.684,.06,.044,.032)
+  for(const s of [-1,1]){
+   h.oval(g,0xffbb33,.104*s,.749,.534,.029,.019,.016)
+   h.oval(g,hide,s*.113,.845,.334,.057,.118,.049).rotation.z=-s*.32
+   for(const d of [-1,1]){
+    const leg=group(g,'wolfLeg',s*.101,.41,d*.266,true)
+    leg.userData.direction=d*s
+    h.rod(leg,hide,[0,0,0],[0,-.317,0],.053)
+    h.oval(leg,0xc0ad95,0,-.326,.04,.056,.04,.084)
+   }
+  }
+  h.oval(g,hide,0,.35,-.466,.082,.08,.284).rotation.x=-.48
+ }
  else if(mounted(kit))cavalry(g,kit,appearance,h)
  else if(foot({i}))infantry(g,kit,appearance,h)
  else{

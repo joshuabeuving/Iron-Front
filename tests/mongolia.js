@@ -88,3 +88,14 @@ assert.equal(controlled.units[2].handler,b.units[0].uid)
 assert(!controlled.units[0].cool?.[1])
 b.units[2].hp=2
 assert.throws(()=>order(b,1,b.units[2]))
+import {WOLF,WORM,STEPPE} from '../steppe.js'
+for(const [packMode,ws] of Object.entries({off:[],natural:[WOLF,WOLF,WOLF],mythical:[WORM],extreme:[WOLF,WOLF,WOLF,WORM]})){
+ let st=board(4,5,'USA',STEPPE,{packMode})
+ assert.deepEqual(st.units.slice(2).map(u=>u.i),ws)
+ for(let j=0;j<10;j++){
+  const g=rules();g.load(st)
+  st=copy(g.order({order:'next',round:st.round,phase:st.phase,revision:st.revision},st.side))
+  assert.equal(st.packMode,packMode)
+  for(const u of st.units.slice(2))if(st.round>7)assert.equal(u.lastActivation,st.round-1)
+ }
+}
