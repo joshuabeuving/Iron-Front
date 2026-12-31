@@ -185,3 +185,10 @@ Added a location image for each of the eight battlefields and one card for facti
 ### v0.64 · Database
 
 No migration is needed. Migrations 061 and 062, the server functions and the save format are unchanged. Hosted data was not touched.
+
+### v0.64 · Hosted checkpoint
+
+- Vercel built the preview for 621633a successfully. Vercel Authentication protects the page, so the preview itself is NOT TESTED. The protection was left on.
+- Production still serves v0.63. Five live files match main byte for byte. One read-only call each to the battle and campaign APIs reached the database and returned the expected absent-save result.
+- BLOCKED without account access: hosted migration history, table policies, environment variables and runtime logs. Earlier entries record their v0.62 state. Earlier notes also say the database connection is set for Production only, so online play is not expected to work on the preview.
+- main can fast-forward to this branch. Next: test the preview, merge, then verify production with a disposable two-player battle and campaign.
