@@ -204,3 +204,24 @@ The owner approved the release. main fast-forwarded from 33b311c to 6f1d17b and 
 - Three.js came from a local copy in these browser checks because this environment blocks its public CDN.
 - Still BLOCKED: hosted migration history, policies, environment variables and runtime logs. Still NOT TESTED: a physical Android phone.
 - To roll back, promote the 33b311c deployment in Vercel. No database step is needed.
+
+### v0.65 · Retro RTS graphics
+
+Started from ccbea29 on release/v0.65-retro-graphics. The owner asked for a second graphics mode in the manner of early 2000s strategy games, chosen on the home screen. The art is original. No assets, logos or names from another game are used.
+
+- `retro.js` turns the existing models into voxels, so animations, unit roles and tap targets are shared with the modern look. It also supplies pixel ground, plants and rocks, the near-isometric camera and the final low-resolution palette pass.
+- The choice lives in `localStorage` as `ironFront.style`. Modern stays the default. Saves, server rules and the database are unchanged, and no migration is needed.
+- Repaired in both modes: replacing a ground placeholder with its full texture raised a WebGL error if the placeholder had already been drawn.
+
+| Area | Result |
+|---|---|
+| npm test suites, syntax checks, static build | PASS |
+| `tests/retro.py`: home screen fit, stored choice, 216 models, eight battlefields, picking, switching back | PASS, 108 checks |
+| Every browser suite in modern | PASS |
+| Rules, cards, expansion, Nepal, Pacific, Steppe, knife and touch suites in retro | PASS |
+| 64 ability UI cases by touch and 64 by mouse in retro, 64 by touch in modern | PASS |
+| 184 selection card checks in each mode | PASS |
+| Online battle and campaign with one player in each mode, solo campaign in retro | PASS on local servers |
+| Speed on a physical phone | NOT TESTED |
+
+The touch suite sometimes lost a tap sent straight after a flick. v0.64 does the same in 2 of 12 runs. With a pause after each flick 16 of 16 runs passed, so the suite now waits like a hand does.

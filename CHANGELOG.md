@@ -1,3 +1,11 @@
+# Iron Front v0.65 — Retro RTS Graphics
+
+- The home screen has a Graphics mode choice. Modern is the existing look. Retro RTS redraws every unit, creature, tree, building and battlefield as chunky pixel models under a near-isometric camera, inspired by strategy games of the early 2000s.
+- Retro RTS also changes the interface: pixel paintings, steel and red panels, gold lettering and segmented health bars. All eight locations have their own retro picture.
+- The choice is stored in the browser and only changes the picture. Rules, saves and online games are the same, so opponents can use different modes.
+- The Detail setting is visible on the home screen again. World Dominance no longer touches the Online button on phones.
+- Ground textures no longer cause a graphics error when they finish loading after a battlefield has been drawn.
+
 # Iron Front v0.64 — Visual Consistency & Ability Reliability
 
 - An ability with no valid target is refused with a reason and spends nothing. Highlights, taps and the online server share one targeting rule. See ABILITY_AUDIT.md for each repair.

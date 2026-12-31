@@ -1,8 +1,10 @@
-# Iron Front v0.64 — Visual Consistency & Ability Reliability
+# Iron Front v0.65 — Retro RTS Graphics
 
 Iron Front is a Three.js tactical strategy game with standalone solo and local matches, asynchronous online matches and two-sided strategic campaigns.
 
 Mongolia brings the Steppe Rider, Temüjin and Baatar to standalone and campaign play. Select Mongolian Steppe to choose the wolf pack, Death Worm, both or neither. See [the development report](MONGOLIA.md) for combat rules, persistence, test coverage and playtest assumptions.
+
+Choose Modern or Retro RTS under Graphics mode on the home screen. The choice stays in this browser and never affects rules or saves. `retro.js` holds the second style and `tests/retro_art.py` redraws its pictures.
 
 Version 0.64 checks every ability before spending an action or cooldown and gives all factions and battlefields matching picture cards. See the [ability audit](ABILITY_AUDIT.md) for repairs and the test result of each ability.
 
@@ -33,7 +35,10 @@ done
 python3 tests/ability_ui.py
 python3 tests/ability_ui.py --desktop
 python3 tests/selection.py
+python3 tests/retro.py
 ```
+
+Set `STYLE=retro` to run any of the browser suites in Retro RTS mode. `STYLE=mixed` gives the two players of `persistent.py` and `world.py` different modes.
 
 `python3 tests/battlefield_art.py` renders the battlefield artwork again.
 
