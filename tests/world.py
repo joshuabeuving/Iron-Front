@@ -4,6 +4,7 @@ from pathlib import Path
 from shutil import which
 from playwright.sync_api import sync_playwright
 base=os.getenv('TEST_URL','http://127.0.0.1:3062/')
+steppe='STEPPE' in os.environ
 pin=os.getenv('TEST_PIN','062')
 with sync_playwright() as pw:
  profiles=[tempfile.mkdtemp() for _ in range(2)]
@@ -69,21 +70,25 @@ with sync_playwright() as pw:
    a.tap('#leaveSave');a.context.close()
    print('Solo AI, map zoom, tactical handoff and persistent browser restart passed',flush=True)
   a=open_online(0)
-  a.select_option('#homeland','US')
+  a.select_option('#homeland','MN' if steppe else 'US')
+  if steppe:a.get_by_label('Steppe wildlife').select_option('extreme')
   click(a,'Confirm homeland');wait(a)
   a.context.close()
   b=open_online(1)
-  assert not b.locator('#homeland option[value="US"]').count()
+  assert not b.locator('#homeland option[value="MN"]' if steppe else '#homeland option[value="US"]').count()
   b.select_option('#homeland','RU')
   click(b,'Confirm homeland');wait(b)
   map_view(b)
   t=int('Your turn' in b.inner_text('#command header'))
   b.context.close()
   p=open_online(t)
-  attack(p,'Russia' if not t else 'USA')
+  attack(p,'Russia' if not t else ('Mongolia' if steppe else 'USA'))
   prepare(p);p.context.close()
   q=open_online(1-t);prepare(q)
   before=field(q)
+  if steppe:
+   assert q.evaluate("run(\"packMode==='extreme'&&$('f1').value===MN\")")
+   if t:assert q.evaluate("run('units.filter(wildlife).length===4')")
   q.context.close()
   p=open_online(before[1]);assert field(p)[:4]==before[:4]
   p.tap('#next');wait(p)

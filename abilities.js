@@ -28,6 +28,7 @@ const ranges={triple:8,spirit:3,lance:5,fear:1,garden:3,gaia:5,possess:1,venom:2
  'Minigun Barrage':12,'Timber Clearance':1,'Russian Nuke':18,'Sandbag Deployment':1,'Last Stand':1,'Vehicle Sabotage':1,'Precision Sniper':18,'Airstrike':18,'Recon Drone':1,'Medic Transfer':1,'Anti-Personnel Mine':1,'Fire Squad':6,'Kukris Tornado':1,
  split:5,knife:2,molotov:4,rage:1,pierce:10,suppress:12,drown:1,sabotage:1,bite:1,swoop:3,detonate:3,summonEagle:3,summonShark:3,bunker:1}
 export function info(u,a){
+ if(a===-2)return {name:'Fire underground',key:'shell',category:'Offensive',icon:'✹',color:'#983e36',description:'Spend a standard tank attack on a suspected tunnel within 16. Clear line of fire, impact on 4+. A buried target loses 1 HP on its separate 4+ roll. Use regular fire for surface targets.',area:true,confirm:'Fire',action:'Select Area'}
  if(a===-1&&u.name==='Yeti')return {name:'Maul'}
  if(a===-1)return {name:'TNT Arrow',key:'tnt',category:'Offensive',icon:'✹',color:'#983e36',description:'Standard attack · Any hex within 8 and all six neighbours. Independent 4+ for 1 HP per ground unit or structure. Friendly fire. Ignores obstacles. One combat action, no cooldown.',area:true,confirm:'Fire',action:'Select Area'}
  const name=skillsFor(u.name,u.i)[a], key=skillKey(u,a)
@@ -40,7 +41,7 @@ export function info(u,a){
  const construct=[1,3,5,7,8,'Sandbag Deployment','Anti-Personnel Mine','bunker'].includes(key)
  const area=[0,2,4,18,'detonate','suppress','Kukris Tornado','Minigun Barrage','Russian Nuke','Airstrike','molotov'].includes(key)
  const partner=['transport','taxi'].includes(key)
- const action=self?'Activate':partner?'Select Partner':construct||category==='Summoning'?'Select Location':area?'Select Area':'Select Target'
+ const action=key==='mole'?(u.buried?'Select exit':'Dig'):self?'Activate':partner?'Select Partner':construct||category==='Summoning'?'Select Location':area?'Select Area':'Select Target'
  const cost=key==='mole'?'No combat action · movement or combat':passive?'Passive':partner?'Movement phase · no combat action':key==='Fire Squad'?'Separate command action':'1 combat action'
  const confirm=construct?'Build':category==='Summoning'?'Summon':'Confirm'
  const cd=cooldown(u,a)

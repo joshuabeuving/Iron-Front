@@ -78,7 +78,7 @@ function tools(kit){
 }
 
 function plinth(g,kit,h){
- const {i,team,dirt}=kit,hero=i===4||i===5,r=i===11?.72:i===6?.685:i===7?.56:.397
+ const {i,team,dirt}=kit,hero=i===4||i===5,r=mounted(kit)?.547:i===11?.72:i===6?.685:i===7?.56:.397
  // Keep the side disc separate. The concealment overlay changes its depth test.
  const base=new T.Mesh(new T.CylinderGeometry(r,r+.012,.032,40),new T.MeshStandardMaterial({color:team,roughness:.48,metalness:.18}))
  base.position.y=.016;base.userData.isBase=true;base.name='team';base.receiveShadow=true;g.add(base)
@@ -336,8 +336,20 @@ function serpent(g,h,worm){
  const hide=worm?0x9b3820:0x566031
  for(let j=0;j<20;j++){
   const p=j/19,r=worm?.254:.052
-  const joint=group(g,'scale'+j,Math.sin(j*.52)*.139,.11+(worm?.2:0)+Math.pow(p,5)*(worm?.76:.27),p*1.14-.57,true)
+  const root=j%2===0
+  const joint=group(root?g:g.getObjectByName('scale'+(j-1)),'scale'+j,root?Math.sin(j*.52)*.139:.139*(Math.sin(j*.52)-Math.sin((j-1)*.52)),root?.11+(worm?.2:0)+Math.pow(p,5)*(worm?.76:.27):(Math.pow(p,5)-Math.pow((j-1)/19,5))*(worm?.76:.27),root?p*1.14-.57:.06,root)
   const size=r*(.37+.63*Math.sin(.28+p*2.39))
+  if(worm){
+   for(let k=0;k<8;k++){
+    const a=k*Math.PI/4+j*.14
+    h.oval(joint,k%2?0xa35a2a:0x7d3523,Math.sin(a)*size*.94,Math.cos(a)*size*.94,0,size*.19,size*.19,.067)
+   }
+   if(j===19)for(let k=0;k<16;k++){
+    const a=k*Math.PI/8
+    h.oval(joint,0x893723,.178*Math.sin(a),.178*Math.cos(a),.11,.048,.048,.067)
+    h.rod(joint,0xffddb5,[.113*Math.sin(a),.113*Math.cos(a),.175],[.079*Math.sin(a),.079*Math.cos(a),.237],.009)
+   }
+  }
   h.oval(joint,hide,0,0,0,size,size,.112)
   h.oval(joint,0x231e14,0,size*.93,0,.7*size,.21*size,.052)
   if(j===19){
@@ -522,23 +534,35 @@ export function miniature(i,s,faction,name,appearance,terrain,ultra){
  plinth(g,kit,h)
  if(i===SNAKE||i===WORM)serpent(g,h,i===WORM)
  else if(i===WOLF){
-  const hide=0x817567
-  h.oval(g,hide,0,.423,0,.179,.19,.448)
-  h.oval(g,0xbfb8a8,0,.556,.29,.198,.238,.21)
-  h.oval(g,hide,0,.721,.405,.177,.154,.181)
-  h.oval(g,0xc0ad95,0,.67,.569,.103,.08,.129)
-  h.oval(g,0x20201f,0,.69,.684,.06,.044,.032)
+  const hide=0x817567,guard=0x504a42,cream=0xd0bea1
+  h.oval(g,hide,0,.423,0,.169,.177,.428)
+  h.oval(g,guard,0,.526,-.025,.136,.099,.399)
+  h.oval(g,cream,0,.538,.272,.174,.225,.215)
+  h.oval(g,hide,0,.69,.386,.168,.153,.178)
+  h.oval(g,0x211c1a,0,.601,.546,.099,.049,.12)
+  h.oval(g,cream,0,.575,.535,.088,.034,.113)
+  h.oval(g,0xab9c80,0,.646,.553,.105,.065,.132)
+  h.oval(g,0x201c1a,0,.653,.667,.065,.042,.034)
   for(const s of [-1,1]){
-   h.oval(g,0xffbb33,.104*s,.749,.534,.029,.019,.016)
-   h.oval(g,hide,s*.113,.845,.334,.057,.118,.049).rotation.z=-s*.32
+   const fur=(x,y,z,rx,ry,c)=>{const m=h.oval(g,c,s*x,y,z,rx,ry,.056);m.rotation.set(.41,0,s*.39)}
+   for(let j=0;j<12;j++)fur(.128+.018*Math.sin(j),.59+j*.007,.124+j*.025,.055,.121,j%3===0?cream:hide)
+   for(let j=0;j<6;j++)fur(.057+j*.014,.636,.476-j*.008,.037,.089,cream)
+   h.oval(g,guard,.094*s,.715,.507,.064,.043,.039).rotation.z=s*.48
+   h.oval(g,0xf4af44,.098*s,.709,.534,.029,.015,.017)
+   h.oval(g,0x231e14,.095*s,.707,.549,.009,.012,.007)
+   h.oval(g,cream,.092*s,.756,.495,.067,.015,.026).rotation.z=s*.37
+   h.loft(g,guard,[[.751,.07,.058,.33,s*.122],[.82,.059,.044,.336,s*.132],[.95,.002,.003,.328,s*.177]])
+   h.loft(g,0xab7b63,[[.798,.046,.026,.366,s*.137],[.923,.001,.001,.345,s*.17]])
+   h.oval(g,0xfbf0d8,s*.067,.601,.617,.011,.029,.012)
    for(const d of [-1,1]){
-    const leg=group(g,'wolfLeg',s*.101,.41,d*.266,true)
+    const leg=group(g,'wolfLeg',s*.105,.416,d*.256,true)
     leg.userData.direction=d*s
-    h.rod(leg,hide,[0,0,0],[0,-.317,0],.053)
-    h.oval(leg,0xc0ad95,0,-.326,.04,.056,.04,.084)
+    h.loft(leg,hide,[[-.328,.037,.039,.006],[-.21,.046,.044,-.045],[-.151,.053,.061,d*.033],[-.056,.073,.089,.02],[.052,.068,.071],[.103,.005,.009]])
+    h.oval(leg,cream,0,-.331,.032,.054,.04,.065)
+    for(let n=-1;n<=1;n++)h.oval(leg,0x826950,n*.031,-.352,.083,.016,.018,.032)
    }
   }
-  h.oval(g,hide,0,.35,-.466,.082,.08,.284).rotation.x=-.48
+  for(let n=0;n<7;n++)h.oval(g,n<5?guard:cream,0,.448-.039*n,-.385-.042*n,.061,.084,.093)
  }
  else if(mounted(kit))cavalry(g,kit,appearance,h)
  else if(foot({i}))infantry(g,kit,appearance,h)
@@ -558,9 +582,16 @@ export function miniature(i,s,faction,name,appearance,terrain,ultra){
  }
  bake(g,kit)
  if(i===GHOST)g.traverse(m=>{if(m.isMesh&&!m.userData.isBase){
-  m.material=new T.MeshBasicMaterial({color:0x61cbff,transparent:true,opacity:.46,depthWrite:false})
+  m.material=new T.MeshBasicMaterial({color:0x61cbff,transparent:true,opacity:.39,depthWrite:false})
   m.castShadow=false
  }})
+ if(i===GHOST){
+  const geometry=new T.BufferGeometry(),dots=[]
+  for(let n=0;n<28;n++)dots.push(.47*Math.cos(n*4),n*.034,.47*Math.sin(n*4))
+  geometry.setAttribute('position',new T.Float32BufferAttribute(dots,3))
+  const glow=new T.Points(geometry,new T.PointsMaterial({color:0x91eafe,size:.061,transparent:true,opacity:.76,depthWrite:false}))
+  glow.name='embers';glow.raycast=()=>{};g.add(glow)
+ }
  if(i===11){
   const wake=group(g,'wake',0,.073,-.34)
   for(const s of [-1,1])for(let n=0;n<3;n++){

@@ -18,7 +18,7 @@
    else ok(counts.get(i)>tris,'reduced detail '+u.name)
    u.g.traverse(o=>{o.geometry?.dispose();o.material?.dispose()})
   }
-  for(const f of Object.keys(names))for(let i=0;i<9;i++){
+  for(const f of Object.keys(names))for(const i of [0,1,2,3,4,5,6,7,8,...(f===MN?[RIDER,GHOST]:[])]){
    const u=makeUnitModel(i,0,f)
    const objects=[]
    u.g.traverse(o=>{if(o.isMesh)objects.push(o)})
@@ -28,12 +28,13 @@
    maxTris=Math.max(maxTris,tris)
    const tag=f+' '+u.name
    ok(u.g.children[0].userData.isBase&&objects.every(o=>o.userData.unit===u)
-      &&box.min.y>-.025&&box.max.y>.88&&box.max.y<1.6&&box.max.z<1.22
-      &&objects.length<=10&&tris<30000,preset+' '+tag)
+      &&box.min.y>-.025&&box.max.y>.88&&box.max.y<(mounted(u)?2.1:1.6)&&box.max.z<1.22
+      &&objects.length<=(mounted(u)?12:10)&&tris<30000,preset+' '+tag)
    if(preset==='ultra')counts.set(tag,tris)
    else if(tris>=counts.get(tag))throw Error('No quality reduction '+tag)
-   if(i<6){
-    for(const joint of ['hip','knee','torso','shoulders','neck']){
+   if(i<6||mounted(u)){
+    const base=mounted(u)?['horse','saddle','hoof1:1','bridle']:['hip','knee']
+    for(const joint of [...base,'torso','shoulders','neck']){
      if(!u.g.getObjectByName(joint)?.userData.joint)throw Error('missing '+joint+' '+tag)
     }
    }
@@ -45,7 +46,7 @@
  ok(true,'peak '+maxDraws+' meshes, '+maxTris+' triangles')
  graphics.value='ultra'
  const nextFrame=()=>new Promise(resolve=>requestAnimationFrame(resolve))
- for(const [f,i] of [['Russia',4],['USA',6],['New Zealand',7],['Nepal',4],['Nepal',5],['Nepal',GURKHA]]){
+ for(const [f,i] of [[MN,RIDER],[MN,4],[MN,5],['Russia',4],['USA',6],['New Zealand',7],['Nepal',4],['Nepal',5],['Nepal',GURKHA]]){
   const widget=interactivePreview(i,0,f,names[f][i-4]||types[i])
   $('buildBody').replaceChildren(widget)
   const c=widget.querySelector('canvas'),start=c.toDataURL()

@@ -134,3 +134,186 @@ assert.equal(c.players[1].money,1500)
 assert(options(c,0).some(d=>d.i===RIDER&&d.nation===MN))
 assert(!options(c,0).some(d=>d.name===warlord))
 assert(options(c,1).some(d=>d.name===warlord)&&!options(c,1).some(d=>d.i===RIDER))
+// Feed a known state to the real resolver and restore it between every order.
+function view(b,s){const g=rules();g.load(copy(b));return copy(g.view(s))}
+function attack(b,u,v){
+ return order(b,null,v,u,{order:'attack',target:v.uid,style:'shoot'})
+}
+function next(b){
+ return copy(resolveTactical(rules(),copy(b),b.side,{revision:b.revision,phase:b.phase,round:b.round,order:'next'}))
+}
+assert(!view(tunnel,1).units[0].buried&&view(tunnel,1).units[0].redacted)
+assert(view(tunnel,0).units[0].buried)
+const surfaceScout=copy(tunnel)
+surfaceScout.units[1].cloak=surfaceScout.round+1
+assert(view(surfaceScout,0).units[1].redacted,'underground movement cannot scout a concealed surface unit')
+surfaceScout.units[0].buried=false
+assert(!view(surfaceScout,0).units[1].redacted,'surfacing restores normal proximity detection')
+assert(view(snake,1).units[2].redacted)
+assert.equal(view(bite,1).units[2].hp,2)
+assert.equal(view(controlled,0).units[2].handler,controlled.units[0].uid)
+let poisoned=copy(bite)
+poisoned.round=8;poisoned.side=1;poisoned.priority=0
+let recovered=next(poisoned)
+assert.equal(recovered.units[1].recovery.round,8)
+assert.equal(recovered.units[1].hp,recovered.units[1].recovery.roll<4?2:1)
+assert(!recovered.units[1].poison)
+assert.equal(next(recovered).units[1].hp,recovered.units[1].hp)
+const dug=copy(tunnel);dug.phase=1
+for(const i of [0,2,6]){
+ dug.units[1].i=i;dug.side=1
+ const impact=fixed(()=>order(dug,0,dug.units[0],dug.units[1]))
+ assert.equal(impact.units[0].hp,5)
+ assert.equal(impact.units[0].impact.roll,6)
+ assert.equal(view(impact,0).units[0].hp,5)
+}
+for(const [i,faction,a] of [[5,'USA',0],[4,'Russia',2]]){
+ const z=board(RIDER,i,faction)
+ z.side=1;z.units[0].q=4
+ const safe=fixed(()=>order(z,a,z.units[0],z.units[1]),.01)
+ assert(safe.units[0].evasion.success)
+ assert.equal(safe.units[0].hp,4)
+ assert.equal(safe.units[0].spent,0)
+ assert(safe.units[0].q!==4||safe.units[0].r!==12)
+ assert.deepEqual(view(safe,0).units[0].evasion,safe.units[0].evasion)
+ const fail=fixed(()=>order(z,a,z.units[0],z.units[1]))
+ assert(!fail.units[0].evasion.success)
+ assert.equal(fail.units[0].hp,i===5?2:0)
+}
+b=board(RIDER)
+b.side=1
+b.units[1].q=4
+for(const [roll,hp] of [[.7,4],[.99,2]])assert.equal(fixed(()=>attack(b,b.units[1],b.units[0]),roll).units[0].hp,hp)
+b=copy(summoned);b.side=1
+const shot=fixed(()=>attack(b,b.units[1],b.units[2]))
+assert.equal(shot.units[2].hp,1)
+assert(shot.units[1].used)
+b.units[0].hp=1
+assert.equal(fixed(()=>attack(b,b.units[1],b.units[0])).units[2].hp,0)
+b=copy(controlled);b.side=1;b.units[2].hp=3
+const loose=fixed(()=>attack(b,b.units[1],b.units[2]))
+assert.equal(loose.units[2].s,2)
+assert.equal(loose.units[2].hp,2)
+assert.equal(loose.units[0].cool[1],12)
+assert.equal(loose.units[2].lastActivation,7)
+b=board(5,0,'USA',STEPPE,{packMode:'extreme'})
+for(const [j,v] of b.units.slice(2).entries())Object.assign(v,{q:3+j,r:12})
+b.units[1].q=34;b.side=1
+assert.equal(next(b).units[0].hp,6)
+console.log('Mongolia orders, restoration, status, wildlife, three AI tiers and campaign tests passed')
+dug.units[1].i=6
+const shell=fixed(()=>order(dug,-2,dug.units[0],dug.units[1]))
+assert.equal(shell.units[0].hp,5)
+assert.equal(shell.units[1].used,true)
+assert(view(shell,1).units[0].redacted)
+assert.equal(view(shell,0).units[0].impact.round,7)
+assert.throws(()=>order(shell,-2,shell.units[0],shell.units[1]))
+function blue(...args){const b=board(...args);return b}
+function red(...args){const b=board(...args);b.side=1;return b}
+function addTo(b,i,s,q,r=12){
+ const [, ,def,hp]=unitStats(i,s===0&&i===4?warlord:null)
+ const uid='test-'+b.units.length
+ const v={i,s,q,r,def,hp,max:hp,uid,spent:0,used:false,nation:s?b.f2:b.f1}
+ b.units.push(v);return v
+}
+for(const j of [4,5,6,7,11,8]){
+ const test=blue(4,j)
+ test.finished=false
+ addTo(test,0,1,25)
+ test.units[1].q=3
+ const withGhost=order(test,0,{q:2,r:12})
+ assert.throws(()=>order(withGhost,2,withGhost.units[1],withGhost.units[2]))
+}
+for(const [i,n] of [[0,'USA'],[9,'USA'],[10,'Russia'],[12,'Nepal'],[14,'Solomon Islands'],[18,MN]]){
+ const test=blue(4,i,n)
+ test.units[1].q=3;test.units[1].used=true;test.units[1].spent=2
+ addTo(test,0,1,25)
+ const withGhost=order(test,0,{q:2,r:12})
+ const own=fixed(()=>order(withGhost,2,withGhost.units[1],withGhost.units.at(-1)))
+ assert.equal(own.units[1].s,0)
+ assert.equal(own.units[1].hp,test.units[1].hp)
+ assert.equal(own.units[1].spent,2)
+ assert.equal(own.units[1].used,true)
+ assert.equal(own.units[1].nation,test.units[1].nation)
+ assert.equal(view(own,0).units[1].possessed,own.units[0].uid)
+ own.units[0].hp=1
+ own.side=1;own.units[2].q=2
+ const lost=fixed(()=>attack(own,own.units[2],own.units[0]))
+ assert.equal(lost.units[1].s,1)
+ assert.equal(lost.units[1].possessed,undefined)
+}
+for(const [i,max,cut] of [[13,10,2],[17,6,1],[WORM,12,3],[WOLF,3,0]]){
+ let test=blue(5,0)
+ const beast=addTo(test,i,2,3);beast.hp=cut+1
+ const success=fixed(()=>order(test,1,beast))
+ assert.equal(success.units[2].hp,cut+1)
+ assert.equal(success.units[2].originalMax,max)
+ assert.equal(success.units[2].s,0)
+ assert(!success.units[0].cool?.[1])
+ success.side=1
+ const end=fixed(()=>attack(success,success.units[1],success.units[2]))
+ assert.equal(end.units[2].hp,cut)
+ assert.equal(end.units[0].cool[1],12)
+ if(cut)assert.equal(end.units[2].s,2)
+ const fail=fixed(()=>order(test,1,beast),.01)
+ assert.equal(fail.units[0].cool[1],12)
+ beast.hp=cut
+ assert.throws(()=>order(test,1,beast))
+}
+for(const [i,a,faction] of [[5,0,'USA'],[4,2,'Russia']]){
+ const z=red(5,i,faction)
+ z.units[0].buried=true;z.units[0].hp=2
+ const end=order(z,a,z.units[0],z.units[1])
+ assert.equal(end.units[0].hp,0)
+ assert(end.finished)
+}
+const route=blue(4,0,'Russia',STEPPE,{packMode:'off'})
+route.units[1].q=9
+const withScout=order(route,0,{q:3,r:12})
+withScout.phase=0;withScout.units[0].used=false
+const through=order(withScout,undefined,{q:4,r:12},withScout.units[0],{order:'move'})
+assert(through.units[0].travel.route.some(p=>p.q===3&&p.r===12))
+assert.throws(()=>order(withScout,undefined,{q:3,r:12},withScout.units[0],{order:'move'}))
+console.log('Possession eligibility, host release, all wildlife thresholds, underground strategic strikes, ghost traversal passed')
+function ai(i,j=0){
+ const b=board(j,i,MN,STEPPE,{packMode:'off'})
+ b.side=1;b.priority=1
+ return b
+}
+function think(b){
+ const g=rules()
+ g.load(copy(b))
+ return g.computer('Elite')
+}
+b=ai(RIDER);b.units[0].q=7
+assert.equal(think(b).units[1].lastAction.k,'tnt')
+b=ai(RIDER,6);b.units[0].q=7
+assert.equal(think(b).units[1].lastAction.k,'triple')
+b=ai(4,6);b.units[0].q=7
+assert.equal(think(b).units[1].lastAction.k,'lance')
+b=ai(4)
+addTo(b,0,0,3)
+assert.equal(think(b).units[1].lastAction.k,'fear')
+b=ai(4);b.units[0].q=15
+assert.equal(think(b).units[1].lastAction.k,'spirit')
+b=ai(5);b.units[0].q=14
+assert.equal(think(b).units[1].lastAction.k,'garden')
+addTo(b,WORM,2,4)
+assert.equal(think(b).units[1].lastAction.k,'gaia')
+b=ai(0)
+const snakeAI=addTo(b,SNAKE,1,0)
+assert.equal(think(b).units[2].lastAction.k,'venom')
+b=ai(4);b.units[1].q=4
+addTo(b,GHOST,1,2).master=b.units[1].uid
+assert.equal(think(b).units[2].lastAction.k,'possess')
+b=ai(5);b.phase=0;b.units[0].q=29
+const infiltrated=think(b)
+assert(infiltrated.units[1].buried&&infiltrated.units[1].spent>0)
+console.log('Targeted AI artillery, charge, fear, scout, possession, summoning, poison, capture and tunnelling passed')
+for(const i of [6,7,11]){
+ const b=red(RIDER,i)
+ b.units[1].q=3
+ const shot=r=>fixed(()=>attack(b,b.units[1],b.units[0]),r).units[0].hp
+ assert.equal(shot(.80),4)
+ assert(shot(.99)<4)
+}

@@ -55,7 +55,7 @@ with sync_playwright() as pw:
         assert not errors, errors
         browser.close()
         sys.exit(0)
-    suite = next((name for name in ('cards', 'knife', 'balance', 'miniatures', 'expansion', 'nepal', 'pacific') if '--' + name in sys.argv), 'rules')
+    suite = next((name for name in ('steppe-ui', 'cards', 'knife', 'balance', 'miniatures', 'expansion', 'nepal', 'pacific') if '--' + name in sys.argv), 'rules')
     checks = page.evaluate('code => run(code)', Path(f'tests/{suite}.js').read_text())
     page.wait_for_timeout(800)
     assert not errors, errors

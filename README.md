@@ -1,6 +1,8 @@
-# Iron Front v0.62 — World Dominance
+# Iron Front v0.63 — Mongolia · Spirits of the Steppe
 
 Iron Front is a Three.js tactical strategy game with standalone solo and local matches, asynchronous online matches and two-sided strategic campaigns.
+
+Mongolia brings the Steppe Rider, Temüjin and Baatar to standalone and campaign play. Select Mongolian Steppe to choose the wolf pack, Death Worm, both or neither. See [the development report](MONGOLIA.md) for combat rules, persistence, test coverage and playtest assumptions.
 
 ## Run locally
 
@@ -23,7 +25,7 @@ Run the following commands with Python Playwright and Chromium on PATH for the b
 ```sh
 npm test
 for f in *.js api/*.js server/*.js tests/*.js; do node --check "$f" || exit 1; done
-for suite in rules expansion nepal miniatures pacific touch pacific-touch knife cards; do
+for suite in steppe-ui rules expansion nepal miniatures pacific touch pacific-touch knife cards; do
   python3 tests/browser.py --"$suite" || exit 1
 done
 ```

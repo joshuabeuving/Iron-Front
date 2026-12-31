@@ -1,3 +1,11 @@
+# Iron Front v0.63 — Mongolia · Spirits of the Steppe
+
+- Recruit mounted archers with indirect TNT fire. Choose an approach and retreat for Temüjin’s lance, possess infantry or scatter a formation with Burning Fear.
+- Use Baatar to summon snakes, tame wildlife and tunnel under defences. Track disturbed ground and aim explosives at a suspected position.
+- Fight across the 35 × 25 Mongolian Steppe with four wildlife settings. Natural starts three wolves. Mythical adds the Death Worm instead. Extreme combines both.
+- Mongolia is optional in new World Dominance campaigns. Existing campaigns keep their territory list. A possessed soldier retains its campaign identity and original strategic owner.
+- Added order, restoration, AI, campaign, army builder, real-browser and model checks. No schema migration is required.
+
 # Iron Front v0.62 — World Dominance
 
 - Choose participating homelands and fight a unified solo empire or a second player. The zoomable map includes a country list, battlefield previews and a locked Avalon.
