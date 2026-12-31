@@ -71,6 +71,7 @@ for(let [f,i,a] of [['Russia',5,2],['USA',4,2],['New Zealand',4,0],['New Zealand
  units=[];phase=1;finished=false;$('f1').value=f
  spawn(i,0,12,12);spawn(0,1,13,12);spawn(6,0,11,12)
  let [u,v,w]=units;ability=a;w.hp=0
+ if(u.name==='Jackson')spawn(1,0,12,11) // Cloaking Aura needs somebody to conceal
  castAbility(u,i===5&&f==='Russia'?w:f==='USA'?v:u)
  ok(u.used&&(u.name!=='Maxim'||w.hp===8&&u.hp===0),u.name)
 }

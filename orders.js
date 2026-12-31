@@ -22,7 +22,8 @@ export function resolveTactical(game,battle,seat,m){
  }
  game.load(battle)
  const next=game.order(m,seat)
- check(next.phase!==2,409,'Neutral turn incomplete')
+ // Wildlife may end the battle by eliminating the last troop.
+ check(next.phase!==2||next.finished,409,'Neutral turn incomplete')
  check(changes(next)!==changes(battle))
  return next
 }
