@@ -1,7 +1,8 @@
 # Iron Front v0.68 — Inferno Chameleon
 
 - The Inferno Chameleon has a new model after the concept sheet: a heavy scaled body, toothed jaws, slit eyes, a red crest and a spiral tail. Retro RTS has a matching voxel version.
-- Its rules, saves and online battles are unchanged.
+- The rules of the Chameleon are unchanged.
+- The Armoured Assault Carrier has 6 HP instead of 8. Carriers in battles already under way keep the HP they had.
 
 # Iron Front v0.67 — Madagascar
 

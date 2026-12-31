@@ -298,4 +298,4 @@ Balance note: the free Carriers favour the landing force when armies fight to th
 
 - The owner supplied the concept sheet. All values on it already matched the rules, so only the model, its skin finish and the origin of its fire changed.
 - `finish.js` has a new `scales` finish. `retro.js` gives the same parts blotched voxels.
-- The Assault Carrier keeps its values for now, as decided by the owner.
+- The Assault Carrier has 6 HP instead of 8, as decided by the owner. Computer matches afterwards: Annihilation 21 won by the landing force, 3 by the defenders, 12 undecided after round 24 (19, 3 and 14 before). Domination 17 and 23 (18 and 22 before). The change alone does not shift the balance between computer players. The turret and the number of free Carriers are the next levers.

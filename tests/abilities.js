@@ -534,7 +534,7 @@ const cases={
 },
 'Armoured Assault Carrier/Active Protection System'(){
  const b=q=>M.bay([[M.A,0,q,12],['Assault',1,18,12],['Assault',0,33,3]]),go=q=>{const c=b(q);c.side=1;return fixed(6,()=>send(c,{order:'ability',id:c.who[1],a:0,at:at(q,12)},1))}
- has(go(14),0,{hp:8});assert(unit(go(15),0).hp<8);return 'Stops abilities on water, not on the beach'
+ has(go(14),0,{hp:6});assert(unit(go(15),0).hp<6);return 'Stops abilities on water, not on the beach'
 },
 'Steppe Wolf/Pack Hunt':()=>beast('Steppe Wolf',1),
 'Mongolian Death Worm/Eruption':()=>beast('Mongolian Death Worm',3)

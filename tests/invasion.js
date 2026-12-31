@@ -49,7 +49,7 @@
  undo=dice(6);fireStructure(t0,tile(6,12),null);undo();ok(effects.filter(e=>e.kind==='oil').length===3&&!tile(6,13).pad,'tanker burns on three hexes');await rest(2700);ok(effects.filter(e=>e.kind==='oil').every(e=>e.g.parent),'oil visible')
  // ---- Protection in the interface
  const [eng,boat]=field([[2,0,17,12],[25,1,14,12],[0,1,33,20]],{});run();undo=dice(6);ability=0;castAbility(eng,boat);undo();run(1)
- ok(boat.hp===8&&/Active Protection System intercepted/.test($('log').textContent)&&boat.shape?.alarm>0,'interception shown')
+ ok(boat.hp===6&&/Active Protection System intercepted/.test($('log').textContent)&&boat.shape?.alarm>0,'interception shown')
  // ---- The beast
  const [liz,man]=field([[24,2,20,12,{patrolEnd:0,pursuit:null}],[0,0,25,12],[0,1,33,20]]);side=0;run();ok(visibleUnit(liz,0)&&!visibleUnit(liz,1)&&liz.g.visible,'seen by Blue only')
  man.q=30;man.g.position.x=tile(30,12).x;update();run(80);renderHealthBars();ok(!liz.g.visible&&!document.body.innerText.includes('INFERNO 1')&&!document.body.innerText.includes('INFERNO\n'),'gone from sight, no health bar')

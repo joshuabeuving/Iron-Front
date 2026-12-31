@@ -63,7 +63,7 @@ suite('Madagascar',{
 'passengers inside a transport are not scalded'(){
  const b=bay([[A,0,5,12],['Assault',0,5,12],...far.slice(1)],{phase:0});unit(b,1).carrier=unit(b,0).uid
  b.effects.push({kind:'oil',q:6,r:12,s:2,until:10});for(const p of b.props)if(tankerCells.some(([q,r])=>q===p[0]&&r===p[1]))p[2]=0
- const out=move(b,0,at(6,12));assert.equal(unit(out,0).hp,7);assert.equal(unit(out,1).hp,3);assert.equal(unit(out,1).q,6)
+ const out=move(b,0,at(6,12));assert.equal(unit(out,0).hp,5);assert.equal(unit(out,1).hp,3);assert.equal(unit(out,1).q,6)
 },
 'barrels: 2 HP, cover for the unit behind them'(){
  assert.deepEqual([oilfield.barrel.hp,oilfield.barrel.radius,oilfield.barrel.damage],[2,1,2]);assert(barrelCells.every(([q,r])=>cell(q,r).hp===2))
@@ -119,7 +119,7 @@ suite('Madagascar',{
 'victory by annihilation counts troops, never an empty Carrier'(){
  const b=bay([[A,0,3,12],['Assault',0,20,12,{hp:1}],['Assault',1,21,12]]);b.side=1;b.priority=0
  let out=fixed(6,()=>send(b,{order:'attack',id:unit(b,2).uid,at:at(20,12),target:unit(b,1).uid,style:'shoot'},1));assert.equal(unit(out,1).hp,0)
- if(!out.finished)out=wild(out,[6,1]);assert(out.finished&&unit(out,0).hp===8,'an empty Carrier does not hold the line')
+ if(!out.finished)out=wild(out,[6,1]);assert(out.finished&&unit(out,0).hp===6,'an empty Carrier does not hold the line')
 },
 'saved boards: valid, exact and tamper-proof'(){
  const g=rules(),st=copy(g.deploy({mode:'annihilation',attacker:0,map:MADAGASCAR,wildlife:true},[{faction:'Nepal',picks:full({Assault:5,Tank:1,Leviathan:1})},{faction:'Mongolia',picks:full({Assault:3})}]))

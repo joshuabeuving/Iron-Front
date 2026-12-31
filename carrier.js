@@ -4,7 +4,7 @@ import {workshop} from './vehicles.js'
 // Every balance value is here. Append-only network slot.
 export const CARRIER=25
 export const assault={
- cost:0,hp:8,atk:3,def:5,
+ cost:0,hp:6,atk:3,def:5,
  water:5,land:3,
  turret:{range:3,damage:1},
  capacity:4

@@ -19,7 +19,7 @@ function versus(name,cases,options={}){
 const damage=(out,b,k=1)=>unit(b,k).hp-unit(out,k).hp
 suite('Armoured Assault Carrier',{
 'balance block and roster rules'(){
- assert.deepEqual([assault.cost,assault.hp,assault.water,assault.land,assault.turret.range,assault.turret.damage,assault.capacity],[0,8,5,3,3,1,4])
+ assert.deepEqual([assault.cost,assault.hp,assault.water,assault.land,assault.turret.range,assault.turret.damage,assault.capacity],[0,6,5,3,3,1,4])
  for(const f of Object.keys(factions)){assert(!available(CARRIER,f));assert(!validRoster(defs.map(d=>d.i===CARRIER?1:+(d.i===0)),f,1000))}
  assert.deepEqual([0,1,4,5,8,9].map(n=>requiredCarriers(Array(n))),[0,1,1,2,2,3])
 },
@@ -87,7 +87,7 @@ suite('Armoured Assault Carrier',{
  }
  // Magnetic Pull needs a vehicle on land, so it never has a target at sea.
  const b=bay([['Leviathan',0,10,12,{deployed:3}],[A,1,13,12],...far],{attacker:1});refused(()=>fixed(6,()=>cast(b,2,at(13,12))))
- const dry=bay([['Leviathan',0,10,12,{deployed:3}],[A,1,15,12],...far],{attacker:1}),out=fixed(6,()=>cast(dry,2,at(15,12)));assert(unit(out,1).q<15,'pulled ashore');assert.equal(unit(out,1).hp,8,'it floats')
+ const dry=bay([['Leviathan',0,10,12,{deployed:3}],[A,1,15,12],...far],{attacker:1}),out=fixed(6,()=>cast(dry,2,at(15,12)));assert(unit(out,1).q<15,'pulled ashore');assert.equal(unit(out,1).hp,6,'it floats')
  // Vehicle Sabotage
  for(const wet of [true,false]){
   const s=bay([['Tom',0,wet?14:16,wet?13:12],[A,1,wet?14:15,12],...far],{nations:['USA','Russia'],attacker:1})
@@ -97,7 +97,7 @@ suite('Armoured Assault Carrier',{
 },
 'protection ends the moment the hull touches the beach'(){
  const b=bay([[A,1,13,12],['Assault',0,17,12],['Assault',0,33,3],['Assault',1,33,22]],{attacker:1,phase:0});b.side=1
- const land=move(b,0,at(15,12),1);const ready=same(land,{side:0,phase:1});const out=fixed(6,()=>cast(ready,0,at(15,12),{},1));assert(unit(out,0).hp<8)
+ const land=move(b,0,at(15,12),1);const ready=same(land,{side:0,phase:1});const out=fixed(6,()=>cast(ready,0,at(15,12),{},1));assert(unit(out,0).hp<6)
 },
 'units leave for legal land only, one hex each'(){
  const b=load(bay([[A,0,14,12+1],['Assault',0,0,0],['Tank',0,0,0],['Boris',0,0,0],['Assault',1,33,22]],{phase:0}),1,2,3)
@@ -121,7 +121,7 @@ suite('Armoured Assault Carrier',{
 },
 'burning oil still hurts under protection'(){
  const b=bay([[A,0,5,12],...far],{phase:0});b.effects.push({kind:'oil',q:6,r:12,s:2,until:10});for(const p of b.props)if(p[0]<8)p[2]=0
- assert.equal(unit(move(b,0,at(6,12)),0).hp,7)
+ assert.equal(unit(move(b,0,at(6,12)),0).hp,5)
 },
 'positions, seats and hit points survive storage'(){
  const b=load(bay([[A,0,12,12,{hp:5}],['Assault',0,0,0],['Tank',0,0,0],['Assault',1,33,22]],{phase:0}),1,2),g=rules();g.load(b)
