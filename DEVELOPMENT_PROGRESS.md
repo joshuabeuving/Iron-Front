@@ -156,3 +156,32 @@ Milestone 8. Fixed ghost traversal, ger occupation, targeting cleanup, mounted m
 ### v0.63 · Production HUD follow-up
 
 The owner authorized production. Commit 3f45fce reached Vercel READY on iron-front-five.vercel.app. Ten production files matched the build, and the two read-only API probes returned the expected absent-save result. A phone-sized live Chromium match exposed a missing class badge above the Steppe Rider. Added explicit Rider, snake and captured Yeti badges and a health-only fallback for future units. Tests now check all registered badges. All 46 Steppe UI checks, npm test and the static build passed. Next verify the corrected live HUD and retain physical-device and balance testing as follow-up.
+
+### v0.64 · Baseline
+
+Started from 33b311c on release/v0.64-visual-ability-reliability. Every existing suite passed before any change. A new test for each ability then exposed real faults in that code: abilities accepted without a valid target, construction blocked on cleared ground, missed ammunition bonuses and a battle frozen by wildlife.
+
+### v0.64 · Ability reliability
+
+One legality check now drives highlights, taps, restrictions and execution in the browser and on the server. ABILITY_AUDIT.md lists each repair and the result of all 86 abilities. All 62 active abilities also complete by touch at 390 px and by mouse on desktop. Retry, double submission and reconnection tests confirm that an order applies once.
+
+### v0.64 · Visual consistency
+
+Added a location image for each of the eight battlefields and one card for factions, opponents and battlefields. No image generator was available, so the locations are composed renders of the game's own terrain and miniatures. They are not paintings like the faction art. The faction paintings are untouched. The World Dominance map uses the same location images. The old preview-*.webp files are no longer shown but stay in the repository.
+
+### v0.64 · Local verification
+
+| Area | Result |
+|---|---|
+| npm test, syntax checks, static build | PASS |
+| Browser suites: rules 206, cards 176, miniatures 146, Pacific 116, Nepal 105, expansion 102, Steppe 46, knife 9 | PASS |
+| Phone touch suites and 184 selection card checks from 320 px to 1280 px | PASS |
+| 38 AI against AI matches on seven maps | PASS, all finished |
+| Online battle and campaign, two separate browser profiles, including the Steppe | PASS on local servers |
+| Solo World Dominance with browser restart | PASS |
+| Native PostgreSQL 16: concurrency, row security, rollback, retry | PASS |
+| Physical Android phone | NOT TESTED |
+
+### v0.64 · Database
+
+No migration is needed. Migrations 061 and 062, the server functions and the save format are unchanged. Hosted data was not touched.

@@ -1,3 +1,11 @@
+# Iron Front v0.64 — Visual Consistency & Ability Reliability
+
+- An ability with no valid target is refused with a reason and spends nothing. Highlights, taps and the online server share one targeting rule. See ABILITY_AUDIT.md for each repair.
+- A battle now ends normally when wildlife kills the last soldier. It previously froze with “Neutral turn incomplete”.
+- All eight battlefields have their own location artwork. Factions, opponents and battlefields use one card design. Himalayan Highlands and Guadalcanal sit side by side.
+- World Dominance shows the new location artwork for each homeland.
+- Existing battles and campaigns carry on. No database migration is required.
+
 # Iron Front v0.63 — Mongolia · Spirits of the Steppe
 
 - Recruit mounted archers with indirect TNT fire. Choose an approach and retreat for Temüjin’s lance, possess infantry or scatter a formation with Burning Fear.

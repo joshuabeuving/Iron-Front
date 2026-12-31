@@ -75,6 +75,12 @@ CASES=[
 ]
 for k,(key,slot,damage) in enumerate([('Wolf',21,1),('Worm',22,3)]):
  CASES.append((key,'Mongolia','Russia',[(slot,0,12,14,'{}'),A(2,13),(0,0,2,2,'{}'),A(0,30)],0,[(13,14)],f'units[1].hp==={3-damage}'))
+CASES+=[
+ ('Crocodile Bite','Mongolia','Russia',[(17,0,9,14,'{}'),A(3,9,15),(0,0,2,2,'{}'),A(0,30)],0,[(9,15)],'units[1].hp<units[1].max'),
+ # Partner abilities belong to movement. A partner button replaces the target and Confirm.
+ ('Transport','Russia','USA',[(11,0,12,14,'{}'),(0,0,13,14,'{}'),A(0,30)],1,[],'units[1].carrier===units[0].uid&&passengers(units[0]).length===1','dutch','Board Assault'),
+ ('Swim with','Solomon Islands','Russia',[(4,0,9,14,'{}'),(15,0,9,15,'{}'),A(0,30)],2,[],'!!partner(units[0])','dutch','Swim with'),
+]
 part,parts=map(int,os.getenv('SHARD','0/1').split('/'))
 only=os.getenv('ONLY')
 fails=[]
@@ -102,7 +108,7 @@ with sync_playwright() as pw:
   p.locator(sel).first.click() if desktop else p.locator(sel).first.tap()
  count=0
  for case in CASES[part::parts]:
-  name,blue,red,units,slot,taps,want=case[:7];field=case[7] if len(case)>7 else 'dutch'
+  name,blue,red,units,slot,taps,want=case[:7];field=case[7] if len(case)>7 else 'dutch';partner=case[8] if len(case)>8 else None
   if only and only!=name:continue
   count+=1
   try:
@@ -112,7 +118,7 @@ with sync_playwright() as pw:
    fix=lambda q,r:(tree[0]-1 if q=='T-1' else tree[0] if q=='T' else q,tree[1] if r=='T' else r)
    for i,s,q,r,x in units:
     q,r=fix(q,r);run(f"spawn({i},{s},{q},{r});Object.assign(units.at(-1),{{cool:{{}}}},{x});0")
-   run("Math.random=()=>.97;setup=false;finished=false;side=0;phase=1;round=7;priority=0;units.forEach(u=>{if(!u.hp)u.g.visible=false});selected=null;const a=units[0],g=cell(a);const far=Math.max(3,...units.filter(u=>dist(u,a)<9).map(u=>dist(u,a)));panX=g.x+far*.9;panZ=g.z;panY=0;zoom=.4+far*.09;angle=0;cam();update();0")
+   run("Math.random=()=>.97;setup=false;finished=false;side=0;phase="+('0' if partner else '1')+";round=7;priority=0;units.forEach(u=>{if(!u.hp)u.g.visible=false});selected=null;const a=units[0],g=cell(a);const far=Math.max(3,...units.filter(u=>dist(u,a)<9).map(u=>dist(u,a)));panX=g.x+far*.9;panZ=g.z;panY=0;zoom=.4+far*.09;angle=0;cam();update();0")
    q,r=fix(units[0][2],units[0][3]);tap(q,r)
    assert run('selected===units[0]'),'actor was not selected by tapping it'
    before=run("JSON.stringify([units.map(u=>[u.hp,u.used,u.cool]),effects.length])")
@@ -125,7 +131,7 @@ with sync_playwright() as pw:
    for spot in taps:tap(*fix(*spot))
    if key not in [9,10,19,20,'Let Them Bleed','Cloaking Aura','Māori Rage']:
     if taps:assert before==run("JSON.stringify([units.map(u=>[u.hp,u.used,u.cool]),effects.length])"),'aiming spent a resource'
-    press('button:text-matches("^(Confirm|Build|Summon|Fire)")')
+    press(f'button:text-matches("^{partner}")' if partner else 'button:text-matches("^(Confirm|Build|Summon|Fire)")')
    assert run(want),'no effect: '+run("JSON.stringify([units.map(u=>[u.name,u.hp,u.q,u.r,u.used,u.cool]),$('log').textContent])")
    assert not errors,errors
   except Exception as e:

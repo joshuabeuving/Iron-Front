@@ -2453,7 +2453,7 @@ const battlefields=[['snowPick','snow','Arctic Outpost'],['grassPick','grass','A
 // Every faction, opponent and battlefield card has this one structure.
 function pictureCard(button,title,art,flag){
  button.type='button';button.classList.add('pictureCard')
- const img=new Image();img.src=art;img.alt='';img.className='cardArt';img.decoding='async'
+ const img=new Image();img.src=art;img.alt='';img.className='cardArt';img.decoding='sync'
  const label=document.createElement('span');label.className='cardTitle'
  if(flag)label.append(flag)
  label.append(document.createTextNode(title))

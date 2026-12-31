@@ -1,8 +1,10 @@
-# Iron Front v0.63 — Mongolia · Spirits of the Steppe
+# Iron Front v0.64 — Visual Consistency & Ability Reliability
 
 Iron Front is a Three.js tactical strategy game with standalone solo and local matches, asynchronous online matches and two-sided strategic campaigns.
 
 Mongolia brings the Steppe Rider, Temüjin and Baatar to standalone and campaign play. Select Mongolian Steppe to choose the wolf pack, Death Worm, both or neither. See [the development report](MONGOLIA.md) for combat rules, persistence, test coverage and playtest assumptions.
+
+Version 0.64 checks every ability before spending an action or cooldown and gives all factions and battlefields matching picture cards. See the [ability audit](ABILITY_AUDIT.md) for repairs and the test result of each ability.
 
 ## Run locally
 
@@ -28,7 +30,12 @@ for f in *.js api/*.js server/*.js tests/*.js; do node --check "$f" || exit 1; d
 for suite in steppe-ui rules expansion nepal miniatures pacific touch pacific-touch knife cards; do
   python3 tests/browser.py --"$suite" || exit 1
 done
+python3 tests/ability_ui.py
+python3 tests/ability_ui.py --desktop
+python3 tests/selection.py
 ```
+
+`python3 tests/battlefield_art.py` renders the battlefield artwork again.
 
 For persistent browser checks start a disposable development server in another shell with `IRON_TEST_DB="$(mktemp -d)/db" npm run dev`. Use a fresh database for repeated runs.
 
