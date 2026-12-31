@@ -1,4 +1,5 @@
 import * as T from 'three'
+import {look,boulder} from './retro.js'
 import {surface} from './environment.js'
 
 // Mirror the banks through the centre. The river shifts only along connected
@@ -18,6 +19,7 @@ export function highlandHex(q,r,rand){
 }
 
 export function rockCluster(t,map,ultra,rand){
+ if(look.retro)return boulder(t,map,rand)
  const {q,r}=t,group=new T.Group(),snow=map==='snow'
  const material=new T.MeshStandardMaterial({...surface('rock_face_03',ultra),roughness:.85})
  material.color.setHex(snow?0xb5d6ff:map==='fort'?0xffdda8:0x94b6c6).multiplyScalar(1.38)

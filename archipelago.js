@@ -1,4 +1,5 @@
 import * as T from 'three'
+import {look,blocky} from './retro.js'
 import {surface} from './environment.js'
 export const PACIFIC='guadalcanal'
 export const crossings=[
@@ -79,7 +80,7 @@ export function lagoon(world,tiles,rand,ultra){
  }
  for(const t of tiles){
   const {q,r,x,z}=t
-  if(!t.tree)continue
+  if(!t.tree||look.retro)continue
   const h=1.68+.72*rand(q,r,2),lean=.52*(rand(q,r,7)-.5)
   const trunk=j=>[x+lean*j*j/36,j*h/6,z+.14*Math.sin(j/2)]
   for(let j=0;j<6;j++)add('trunk',t,j%2?0x755338:0x9e774f,trunk(j),trunk(j+1),.115-j*.007)
@@ -130,7 +131,7 @@ export function bunkerModel(t,entry,ultra){
  const face=Math.atan2(entry.x-t.x,entry.z-t.z)
  g.position.set(t.x,0,t.z);g.rotation.y=face
  t.core=g.children[0];t.concrete=concrete
- return g
+ return look.retro?blocky(g):g
 }
 
 // An edge always joins two hex centres. Its perpendicular is the bag wall.
@@ -153,5 +154,5 @@ export function sandModel(from,to,flat=false,ghost=false){
    stitch.rotation.x=Math.PI/2;stitch.position.copy(m.position);stitch.scale.set(w*.62,.13,.13);g.add(stitch)
   }
  }
- return g
+ return look.retro&&!ghost?blocky(g,.05):g
 }

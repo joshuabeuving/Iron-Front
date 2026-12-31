@@ -1,5 +1,6 @@
 import * as T from 'three'
 
+import {look,voxelUnit} from './retro.js'
 import {surface,groundType} from './environment.js'
 
 // Palette values are pigment colours. Badges, optics and team colours keep
@@ -152,6 +153,7 @@ function material(kit){
 // Merge solids in bind pose per moving joint. Preserve per-vertex finish
 // coordinates so the pattern follows a bent knee and never "swims" in world space.
 export function bake(root,kit){
+ if(look.retro)return voxelUnit(root,kit)
  root.updateMatrixWorld(true)
  const joints=[root],paint=material(kit)
  root.traverse(o=>{if(o.userData.joint)joints.push(o)})

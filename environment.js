@@ -1,5 +1,6 @@
 import {gobi} from './steppe.js'
 import * as T from 'three';
+import {look,pixels,isPixels,retroPlant} from './retro.js'
 
 // Texture objects are shared by all rebuilds, including incoming multiplayer states.
 const cache=new Map()
@@ -17,11 +18,15 @@ function photo(id,normal=false){
  if(!normal)map.colorSpace=T.SRGBColorSpace
  map.wrapS=map.wrapT=T.RepeatWrapping
  map.anisotropy=4
- loader.load('./terrain/'+key+'.webp',img=>{map.image=img;map.needsUpdate=true},undefined,()=>console.warn('Missing terrain texture',key))
+ loader.load('./terrain/'+key+'.webp',img=>{
+  // The placeholder may already be on the GPU at 2 x 2. Free it or the full image cannot be uploaded.
+  map.dispose();map.image=img;map.needsUpdate=true
+ },undefined,()=>console.warn('Missing terrain texture',key))
  return map
 }
-export function keepTexture(map){return map&&Array.from(cache.values()).includes(map)}
+export function keepTexture(map){return map&&(isPixels(map)||Array.from(cache.values()).includes(map))}
 export function surface(id,ultra){
+ if(look.retro)return {map:pixels(id),normalMap:null}
  return {map:photo(id),normalMap:ultra?photo(id,true):null}
 }
 export function groundType(map,t){
@@ -160,6 +165,7 @@ export function clearScenery(t){
  t.scenery=[]
 }
 export function plant(world,tiles,map,ultra,rand,width){
+ if(look.retro)return retroPlant(world,tiles,map,rand)
  const trunks=[],crowns=[],branches=[],shrubs=[],blades=[],stones=[],pine=map==='snow'||map==='highlands',tropical=map==='amazon',dry=map==='fort'||map==='steppe'
  for(const t of tiles){
   const {q,r,x,z}=t
@@ -242,11 +248,11 @@ export function waterways(world,tiles,map,flow,rand,width){
  for(const q of dutch?[9,25]:[17]){
   const first=tiles[(dutch?2:0)*width+q],last=tiles[(dutch?22:24)*width+q]
   const wet=tiles.filter(t=>t.water||t.bridge)
-  const reach=dutch?.72:map==='highlands'?65:9
+  const reach=dutch||look.retro?.72:map==='highlands'?65:9
   const start=first.z-reach,end=last.z+reach
   const data=[],colors=[],uv=[],indices=[],steps=map==='highlands'?900:300
   const bands=[-1.23,-1.11,-.98,-.84,-.63,0,.63,.84,.98,1.11,1.23]
-  const water=map==='highlands'?0x137f82:map==='amazon'?0x18413f:dutch?0x254338:0x1a4652
+  const water=look.retro?0x1d5fae:map==='highlands'?0x137f82:map==='amazon'?0x18413f:dutch?0x254338:0x1a4652
   for(let i=0;i<=steps;i++){
    let z=start+(end-start)*i/steps,k=(z-first.z)/1.5
    let x=first.x+.43-(dutch?.08:.20)*Math.cos(k*Math.PI)+.084*Math.sin(z*1.35)
@@ -261,7 +267,7 @@ export function waterways(world,tiles,map,flow,rand,width){
     let a=Math.abs(v),shore=a>=.98
     let edge=shore?.1*(rand(i,q,j)-.5):0
     data.push(x+w*v+edge,a>1.2?.006:a>1?.056+.036*rand(q,i,j):.035,z)
-    let color=new T.Color(a>1.2?0x384722:a>1?0x57432b:shore?0x455842:water)
+    let color=new T.Color(look.retro&&a>=.98?(a>1.2?0x5b8a33:0xb99a5c):a>1.2?0x384722:a>1?0x57432b:shore?0x455842:water)
     color.multiplyScalar((shore?.9+rand(i,q,j)*.4:.75+.6*a)*1.6)
     colors.push(color.r,color.g,color.b);uv.push(v*.34,z/7)
     if(i>0&&j){

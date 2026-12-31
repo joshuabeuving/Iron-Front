@@ -1,6 +1,7 @@
 import {hopper,EAGLE,SHARK,CROC,ISLANDS,foot,highlander,YETI,GURKHA} from './definitions.js'
 import * as T from 'three'
 import {bake,paintKit} from './finish.js'
+import {look,groundMark} from './retro.js'
 import {soldierHead} from './heads.js'
 import {vehicle} from './vehicles.js'
 
@@ -79,6 +80,7 @@ function tools(kit){
 
 function plinth(g,kit,h){
  const {i,team,dirt}=kit,hero=i===4||i===5,r=mounted(kit)?.547:i===11?.72:i===6?.685:i===7?.56:.397
+ if(look.retro)return groundMark(g,team,r,hero)
  // Keep the side disc separate. The concealment overlay changes its depth test.
  const base=new T.Mesh(new T.CylinderGeometry(r,r+.012,.032,40),new T.MeshStandardMaterial({color:team,roughness:.48,metalness:.18}))
  base.position.y=.016;base.userData.isBase=true;base.name='team';base.receiveShadow=true;g.add(base)
@@ -526,7 +528,9 @@ function rider(g,kit,a,h){
 }
 
 export function miniature(i,s,faction,name,appearance,terrain,ultra){
- const g=new T.Group(),kit=paintKit(i,s,name,faction,terrain,ultra),h=tools(kit)
+ const g=new T.Group(),kit=paintKit(i,s,name,faction,terrain,ultra&&!look.retro)
+ kit.look=appearance
+ const h=tools(kit)
  if([SHARK,EAGLE,CROC].includes(i)){
   oceanAnimal(g,i,kit,h);bake(g,kit);return g
  }

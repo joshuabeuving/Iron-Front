@@ -1,3 +1,4 @@
+import {pictures} from './retro.js'
 import {settings,STEPPE} from './steppe.js'
 import {territories as land,avalon,maps,modes} from './territories.js'
 import {worldMap} from './worldmap.js'
@@ -164,7 +165,7 @@ Solo saves live in this browser. Online saves use a separate campaign PIN. Tap t
   const scroll=root.scrollTop
   const h=frame(c.finished?label(c.nations[c.winner])+' wins the world':'Strategic round '+c.round,
    'Priority '+team(c.priority)+' · D6 '+c.roll.join(' / ')+'  |  '+(c.finished?c.outcome:row.turn===s?'Your turn':team(row.turn)+' to act'))
-  if(c.finished)h.style.backgroundImage='linear-gradient(90deg,#091318 15%,#09131850),url('+land[c.nations[c.winner]].art+')'
+  if(c.finished)h.style.backgroundImage='linear-gradient(90deg,#091318 15%,#09131850),url('+pictures(land[c.nations[c.winner]].art)+')'
   const strip=node(root,'div','','resources')
   for(const i of [0,1])node(strip,'div',team(i)+' · '+label(c.nations[i])+(c.solo&&i?' · '+c.difficulty+' AI':'')+'\n'+owned(c,i).length+(owned(c,i).length===1?' territory':' territories')+' · +'+income(c,i)+'/round',i?'red':'blue')
   node(strip,'div','Treasury '+p.money+' pts\nArmy '+p.army.length+' · Reserve '+(p.army.length-(b?.selected[s].length||0)))
@@ -186,7 +187,7 @@ Solo saves live in this browser. Online saves use a separate campaign PIN. Tap t
    const reason=blocked||(focus==='AV'?'Avalon unlocks after total conquest':owner===s?'Already controlled':!p.army.length?'Recruit a permanent unit first':!owned(c,s).length?'Recovery required':'')
    node(box,'h2',label(focus))
    const img=node(box,'img')
-   img.src='terrain/field-'+region.map+'.webp';img.alt=maps[region.map]+' battlefield';img.className='homeland'
+   img.src=pictures('terrain/field-'+region.map+'.webp');img.alt=maps[region.map]+' battlefield';img.className='homeland'
    node(box,'p',maps[region.map]+' · '+(focus==='AV'?(c.stage==='conquest'?'Locked':'Final stronghold'):team(owner)+' control'+(owner===null?' · No income':' · 250 pts/round')+'\nNative forces · '+region.name+'\nUnlocks '+region.unitName))
    if(!c.finished){
     button(box,'Launch Invasion',()=>send('invade',{target:focus}),reason,'primary')
