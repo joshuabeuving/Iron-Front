@@ -4,7 +4,7 @@
  const ok=(v,k)=>{if(!v)throw Error(k+' after '+checks.at(-1));checks.push(k)}
  const rest=ms=>new Promise(r=>setTimeout(r,ms))
  const wait=async(ready,k)=>{for(let n=0;n<160&&!ready();n++)await rest(50);ok(ready(),k)}
- const nations=['Russia','USA','New Zealand','Nepal','Mongolia',ISLANDS]
+ const nations=['Russia','USA','New Zealand','Nepal','Mongolia',ISLANDS,'Madagascar']
  renderer.setAnimationLoop(null);graphics.value='balanced';mode='local'
  // ---- Army builder, once per faction
  for(const f of nations){

@@ -8,7 +8,8 @@ const regions={
  RU:['643',843,89,'snow','russia'],
  NP:['524',853,206,'highlands','nepal'],
  NZ:['554',1093,464,'grass','aotearoa','new-zealand'],
- SB:['090',1100,344,'guadalcanal','solomons']
+ SB:['090',1100,344,'guadalcanal','solomons'],
+ MG:['450',745,380,'madagascar','madagascar']
 }
 export const territories={}
 export function registerTerritory(name,f,region){

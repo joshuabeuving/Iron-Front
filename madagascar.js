@@ -11,7 +11,7 @@ export const invasion=map=>invasions.has(map)
 export const oilfield={
  tanker:{hp:6},
  oil:{rounds:3,damage:1},
- barrel:{hp:2,radius:1,damage:2},
+ barrel:{hp:2,radius:1,damage:2,burn:2},
  // Domination: the landing force needs about six rounds to reach the control points, so nobody scores before round 7.
  landing:{grace:6}
 }
@@ -298,4 +298,21 @@ export function industry(world,tiles,rand,ultra){
  line.traverse(o=>{o.raycast=()=>{}});world.add(line)
  shells(world,tiles,rand,ultra)
  if(look.retro)world.traverse(o=>{if(o.name==='hull')o.userData.voxel=true})
+}
+
+// Pumped dry: faded drums with their bungs open, one lying over. Same cover, no warning marks.
+export function drainModel(t){
+ if(!t.structure)return
+ for(const m of t.structure.children)if(m.isMesh===undefined||!m.isMesh)m.traverse(o=>{
+  if(!o.isMesh)return
+  o.material=o.material.clone()
+  if(o.geometry.type==='CircleGeometry')o.visible=false
+  else o.material.color.setHex(o.material.color.r+o.material.color.g+o.material.color.b>.35?0x8d8f88:0x4b4d49)
+ })
+ const drums=t.structure.children.filter(o=>!o.isMesh),top=drums.at(-1)
+ if(top){top.position.set(.42,.18,-.02);top.rotation.set(1.42,.4,0)}
+ for(const d of drums){
+  const hole=new T.Mesh(new T.CircleGeometry(.12,12),new T.MeshBasicMaterial({color:0x0b0a09}))
+  hole.rotation.x=-Math.PI/2;hole.position.y=.515;hole.userData.tile=t;d.add(hole)
+ }
 }

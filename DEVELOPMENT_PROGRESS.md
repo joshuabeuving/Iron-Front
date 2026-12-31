@@ -310,3 +310,35 @@ Balance note: the free Carriers favour the landing force when armies fight to th
 - Older clients need a reload to see the new unit. The schema is unchanged and no migration is needed.
 - No recruitment limit, as decided by the owner. Points alone cap an army at five. Cost 180 is a proposal from the specification and needs a decision after playtests.
 - Known and unchanged: a unit can walk onto an enemy it cannot see in a bush, so two units then share that hex.
+
+## v0.70 · Madagascar faction
+
+- Unit ids 27 (Oil Raider) and 28 (Ring-tailed Lemur) are appended. The heroes use the existing hero slots 4 and 5. All numbers are in the `malagasy` table of `malagasy.js`.
+- No reference artwork was attached to the assignment. Models follow the written descriptions.
+
+### Values chosen for playtesting
+
+Oil Raider attack 3, defence 3. Double or Nothing burns for two rounds. Baobab Guardian attack 4, defence 4. Kitana attack 4, defence 3, blowpipe range 4. Lemur defence 2, wild lemurs walk up to 3 hexes. Bound in Earth succeeds on 2+. Prices 150, 180 and 180.
+
+### Interpretations
+
+- Kitana and lemurs can dodge the direct hit of a Molotov or flame line because an enemy aims it at them. They cannot dodge burning ground, exploding barrels or tank tracks.
+- A frenzied soldier acts in the neutral activation of this round and the next, then returns to his army. Kitana can hold one at a time.
+- Sabotage covers the two full rounds after the one it happens in. Harassment takes this round's action if the target has not acted yet, otherwise the next one.
+- The flame line stops at solid walls. Roots skip water, bridges, buildings and burning ground.
+- A summoned lemur acts from the next round.
+
+### Balance questions
+
+- Madagascar won 11 and drew 1 of 12 computer battles against other factions. The computer plays every ability but opponents have no special answer to them. Human playtests should decide on prices.
+- Two lemurs in a row can keep one vehicle out of the battle for most of the game.
+- Bound in Earth has a 5 in 6 chance at range 10 and lasts all battle. It hits single-tank armies hardest.
+- Kitana combines 3 HP per blow with a 50% dodge.
+- Roots of Evil has no limit on covered hexes over a long battle.
+- A Raider beside several separate fires heals up to 3 HP per round.
+
+### Limits
+
+- A lemur that walks during its owner's movement phase gives itself away to an attentive opponent. The server sends no owner, but it cannot hide the moment of the move.
+- Battles saved before v0.70 load without barrels, except on Madagascar.
+

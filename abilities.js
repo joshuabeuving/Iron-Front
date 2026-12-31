@@ -2,6 +2,7 @@ import {skillsFor,cooldown,skillKey,islandBriefs,mountainSkills,briefs,NEUTRAL,Y
 import {steppeBriefs} from './steppe.js'
 import {inferno} from './chameleon.js'
 import {toa,toaIcons} from './toa.js'
+import {malagasy,malagasyBriefs,malagasyIcons,LEMUR} from './malagasy.js'
 import {isLeviathan,navalBriefs,naval} from './naval.js'
 const shotgunAim=2,shotgunSide=3
 const roles={Assault:'Frontline infantry for close-range attacks and defensive positions.',Medic:'Keeps infantry alive and disrupts enemy movement.',Engineer:'Anti-vehicle specialist who repairs vehicles and places obstacles.',Recon:'Long-range scout who detects traps and crosses water.',Tank:'Armoured firepower and battlefield detection. Reinforced Armour grants 1 temporary HP through this round. Standard successful shots deal 2 HP.',Motorcycle:'Mobile raider that can cross rocky terrain.',Boris:'Heavy assault hero with devastating area attacks.',Maxim:'Defensive commander who protects and strengthens nearby allies.',Tom:'Stealth commando specialising in vehicle sabotage and precision attacks.',Jack:'Support commander with seven HP, aerial attacks and reconnaissance.',Manaia:'Mobile support and intelligence hero.',Jackson:'Invisible melee specialist with a mere pounamu and seven HP.'}
@@ -21,13 +22,14 @@ const categories={
  Offensive:['✹','#983e36'],Defensive:['⬟','#24588d'],Support:['✚','#216344'],Movement:['➜','#785613'],Summoning:['✦','#6c438f'],Passive:['◇','#49525b']
 }
 const groups={
- Passive:['chameleon','aps','wind','indirect','spectral','scout','snakeHide',11,21,'Silent Hunter','Kiwi Endurance','Ghost Operative','duck','swim','tree','climb','disguise','I Am Groot','Toughen Up','One With the Earth','hopper','detect','beast'],
- Summoning:['spirit','garden','Recon Drone','summonShark','summonEagle'],
+ Passive:['baptism','evade','reflexes','chameleon','aps','wind','indirect','spectral','scout','snakeHide',11,21,'Silent Hunter','Kiwi Endurance','Ghost Operative','duck','swim','tree','climb','disguise','I Am Groot','Toughen Up','One With the Earth','hopper','detect','beast'],
+ Summoning:['party','spirit','garden','Recon Drone','summonShark','summonEagle'],
  Movement:['mole','taxi','transport',22],
- Defensive:['challenge',1,4,7,10,19,'Sandbag Deployment','Cloaking Aura','bunker'],
+ Defensive:['grow','roots','challenge',1,4,7,10,19,'Sandbag Deployment','Cloaking Aura','bunker'],
  Support:['gaia',3,8,9,20,'Last Stand','Fire Squad','Let Them Bleed','Timber Clearance','Medic Transfer','Māori Rage','Enemy Eyes']
 }
-const ranges={challenge:toa.challenge.radius,execute:1,hook:toa.hook.range,firespit:inferno.spit.range,tongue:inferno.tongue.range,freeze:naval.freeze.range,barrage:naval.barrage.range,pull:naval.pull.range,triple:8,spirit:3,lance:5,fear:1,garden:3,gaia:5,possess:1,venom:2,hunt:1,erupt:1,0:4,1:1,2:1,3:1,4:4,5:1,6:10,7:1,8:1,18:16,20:10,22:8,23:10,
+const ranges={extract:1,firebomb:malagasy.raider.molotov.range,bind:malagasy.guardian.bind.range,frenzy:malagasy.queen.frenzy.range,party:1,
+ challenge:toa.challenge.radius,execute:1,hook:toa.hook.range,firespit:inferno.spit.range,tongue:inferno.tongue.range,freeze:naval.freeze.range,barrage:naval.barrage.range,pull:naval.pull.range,triple:8,spirit:3,lance:5,fear:1,garden:3,gaia:5,possess:1,venom:2,hunt:1,erupt:1,0:4,1:1,2:1,3:1,4:4,5:1,6:10,7:1,8:1,18:16,20:10,22:8,23:10,
  'Minigun Barrage':12,'Timber Clearance':1,'Russian Nuke':18,'Sandbag Deployment':1,'Last Stand':1,'Vehicle Sabotage':1,'Precision Sniper':18,'Airstrike':18,'Recon Drone':1,'Medic Transfer':1,'Anti-Personnel Mine':1,'Fire Squad':6,'Kukris Tornado':1,
  split:5,knife:2,molotov:4,rage:1,pierce:10,suppress:12,drown:1,sabotage:1,bite:1,swoop:3,detonate:3,summonEagle:3,summonShark:3,bunker:1}
 // Abilities with their own symbol instead of the category's
@@ -39,23 +41,23 @@ export function info(u,a){
  const name=skillsFor(u.name,u.i)[a], key=skillKey(u,a)
  const category=Object.keys(groups).find(c=>groups[c].includes(key))||'Offensive'
  const [symbol,color]=categories[category],icon=emblems[key]||symbol,passive=category==='Passive'
- const list=steppeBriefs[u.name]||islandBriefs[u.name]||mountainSkills[u.name]||(isLeviathan(u)?navalBriefs:briefs[u.i])
+ const list=malagasyBriefs[u.name]||malagasyBriefs[u.i]||steppeBriefs[u.name]||islandBriefs[u.name]||mountainSkills[u.name]||(isLeviathan(u)?navalBriefs:briefs[u.i])
  const text=list?.[a+1]||descriptions[u.name]?.[a]
- const self=['challenge',9,10,19,20,'Let Them Bleed','Cloaking Aura','Māori Rage'].includes(key)
- const rotate=['freeze',4,18,'Sandbag Deployment','suppress','bunker'].includes(key)
+ const self=['grow','challenge',9,10,19,20,'Let Them Bleed','Cloaking Aura','Māori Rage'].includes(key)
+ const rotate=['extract','firebomb','freeze',4,18,'Sandbag Deployment','suppress','bunker'].includes(key)
  const construct=[1,3,5,7,8,'Sandbag Deployment','Anti-Personnel Mine','bunker'].includes(key)
- const area=['freeze',0,2,4,18,'detonate','suppress','Kukris Tornado','Minigun Barrage','Russian Nuke','Airstrike','molotov'].includes(key)
+ const area=['extract','firebomb','roots','freeze',0,2,4,18,'detonate','suppress','Kukris Tornado','Minigun Barrage','Russian Nuke','Airstrike','molotov'].includes(key)
  const partner=['transport','taxi'].includes(key)
- const action=key==='mole'?(u.buried?'Select exit':'Dig'):self?'Activate':partner?'Select Partner':construct||category==='Summoning'?'Select Location':area?'Select Area':'Select Target'
- const cost=key==='mole'?'No combat action · movement or combat':passive?'Passive':partner?'Movement phase · no combat action':key==='Fire Squad'?'Separate command action':'1 combat action'
- const confirm=construct?'Build':category==='Summoning'?'Summon':'Confirm'
+ const action=key==='extract'?'Select barrel':key==='grow'?'Grow a baobab':key==='mole'?(u.buried?'Select exit':'Dig'):self?'Activate':partner?'Select Partner':construct||category==='Summoning'?'Select Location':area?'Select Area':'Select Target'
+ const cost=u.i===LEMUR&&!passive?'1 combat action · up to '+malagasy.lemur.dash+' more hexes first':key==='grow'?'1 combat action to grow a tree · hiding is passive':key==='mole'?'No combat action · movement or combat':passive?'Passive':partner?'Movement phase · no combat action':key==='Fire Squad'?'Separate command action':'1 combat action'
+ const confirm=key==='extract'?'Burn':key==='firebomb'?'Throw':key==='roots'?'Raise roots':construct?'Build':category==='Summoning'?'Summon':'Confirm'
  const cd=cooldown(u,a)
  const description=[text,ranges[key]?'Range '+ranges[key]+' hexes':'',cost,cd&&!passive?'Cooldown '+cd+' rounds':''].filter(Boolean).join(' · ')
- return {name,key,description,icon,art:toaIcons[key],color,category,passive,self,partner,action,confirm,rotate,area}
+ return {name,key,description,icon,art:toaIcons[key]||malagasyIcons[key],color,category,passive,self,partner,action,confirm,rotate,area}
 }
 export const emblem=art=>art?'<i class="emblem" style="display:inline-block;width:1.5em;height:1.5em;vertical-align:-.4em;margin-right:.35em">'+art+'</i>':''
 export function armyDescription(n,i){
- const intro=(steppeBriefs[n]||islandBriefs[n]||mountainSkills[n]||(isLeviathan({i})?navalBriefs:briefs[i]))?.[0]||roles[n]||''
+ const intro=(malagasyBriefs[n]||malagasyBriefs[i]||steppeBriefs[n]||islandBriefs[n]||mountainSkills[n]||(isLeviathan({i})?navalBriefs:briefs[i]))?.[0]||roles[n]||''
  return intro+skillsFor(n,i).map((skill,a)=>'<span style="display:block;margin:6px 0;font-size:.88em">'+emblem(info({i,name:n},a).art)+'<strong>'+skill+'</strong> — '+info({i,name:n},a).description+'</span>').join('')
 }
 export function inspectAbility(u,a,restriction,run){

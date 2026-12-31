@@ -1,3 +1,15 @@
+# Iron Front v0.70 — Lemur Queen
+
+- New faction: Madagascar, for solo, local and online battles and World Dominance. It has the shared troops, one infantry specialist and two heroes of its own.
+- Oil Raider, 150 points, 5 HP. Flamethrower at range 2. Double or Nothing empties an adjacent full oil barrel into a line of fire six hexes long. Molotov Cocktail sets three hexes alight at range 5. Fire does not hurt him and each separate fire restores 1 HP, up to 3 per round.
+- Baobab Guardian, 180 points, 10 HP. Two vine whips per attack, on one enemy or two. Bound in Earth holds a vehicle in place for the rest of the battle. One with Nature grows a baobab around him. Roots of Evil makes seven hexes anywhere cost 2 movement until they burn.
+- Kitana, 180 points, 6 HP. Katana for 3 HP or blowpipe at range 4. She dodges half of all hits. Jungle Frenzy turns an enemy soldier on his own army for two rounds. Guess Who Joined the Party! calls a ring-tailed lemur.
+- The lemur sabotages a vehicle for two rounds or harasses a soldier, then goes wild. Opponents cannot see whether a lemur is still controlled. It dodges three out of four hits.
+- Every battlefield now has oil barrels. An explosion does 2 HP of fire damage around it and sets off its neighbours. Emptied barrels stay as cover.
+- New models, animations, effects and symbols in Modern and Retro RTS. The faction portrait and victory picture are rendered from the game's own models.
+- The computer recruits and plays Madagascar.
+- Battles and campaigns already under way carry on. Battles saved before this version stay without the new barrels. No database migration is required.
+
 # Iron Front v0.69 — Toa
 
 - New Zealand’s infantry specialist is now the Toa, a Māori warrior. He replaces the Gunslinger, which stays with the USA. 180 points, no limit per army, 10 HP, move 7, attack 4, defence 4, range 1. His taiaha deals 2 HP. He carries no firearms.

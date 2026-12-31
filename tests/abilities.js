@@ -554,6 +554,52 @@ const cases={
  has(go(14),0,{hp:6});assert(unit(go(15),0).hp<6);return 'Stops abilities on water, not on the beach'
 },
 'Steppe Wolf/Pack Hunt':()=>beast('Steppe Wolf',1),
+'Oil Raider/Double or Nothing'(){
+ const b=stage('Madagascar','Russia',[['Oil Raider',0,13,4],['Assault',1,15,4],['Medic',0,16,4],['Tank',1,19,4]])
+ const out=active(0,b,at(12,4),{cd:3,extra:{rot:0},invalid:[[at(14,4)],[at(22,4)]]});has(out,1,{hp:1});has(out,2,{hp:1});has(out,3,{hp:6});has(out,0,{hp:5})
+ assert.equal(fx(out,'fire').length,6);assert(out.props.find(p=>p[0]===12&&p[1]===4)[3]);return 'Empties a full barrel into six burning hexes: 2 HP to friend and foe, the Raider unharmed'
+},
+'Oil Raider/Molotov Cocktail'(){
+ const b=stage('Madagascar','Russia',[['Oil Raider',0,12,14],['Assault',1,17,14],['Assault',1,30,14]])
+ const out=active(1,b,at(17),{invalid:[[at(18)]]});has(out,1,{hp:2});assert.equal(fx(out,'fire').length,3);assert(fx(out,'fire').every(e=>e.until===b.round+2));return '1 HP and three burning hexes for two rounds at range 5'
+},
+'Oil Raider/Baptism of Fire'(){
+ let b=stage('Madagascar','Russia',[['Oil Raider',0,12,14,{hp:2}],['Assault',1,30,14]],{phase:0});b.effects.push({kind:'fire',s:1,q:14,r:14,until:9,zone:'z1'},{kind:'fire',s:1,q:15,r:14,until:9,zone:'z1'})
+ b=move(b,0,at(15));has(b,0,{hp:3});return 'Walks through one fire: no damage and 1 HP back, not 2'
+},
+'Baobab Guardian/Bound in Earth'(){
+ const b=stage('Madagascar','Russia',[['Baobab Guardian',0,12,14],['Tank',1,20,14],['Assault',1,14,14]]);const out=active(0,b,at(20),{invalid:[[at(14)],[at(12)]]});has(out,1,{rooted:true,hp:8})
+ refused(()=>move(turn(out,1,{phase:0}),1,at(21)));assert(!unit(fixed(1,()=>cast(b,0,at(20))),1).rooted);return 'Holds a vehicle for the battle on 2+. A 1 fails'
+},
+'Baobab Guardian/One with Nature'(){
+ const b=stage('Madagascar','Russia',[['Baobab Guardian',0,12,14],['Assault',1,18,14]]);assert(seen(b,1,0));const out=active(1,b,at(12));assert(!seen(out,1,0))
+ unit(out,1).q=14;assert(seen(out,1,0));return 'Grows a baobab on his own hex and hides beyond two hexes'
+},
+'Baobab Guardian/Roots of Evil'(){
+ const b=stage('Madagascar','Russia',[['Baobab Guardian',0,4,14],['Assault',1,20,14]]);const out=active(2,b,at(18));has(out,1,{hp:3});assert.equal(fx(out,'roots').length,7)
+ const m=move(turn(out,1,{phase:0}),1,at(19));has(m,1,{spent:2});return 'Seven rooted hexes anywhere cost 2 movement each and do no damage'
+},
+'Kitana/I Like to Move It'(){
+ const b=stage('Russia','Madagascar',[['Assault',0,12,14],['Kitana',1,15,14]]);const out=fixed([6,6,6,4],()=>shoot(b,0,1));has(out,1,{hp:6});assert.equal(Math.max(Math.abs(unit(out,1).q-15),Math.abs(unit(out,1).r-14)),1)
+ has(fixed([6,6,6,3],()=>shoot(b,0,1)),1,{hp:5,q:15});return 'A 4+ avoids the hit and moves one hex, a 3 does not'
+},
+'Kitana/Jungle Frenzy'(){
+ const b=stage('Madagascar','Russia',[['Kitana',0,12,14],['Assault',1,16,14],['Tank',1,14,14],['Assault',1,17,14]]);const out=active(1,b,at(16),{invalid:[[at(17)],[at(14)]]});has(out,1,{hp:3});assert.equal(unit(out,1).frenzy.until,b.round+1)
+ assert(!unit(fixed(2,()=>cast(b,1,at(16))),1).frenzy);return 'Turns infantry on its own army without damage. Vehicles are immune'
+},
+'Kitana/Guess Who Joined the Party!'(){
+ const b=stage('Madagascar','Russia',[['Kitana',0,12,14],['Assault',1,20,14]]);const out=active(2,b,at(13),{invalid:[[at(14)]]});const l=out.units.at(-1);assert.deepEqual([l.i,l.s,l.hp,l.master],[28,0,2,b.who[0]]);return 'Summons one lemur beside her'
+},
+'Ring-tailed Lemur/Vehicle Sabotage'(){
+ const b=lemurs('Tank');refused(()=>cast(b,0,at(17),{landing:at(15)}));const out=cast(b,0,at(17),{landing:at(16)});has(out,1,{hp:8,disabled:b.round+2});has(out,0,{s:2,q:16});refused(()=>cast(out,0,at(17),{landing:at(16)}));return 'Stops a vehicle for two rounds without damage, then the lemur goes wild'
+},
+'Ring-tailed Lemur/Infantry Harassment'(){
+ const b=lemurs('Assault');const out=cast(b,1,at(17),{landing:at(16)});has(out,1,{hp:2});assert(unit(out,1).harried);has(out,0,{s:2});refused(()=>shoot(turn(out,1),1,0));return '1 HP and the next combat action, then the lemur goes wild'
+},
+'Ring-tailed Lemur/Monkey Reflexes'(){
+ const b=stage('Russia','Madagascar',[['Assault',0,12,14],['Ring-tailed Lemur',1,15,14],['Kitana',1,30,14]]);unit(b,1).master=b.who[2];unit(b,1).nativeSide=1
+ has(fixed([6,6,6,3,4],()=>shoot(b,0,1)),1,{hp:2});has(fixed([6,6,6,3,3],()=>shoot(b,0,1)),1,{hp:1,q:15});return 'Two dice: only two results of 1–3 let the hit through'
+},
 'Mongolian Death Worm/Eruption':()=>beast('Mongolian Death Worm',3)
 }
 function groot(n){
@@ -565,6 +611,9 @@ function groot(n){
 function hop(n){
  let b=stage('Solomon Islands','Russia',[[n,0,8,14],['Assault',1,12,14]],{phase:0});assert(seen(b,1,0));b=move(b,0,at(9));has(b,0,{q:9,spent:2});assert(!seen(b,1,0))
  b=fixed([6,1,6,6],()=>shoot({...copy(b),who:b.who,phase:1},0,1));has(b,1,{hp:2});assert(seen(b,1,0));return 'Swims, hides underwater, fires from water and is then exposed'
+}
+function lemurs(prey){
+ const b=stage('Madagascar','Russia',[['Ring-tailed Lemur',0,12,14],[prey,1,17,14],['Kitana',0,2,2],['Assault',1,30,2]]);unit(b,0).master=b.who[2];unit(b,0).nativeSide=0;return b
 }
 function beast(n,damage,a=at(12),p=at(13),prey='Assault'){
  const b=stage('Mongolia','Russia',[[n,0,a.q,a.r],[prey,1,p.q,p.r],['Assault',0,2,2],['Assault',1,30,2]]);unit(b,1).hp=unit(b,1).max=4

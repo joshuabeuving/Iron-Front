@@ -5,6 +5,8 @@ import {leviathan,poseLeviathan} from './leviathan.js'
 import {hopper,EAGLE,SHARK,CROC,ISLANDS,foot,highlander,YETI,GURKHA} from './definitions.js'
 import * as T from 'three'
 import {TOA,warrior,poseToa} from './toa.js'
+import {OIL_RAIDER,LEMUR,GUARDIAN,QUEEN} from './malagasy.js'
+import {raider,guardian,queen,lemur,poseMalagasy} from './malagasy-models.js'
 import {bake,paintKit} from './finish.js'
 import {look,groundMark} from './retro.js'
 import {soldierHead} from './heads.js'
@@ -84,7 +86,7 @@ function tools(kit){
 }
 
 function plinth(g,kit,h){
- const {i,team,dirt}=kit,hero=i===4||i===5,r=mounted(kit)?.547:i===LEVIATHAN?.8:i===CARRIER?.86:i===CHAMELEON?.62:i===11?.72:i===6?.685:i===7?.56:i===TOA?.46:.397
+ const {i,team,dirt}=kit,hero=i===4||i===5,r=mounted(kit)?.547:i===LEVIATHAN?.8:i===CARRIER?.86:i===CHAMELEON?.62:i===11?.72:i===6?.685:i===7?.56:i===TOA||kit.name===GUARDIAN?.46:i===LEMUR?.33:.397
  if(look.retro)return groundMark(g,team,r,hero)
  // Keep the side disc separate. The concealment overlay changes its depth test.
  const base=new T.Mesh(new T.CylinderGeometry(r,r+.012,.032,40),new T.MeshStandardMaterial({color:team,roughness:.48,metalness:.18}))
@@ -534,7 +536,7 @@ function rider(g,kit,a,h){
 
 export function miniature(i,s,faction,name,appearance,terrain,ultra){
  const g=new T.Group(),kit=paintKit(i,s,name,faction,terrain,ultra&&!look.retro)
- kit.look=appearance
+ kit.look=appearance;if(i===LEMUR)kit.team=0xd6ac60
  const h=tools(kit)
  if([SHARK,EAGLE,CROC].includes(i)){
   oceanAnimal(g,i,kit,h);bake(g,kit);return g
@@ -574,6 +576,10 @@ export function miniature(i,s,faction,name,appearance,terrain,ultra){
   }
   for(let n=0;n<7;n++)h.oval(g,n<5?guard:cream,0,.448-.039*n,-.385-.042*n,.061,.084,.093)
  }
+ else if(i===LEMUR)lemur(g,kit,h,group)
+ else if(i===OIL_RAIDER)raider(g,kit,appearance,h,group,soldierHead,legs)
+ else if(name===GUARDIAN)guardian(g,kit,appearance,h,group,soldierHead)
+ else if(name===QUEEN)queen(g,kit,appearance,h,group,soldierHead,legs)
  else if(i===TOA)warrior(g,kit,appearance,h,group,soldierHead)
  else if(mounted(kit))cavalry(g,kit,appearance,h)
  else if(foot({i}))infantry(g,kit,appearance,h)
@@ -607,6 +613,8 @@ export function miniature(i,s,faction,name,appearance,terrain,ultra){
  }
  if(i===LEVIATHAN)poseLeviathan(g)
  if(i===TOA)poseToa(g)
+ if(i===OIL_RAIDER)poseMalagasy(g,OIL_RAIDER)
+ if(name===GUARDIAN||name===QUEEN)poseMalagasy(g,name)
  if(i===CARRIER)poseCarrier(g)
  if(i===11||i===LEVIATHAN||i===CARRIER){
   const wake=group(g,'wake',0,.073,-.34)

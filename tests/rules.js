@@ -11,7 +11,7 @@ for(let m of ['snow','grass','amazon','dutch','fort']){
 }
 setup=false;phase=0;side=0
 let t=tile(23,12),a=t.stair
-ok(t.hp===8&&tiles.filter(p=>p.hp).length===35,'walls')
+ok(t.hp===8&&tiles.filter(p=>p.hp&&!p.prop).length===35,'walls')
 spawn(0,0,24,12)
 let u=units[0]
 ok(!reachable(u,t),'outside')
@@ -94,7 +94,7 @@ ok(shotPath(exterior,courtyardSide).some(p=>p.rock),'wall occludes')
 damageStructure(tower,8)
 ok(!shotPath(exterior,courtyardSide).some(p=>p.rock)&&reachable(hero,tower),'breach route and sight')
 ok(tiles.every(p=>!p.water),'dry terrain')
-ok(tiles.filter(t=>t.hp).every(t=>t.hp===8),'equal structural HP')
+ok(tiles.filter(t=>t.hp&&!t.prop).every(t=>t.hp===8),'equal structural HP')
 buildStep='map';picks=[[0,0,0,0,0,0,4,0],[1,0,0,0,0,0,0,0]]
 $('buildNext').onclick();ok(setup,'reject 1040 defender')
 picks=[[1,0,0,0,0,0,0,0],[0,0,0,0,0,0,5,0]]

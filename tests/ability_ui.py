@@ -56,6 +56,15 @@ CASES=[
  ('All on Me','New Zealand','Russia',[(26,0,12,14,'{}'),(0,0,14,14,'{}'),A(0,20)],0,[],'units[0].challenge===7&&protectedBy(units[1])===units[0]'),
  ("I'll Eat You",'New Zealand','Russia',[(26,0,12,14,'{hp:7}'),A(0,13,x='{hp:1}'),A(0,20)],1,[(13,14)],'units[0].hp===8&&!units[1].hp'),
  ("Māui's Hook",'New Zealand','Russia',[(26,0,12,14,'{}'),A(0,16),A(0,20)],2,[(16,14),(13,14)],'units[1].hp===1&&units[1].q===13'),
+ ('Double or Nothing','Madagascar','Russia',[(27,0,13,4,'{}'),A(0,15,4),A(0,30)],0,[(12,4)],"units[1].hp===1&&tile(12,4).drained&&units[0].hp===5"),
+ ('Oil Raider Molotov','Madagascar','Russia',[(27,0,12,14,'{}'),A(0,16),A(0,30)],1,[(16,14)],"units[1].hp===2&&effects.filter(e=>e.kind==='fire').length===3"),
+ ('Bound in Earth','Madagascar','Russia',[(4,0,12,14,'{}'),A(6,18)],0,[(18,14)],'units[1].rooted&&units[1].hp===8'),
+ ('One with Nature','Madagascar','Russia',[(4,0,12,14,'{}'),A(0,20)],1,[],'tile(12,14).tree&&!visibleUnit(units[0],1)'),
+ ('Roots of Evil','Madagascar','Russia',[(4,0,12,14,'{}'),A(0,17)],2,[(17,14)],"effects.filter(e=>e.kind==='roots').length>=6&&units[1].hp===3"),
+ ('Jungle Frenzy','Madagascar','Russia',[(5,0,12,14,'{}'),A(0,16),A(0,18)],1,[(16,14)],'units[1].frenzy.until===8&&units[1].hp===3'),
+ ('Lemur Summon','Madagascar','Russia',[(5,0,12,14,'{}'),A(0,20)],2,[(13,14)],'units.at(-1).i===LEMUR&&units.at(-1).s===0'),
+ ('Lemur Sabotage','Madagascar','Russia',[(28,0,12,14,"{master:'0-2',nativeSide:0}"),A(6,17),(5,0,2,2,'{}'),A(0,30)],0,[(17,14)],'units[1].disabled===9&&units[0].s===2&&dist(units[0],units[1])===1'),
+ ('Lemur Harassment','Madagascar','Russia',[(28,0,12,14,"{master:'0-2',nativeSide:0}"),A(0,16),(5,0,2,2,'{}'),A(0,30)],1,[(16,14),(15,14)],'units[1].hp===2&&units[1].harried&&units[0].s===2&&units[0].q===15'),
  ('Fire Squad','Nepal','Russia',[(4,0,12,14,'{}'),(0,0,14,14,'{used:true}'),A(0,20)],2,[(14,14)],'!units[1].used'),
  ('Fire Squad after firing','Nepal','Russia',[(4,0,12,14,'{used:true}'),(0,0,14,14,'{used:true}'),A(0,20)],2,[(14,14)],'!units[1].used'),
  ('Kukris Tornado','Nepal','Russia',[(5,0,12,14,'{}'),A(0,13)],1,[],'units[1].hp===1'),
@@ -136,9 +145,9 @@ with sync_playwright() as pw:
    assert before==run("JSON.stringify([units.map(u=>[u.hp,u.used,u.cool]),effects.length])"),'opening the card changed the battle'
    press('#abilityCard button')
    for spot in taps:tap(*fix(*spot))
-   if key not in [9,10,19,20,'Let Them Bleed','Cloaking Aura','Māori Rage']:
+   if key not in [9,10,19,20,'Let Them Bleed','grow','Cloaking Aura','Māori Rage']:
     if taps:assert before==run("JSON.stringify([units.map(u=>[u.hp,u.used,u.cool]),effects.length])"),'aiming spent a resource'
-    press(f'button:text-matches("^{partner}")' if partner else 'button:text-matches("^(Confirm|Build|Summon|Fire)")')
+    press(f'button:text-matches("^{partner}")' if partner else 'button:text-matches("^(Confirm|Build|Summon|Fire|Burn|Throw|Raise)")')
    assert run(want),'no effect: '+run("JSON.stringify([units.map(u=>[u.name,u.hp,u.q,u.r,u.used,u.cool]),$('log').textContent])")
    assert not errors,errors
   except Exception as e:

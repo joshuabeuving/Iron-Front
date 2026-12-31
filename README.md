@@ -1,4 +1,4 @@
-# Iron Front v0.69 — Toa
+# Iron Front v0.70 — Lemur Queen
 
 Iron Front is a Three.js tactical strategy game with standalone solo and local matches, asynchronous online matches and two-sided strategic campaigns.
 
@@ -9,6 +9,8 @@ The Naval tab in the army builder holds the Leviathan, an amphibious siege platf
 Madagascar — Black Gold is an amphibious invasion for any two factions. Its layout and the tables for the tanker, barrels, Domination start and burning oil are in `madagascar.js`. `carrier.js` and `chameleon.js` each hold the values and the models of the Armoured Assault Carrier and the Inferno Chameleon.
 
 New Zealand’s infantry specialist is the Toa, a Māori warrior who draws attacks away from his comrades, pulls enemies in and finishes the wounded. `toa.js` holds his numbers, model, poses and symbols.
+
+Madagascar is the seventh faction: the Oil Raider, the Baobab Guardian, Kitana and her ring-tailed lemurs. `malagasy.js` holds their numbers, texts, symbols and the barrel positions of every battlefield. `malagasy-models.js` holds their models and poses. `tests/faction_art.py` renders the faction's two pictures from those models.
 
 Tap the Graphics mode button on the home screen, or the one in the corner of a battle, to switch between Modern and Retro RTS. The choice stays in this browser and never affects rules or saves. `retro.js` holds the second style and `tests/retro_art.py` redraws its pictures.
 
@@ -35,7 +37,7 @@ Run the following commands with Python Playwright and Chromium on PATH for the b
 ```sh
 npm test
 for f in *.js api/*.js server/*.js tests/*.js; do node --check "$f" || exit 1; done
-for suite in steppe-ui rules expansion nepal miniatures pacific touch pacific-touch knife cards naval toa-ui; do
+for suite in steppe-ui rules expansion nepal miniatures pacific touch pacific-touch knife cards naval toa-ui malagasy-ui; do
   python3 tests/browser.py --"$suite" || exit 1
 done
 python3 tests/ability_ui.py
@@ -51,6 +53,8 @@ Set `STYLE=retro` to run any of the browser suites in Retro RTS mode. `STYLE=mix
 For persistent browser checks start a disposable development server in another shell with `IRON_TEST_DB="$(mktemp -d)/db" npm run dev`. Use a fresh database for repeated runs. `tests/naval_online.py` plays a naval battle between a Retro and a Modern client on the same server.
 
 `python3 tests/browser.py --invasion` checks Madagascar in the browser and `tests/madagascar_online.py` plays a landing between two clients. `node tests/madagascar_ai.js` lets the computer play both sides through the server rules. `MATCHES`, `MODES`, `SHARD` and `GRACE` change the sample.
+
+`node tests/malagasy.js` checks the Madagascar faction's rules, `node tests/malagasy_ai.js` lets the computer play it against other factions, and `tests/malagasy_online.py` plays it between two clients.
 
 `python3 tests/browser.py --balance` plays computer-only matches. `SHARD=0/4` runs a quarter of them, `FLEET=1` puts a Leviathan in every army and `ONLY=madagascar` picks one battlefield.
 

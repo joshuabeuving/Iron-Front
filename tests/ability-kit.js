@@ -20,7 +20,7 @@ const slotOf=(n,f)=>n===names[f]?.[0]?4:n===names[f]?.[1]?5:defs.find(d=>d.name=
 // units: [name, side, q, r, overrides]
 export function stage(blue,red,units,{map='dutch',round=7,phase=1,mode='annihilation',...rest}={}){
  const nations=[blue,red],rows=units.map(([n,s,q,r,extra])=>({i:slotOf(n,nations[s]),n,s,q,r,extra}))
- const army=s=>({faction:nations[s],picks:defs.map(d=>rows.filter(v=>v.s===s&&v.i===d.i&&!summoned(d)&&d.kind!=='beast'&&d.i!==CARRIER).length)})
+ const army=s=>({faction:nations[s],picks:defs.map(d=>rows.filter(v=>v.s===s&&v.i===d.i&&!summoned(d)&&!['beast','critter'].includes(d.kind)&&d.i!==CARRIER).length)})
  const b=copy(rules().deploy({mode,attacker:0,map,wildlife:false,...rest},[army(0),army(1)]))
  const taken=new Set()
  rows.forEach((v,k)=>{

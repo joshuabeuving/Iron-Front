@@ -54,7 +54,7 @@ suite('Armoured Assault Carrier',{
  const u={i:CARRIER};assert(carrierProtectionActive(u,{water:true})&&!carrierProtectionActive(u,{water:false,beach:true})&&!carrierProtectionActive({i:11},{water:true})&&!carrierProtectionActive(u,null))
 },
 'basic attacks from every class hurt a Carrier at sea'(){
- for(const [f,names] of Object.entries({Russia:['Assault','Medic','Engineer','Recon','Boris','Maxim','Tank','Motorcycle','Gulag Warrior','Amphibious APC'],USA:['Gunslinger','Tom','Jack'],'New Zealand':['Manaia'],Nepal:['Birendra','Gurkha'],'Solomon Islands':['Island Raider','Kaleo'],Mongolia:['Baatar']}))for(const name of names){
+ for(const [f,names] of Object.entries({Russia:['Assault','Medic','Engineer','Recon','Boris','Maxim','Tank','Motorcycle','Gulag Warrior','Amphibious APC'],USA:['Gunslinger','Tom','Jack'],'New Zealand':['Manaia'],Nepal:['Birendra','Gurkha'],'Solomon Islands':['Island Raider','Kaleo'],Mongolia:['Baatar'],Madagascar:['Oil Raider','Kitana']}))for(const name of names){
   const b=bay([[name,0,15,12],[A,1,13,12],...far],{nations:[f,f==='USA'?'Russia':'USA'],attacker:1})
   const out=fixed([6],()=>shoot(b,1))
   assert(damage(out,b)>0,f+' '+name+' '+out.log)

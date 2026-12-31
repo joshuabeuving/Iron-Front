@@ -9,7 +9,7 @@ import {make} from './strategy.js'
 import {campaignAction,options,unique} from '../campaign.js'
 import {copy,at,fixed,stage,unit,send} from './ability-kit.js'
 
-const L='Leviathan',nations=['Russia','USA','New Zealand','Nepal','Mongolia','Solomon Islands']
+const L='Leviathan',nations=['Russia','USA','New Zealand','Nepal','Mongolia','Solomon Islands','Madagascar']
 // The Dutch canals run north to south at columns 9 and 25.
 const W=at(9,14)
 const move=(b,k,p,seat)=>send(b,{order:'move',id:unit(b,k).uid,at:at(p.q,p.r)},seat)

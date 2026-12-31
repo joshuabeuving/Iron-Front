@@ -8,7 +8,7 @@ CARDS="""()=>[...document.querySelectorAll('.pictureCard')].map(b=>{const r=b.ge
  id:b.id,name:t.textContent.trim(),art:i.getAttribute('src'),loaded:i.complete&&i.naturalWidth>=400,x:r.x,y:r.y,w:r.width,h:r.height,
  clipped:t.scrollWidth>t.clientWidth+1||t.offsetHeight>r.height,pressed:b.getAttribute('aria-pressed')}})"""
 shots=sys.argv[1] if len(sys.argv)>1 else None
-portraits={'Russia':'russia','USA':'usa','New Zealand':'new-zealand','Nepal':'nepal','Solomon Islands':'solomons','Mongolia':'mongolia'}
+portraits={'Russia':'russia','USA':'usa','New Zealand':'new-zealand','Nepal':'nepal','Solomon Islands':'solomons','Mongolia':'mongolia','Madagascar':'madagascar'}
 winners={**portraits,'Russia':'russia-2','New Zealand':'aotearoa-2'}
 checks=0
 style=os.getenv('STYLE','modern');place='terrain/'+('retro-' if style=='retro' else 'field-')
@@ -42,9 +42,9 @@ with sync_playwright() as pw:
   p.evaluate("run(\"mode='solo';$('menu').hidden=true;$('builder').hidden=false;beginBuilder();showVictoryMode()\")")
   ok(screen('victory',1)[0]['art']==place+'fort.webp','Siege shows the citadel')
   p.evaluate("run(\"victoryMode='annihilation';showFaction()\")")
-  factions=screen('faction',6)
+  factions=screen('faction',7)
   p.evaluate("run('showOpponent()')")
-  opponents=screen('opponent',6)
+  opponents=screen('opponent',7)
   ok([v['art'] for v in factions]==[v['art'] for v in opponents],'opponents match factions')
   for group in (factions,opponents):
    ok(len({v['x'] for v in group})==2,'two portrait columns')

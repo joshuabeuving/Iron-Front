@@ -101,6 +101,18 @@ The highlighted hexes, the tap handler and the rule that ran the ability each de
 | Toa | New Zealand | All on Me | Defensive | 3 | The shot at the Medic costs the Toa 1 HP | PASS | PASS |
 | Toa | New Zealand | I'll Eat You | Offensive | 2 | Removes a 1 HP enemy and restores 1 HP | PASS | PASS |
 | Toa | New Zealand | Māui's Hook | Offensive | 3 | Pulls the target next to him and deals 2 HP | PASS | PASS |
+| Oil Raider | Madagascar | Double or Nothing | Offensive | 3 | Empties a full barrel into six burning hexes: 2 HP to friend and foe | PASS | PASS |
+| Oil Raider | Madagascar | Molotov Cocktail | Offensive | 2 | 1 HP and three burning hexes for two rounds at range 5 | PASS | PASS |
+| Oil Raider | Madagascar | Baptism of Fire | Passive | — | No fire damage and 1 HP per separate fire | PASS | Automatic |
+| Baobab Guardian | Madagascar | Bound in Earth | Offensive | 4 | Holds a vehicle for the battle on 2+ | PASS | PASS |
+| Baobab Guardian | Madagascar | One with Nature | Defensive | 3 | Grows a baobab on his own hex and hides beyond two hexes | PASS | PASS |
+| Baobab Guardian | Madagascar | Roots of Evil | Defensive | 4 | Seven rooted hexes cost 2 movement each | PASS | PASS |
+| Kitana | Madagascar | I Like to Move It | Passive | — | A 4+ avoids the hit and moves her one hex | PASS | Automatic |
+| Kitana | Madagascar | Jungle Frenzy | Offensive | 4 | Turns infantry on its own army without damage | PASS | PASS |
+| Kitana | Madagascar | Guess Who Joined the Party! | Summoning | 2 | Summons one lemur beside her | PASS | PASS |
+| Ring-tailed Lemur | Summon or wildlife | Vehicle Sabotage | Offensive | — | Stops a vehicle for two rounds, then goes wild | PASS | PASS |
+| Ring-tailed Lemur | Summon or wildlife | Infantry Harassment | Offensive | — | 1 HP and the next combat action, then goes wild | PASS | PASS |
+| Ring-tailed Lemur | Summon or wildlife | Monkey Reflexes | Passive | — | Two dice: only two results of 1–3 let the hit through | PASS | Automatic |
 | Gulag Warrior | Russia | Molotov Cocktail | Offensive | 4 | Fire lasts three rounds, burns occupants 1 HP and clears trees | PASS | PASS |
 | Gulag Warrior | Russia | Rage | Offensive | 3 | Three melee swings for up to 3 HP | PASS | PASS |
 | Gulag Warrior | Russia | Armour-Piercing Bullets | Offensive | 3 | 3 HP to a vehicle, troops refused | PASS | PASS |

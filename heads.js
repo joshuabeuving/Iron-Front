@@ -22,6 +22,9 @@ const portraits = {
   Maxim:   {jaw:1.03, nose:1.07, hair:0x7d7770, beard:1, brow:4},
   Tom:     {jaw:.95,  nose:.97,  hair:0x352823, beard:3, brow:5},
   Jack:    {jaw:.99,  nose:.94,  hair:0x92613c, beard:0, brow:3},
+  'Oil Raider':{jaw:1.02,nose:1.1,hair:0x1d1714,beard:0,brow:5},
+  'Baobab Guardian':{jaw:1.14,nose:1.22,hair:0x1a1411,beard:2,brow:7},
+  Kitana:  {jaw:.86, nose:.88, hair:0x1b1310, beard:0, brow:3},
   Toa:     {jaw:1.16, nose:1.24, hair:0x16110f, beard:2, brow:8},
   Manaia:  {jaw:1.09, nose:1.2,  hair:0x201e1c, beard:2, brow:6},
   Jackson: {jaw:.96,  nose:1.08, hair:0x251f1a, beard:1, brow:5}
@@ -195,7 +198,53 @@ export function soldierHead(g, appearance, kit) {
     }
   }
 
+  // Hood, goggles and a half-mask respirator with two filters.
+  function raiderHead(){
+    shell([[-62,104,112,0,-12],[-20,118,128,0,-14],[40,119,130,0,-10],[88,112,120,0,-8],[122,80,88,0,-10],[140,30,36,0,-12],[143,0,0,0,-12]],0x2b2f2d,'cloth',26);
+    shell([[52,121,132,0,-6],[70,121,131,0,-6]],0xf06a16,'plain',8);
+    box(0,14,112,150,44,26,0x15181a,'rubber');
+    for(const s of [-1,1]){
+      const g=add(new T.CylinderGeometry(36,38,26,ultra?18:12),0x6d5a34,'brass',44*s,14,124);g.rotation.set(Math.PI/2,0,-s*.3);
+      const l=add(new T.CylinderGeometry(29,29,10,ultra?18:12),0xffa31c,'light',46*s,14,138);l.rotation.set(Math.PI/2,0,-s*.3);
+      oval(46*s-8,24,144,8,7,3,0xfff0c4,'light');
+    }
+    shell([[-124,38,62,0,42],[-104,72,96,0,34],[-66,94,118,0,24],[-34,92,122,0,20],[-26,70,90,0,20]],0x3a3f3e,'rubber');
+    for(const s of [-1,1]){
+      const f=add(new T.CylinderGeometry(33,33,34,ultra?16:10),0x24282a,'steel',62*s,-78,112);f.rotation.set(Math.PI/2,0,-s*.62);
+      const c=add(new T.CylinderGeometry(25,25,8,ultra?16:10),0xf06a16,'plain',72*s,-78,128);c.rotation.set(Math.PI/2,0,-s*.62);
+    }
+    oval(0,-70,146,20,18,12,0x8b9293,'steel');
+  }
+  // Exposed human face, close hair with a woven band, leaves behind one ear and painted marks.
+  function guardianHead(){
+    shell([[42,108,122,0,-10],[78,110,122,0,-10],[110,90,100,0,-10],[134,50,58,0,-10],[146,0,0,0,-10]],hair,'plain',40);
+    const n=ultra?26:14;
+    for(let j=0;j<n;j++){const a=j*2.4,r=Math.sqrt(j/n);oval(Math.sin(a)*92*r,138-60*r*r,Math.cos(a)*98*r-16,24,20,24,j%3?hair:0x2a201b,'plain');}
+    shell([[44,113,124,0,-4],[60,114,125,0,-4]],0x6d5130,'leather',6);
+    for(let j=0;j<10;j++){const a=j*tau/10;oval(Math.sin(a)*114,51,Math.cos(a)*124-6,8,10,8,j%2?0xb58a3f:0x4f9a35,'plain');}
+    for(const s of [-1,1])for(let k=0;k<2;k++){const m=box(s*62,-4-k*17,90,34,6,6,0xe9dcc0,'plain');m.rotation.y=s*.62;m.rotation.z=-s*.2;}
+    for(let k=0;k<3;k++){const m=oval(-112,66+k*22,-22-k*16,9,34,18,k%2?0x6cab3d:0x3f7d2c,'plain');m.rotation.z=.5+k*.25;}
+  }
+  // Dark hair drawn back into the braid, a turquoise band and slim features.
+  function queenHead(){
+    shell([[34,106,117,0,-8],[62,112,123,0,-9],[96,106,116,0,-10],[122,84,94,0,-12],[142,44,52,0,-14],[149,0,0,0,-14]],hair,'plain',34);
+    if(look.retro)for(const s of [-1,1])oval(s*42,4,106,19,19,16,0x17100d,'plain');
+    for(const s of [-1,1]){
+      oval(s*52,92,62,42,26,42,hair,'plain').rotation.z=-s*.5;
+      oval(s*98,18,38,13,48,22,hair,'plain');
+      oval(s*101,-36,2,9,14,9,0x1fb5a8,'plain');
+      box(s*60,-10,92,34,6,6,0x1fb5a8,'plain').rotation.set(0,s*.6,-s*.25);
+      const lash=box(s*42,16,104,38,5,5,0x17100d,'plain');lash.rotation.set(0,s*.36,s*.16);
+    }
+    oval(0,-62,107,20,7,6,0x9c4238,'skin');
+    shell([[56,113,125,0,-8],[70,113,124,0,-8]],0x1fb5a8,'plain',12);
+    oval(0,64,122,11,13,8,0xf2a81d,'brass');
+    oval(0,46,-124,44,42,36,hair,'plain');oval(0,12,-138,24,20,22,0x1fb5a8,'plain');
+  }
   if(name==='Toa')warriorHead();
+  else if(name==='Oil Raider')raiderHead();
+  else if(name==='Baobab Guardian')guardianHead();
+  else if(name==='Kitana')queenHead();
   else if(['Temüjin','Baatar','Ghost Rider','Steppe Rider'].includes(name)){
     shell([[41,117,131],[81,121,138],[125,102,118],[192,31,40],[207,0,0]],0x684425,'paint')
     for(let i=0;i<24;i++)oval(119*Math.sin(i*.262),64,133*Math.cos(i*.262),31,33,30,name==='Baatar'?0xab875e:0xd9b47d)
