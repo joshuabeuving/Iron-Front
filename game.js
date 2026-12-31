@@ -1102,6 +1102,16 @@ function aiDetour(u,goal,near){
 }
 
 var healthLayer,healthNodes;
+const classBadges={
+ ...['⚔','✚','⚒','⊕','★','★','⛨','♞','⌁','✪','⚒','⬢'],
+ [GURKHA]:'⚔︎ G',[YETI]:'YETI',[RAIDER]:'⚔ R',[SHARK]:'♒',[EAGLE]:'◆',[CROC]:'CROC',
+ [RIDER]:'♘',[SNAKE]:'S',[WOLF]:'Wolf',[WORM]:'Worm'
+}
+function healthCaption(u,label){
+ if(u.i===GHOST)return '∞'
+ const badge=u.poison?'☠':u.possessed?'✧':u.suppressed===round?'⚠':classBadges[u.i]
+ return badge?badge+' '+label:label
+}
 function renderHealthBars(){
  if(!healthLayer){healthLayer=document.createElement('div');healthLayer.style.cssText='position:fixed;inset:0;pointer-events:none;z-index:4;overflow:hidden';document.body.append(healthLayer);healthNodes=new Map()}
  const viewer=mode==='online'?role:mode==='solo'?0:side,rect=renderer.domElement.getBoundingClientRect();
@@ -1112,7 +1122,7 @@ function renderHealthBars(){
  if(p.z<-1||p.z>1||Math.abs(p.x)>1||Math.abs(p.y)>1)continue;
  live.add(u);let node=healthNodes.get(u);
  if(!node){let el=document.createElement('div');el.style.cssText='position:absolute;width:44px;transform:translate(-50%,-100%);text-align:center;font: bold 10px Arial;color:white;text-shadow:0 1px 2px black;';let track=document.createElement('div');track.style.cssText='height:5px;background:#202524;border:1px solid #111;border-radius:2px;overflow:hidden';let fill=document.createElement('div');fill.style.height='100%';track.append(fill);let label=document.createElement('div');el.append(track,label);healthLayer.append(el);node={el,fill,label};healthNodes.set(u,node)}
- let ratio=Math.max(0,Math.min(1,u.hp/u.max));node.el.style.left=(rect.left+(p.x+1)*rect.width/2)+'px';node.el.style.top=(rect.top+(1-p.y)*rect.height/2)+'px';node.fill.style.width=ratio*100+'%';node.fill.style.background=ratio>.5?'#69b960':ratio>.33?'#e6b849':'#d95349';let label=u.hp+'/'+u.max;if(node.label.textContent!==label)node.label.textContent=label;node.label.textContent=u.poison?'☠ '+label:u.possessed?'✧ '+label:u.suppressed===round?'⚠ '+label:u.i===WOLF?'Wolf '+label:u.i===WORM?'Worm '+label:u.i===GHOST?'∞':u.i===CROC?'CROC '+label:u.i===RAIDER?'⚔ R '+label:u.i===SHARK?'♒ '+label:u.i===EAGLE?'◆ '+label:u.s===NEUTRAL?'YETI '+label:u.i===GURKHA?'⚔︎ G '+label:['⚔','✚','⚒','⊕','★','★','⛨','♞','⌁','✪','⚒','⬢'][u.i]+' '+label;node.el.style.width=Math.max(24,Math.min(48,44/Math.sqrt(zoom)))+'px';node.el.style.fontSize=Math.max(8,Math.min(11,10/Math.sqrt(zoom)))+'px';
+ let ratio=Math.max(0,Math.min(1,u.hp/u.max));node.el.style.left=(rect.left+(p.x+1)*rect.width/2)+'px';node.el.style.top=(rect.top+(1-p.y)*rect.height/2)+'px';node.fill.style.width=ratio*100+'%';node.fill.style.background=ratio>.5?'#69b960':ratio>.33?'#e6b849':'#d95349';let label=u.hp+'/'+u.max;const caption=healthCaption(u,label);if(node.label.textContent!==caption)node.label.textContent=caption;node.el.style.width=Math.max(24,Math.min(48,44/Math.sqrt(zoom)))+'px';node.el.style.fontSize=Math.max(8,Math.min(11,10/Math.sqrt(zoom)))+'px';
  }for(const [u,n] of healthNodes)if(!live.has(u)){n.el.remove();healthNodes.delete(u)}
 }
 

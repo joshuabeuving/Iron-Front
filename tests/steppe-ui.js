@@ -5,6 +5,8 @@
  renderer.setAnimationLoop(null)
  mode='local';$('map').value=STEPPE;$('f1').value=MN;$('f2').value='USA'
  graphics.value='balanced';setup=true;build();setup=false;side=0;priority=0;phase=1;round=1
+ ok(defs.every(({i})=>i===GHOST?healthCaption({i},'1/1')==='∞':!!classBadges[i]&&healthCaption({i},'4/4')===classBadges[i]+' 4/4'),'every class has a valid health badge')
+ ok(healthCaption({i:-1},'4/4')==='4/4','unregistered badges fall back to health')
  const add=(i,s,q,r=12)=>{spawn(i,s,q,r);return units.at(-1)}
  const archer=add(RIDER,0,9),target=add(6,1,13),hero1=add(4,0,10),hero2=add(5,0,5)
  const original=die

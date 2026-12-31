@@ -43,11 +43,11 @@ Run the README commands. For the Mongolia multiplayer variant set `STEPPE=1` on 
 | Browser ability cards and legacy rules | 176 and 206 checks passed |
 | Expansion, Nepal, Pacific and knife suites | 102, 105, 116 and 9 checks passed |
 | Three.js miniature suite | 146 checks passed, including separate cavalry height and joint checks |
-| Steppe UI suite | 44 checks passed |
+| Steppe UI suite | 46 checks passed |
 | Touch emulation | Selection, model drag, camera gestures, unit finder and turn handoff passed |
 | Persistent Steppe battle | Independent profiles, third-seat rejection, retry after lost acknowledgement, recovery and phase handoff passed |
 | World Dominance | Solo and two-profile tactical launch, restart and phase handoff passed |
 
-The browser counts include earlier regression suites and multiple checks on the same features. They do not represent 904 distinct requirements. Headless checks use controlled board states and die values for boundary outcomes. Early failures included a missing ger occupation display, stale targeting after confirmation and legacy assumptions about registry size and mounted geometry. These were fixed and the affected suites rerun.
+The browser counts include earlier regression suites and multiple checks on the same features. They do not represent 906 distinct requirements. Headless checks use controlled board states and die values for boundary outcomes. Early failures included a missing ger occupation display, stale targeting after confirmation and legacy assumptions about registry size and mounted geometry, and a missing battlefield health icon for Steppe Riders and snakes. These were fixed and the affected suites rerun.
 
 The full list of 178 acceptance scenarios was not independently certified. Outstanding manual checks include physical Android performance, art and animation review during a crowded match, all mixed-army and terrain combinations, every possible interrupted special action across two live connections, and extended human balance testing. Cinematic details use procedural effects. In particular, retreats and impacts are animated from the resolved order and may overlap. The original multiplayer projection still retains roster metadata. These development tests used local databases. Live latency testing remains outstanding.
