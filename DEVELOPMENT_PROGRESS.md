@@ -120,3 +120,7 @@
 
 - Owner authorized release. npm test and build passed. Pushed 0c4fd3d to main. Vercel reached READY and the public HTML and game.js matched the release. Both online APIs initially returned 503. Vercel logged a pg SSL configuration warning.
 - Added Supabase's published CA for verified TLS to managed hosts and credential-free error codes. URL parsing, hostname scope, CA fingerprint and verification tests passed. Native PostgreSQL passed concurrency and rollback tests. Production database verification pending redeployment.
+
+### v0.63 · Register Mongolia, roster, portraits and articulated mounted miniatures
+
+Milestone 1. Added append-only unit slots, both heroes, flag, selection and victory illustration, and mounted geometry. Roster, costs, miniature bounds and existing headless resolver tests passed. Next implement mounted fire, evasion and buff exclusions. No production changes.

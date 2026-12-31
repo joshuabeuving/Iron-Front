@@ -331,9 +331,94 @@ function arms(p,kit,h){
   glove(p,h,...hand,ultra)
  }
 }
+import {RIDER,GHOST,mounted,warlord,hunter} from './steppe.js'
+function steppeGear(body,kit,h){
+ const commander=kit.name===warlord, cloak=commander?0x223e75:0x863426
+ for(let s of [-1,1]){
+  for(let n=0;n<6;n++)h.oval(body,kit.name===hunter?0xbf9864:cloak,s*(.13+.015*n),.89-.015*n,-.018,.071,.061,.123)
+  for(let n=0;n<5;n++)for(let j=0;j<3;j++)
+   h.box(body,n%2?0x594638:0x84633e,s*(.025+j*.043),.676+.036*n,.148-j*.008,.038,.033,.016)
+  h.rod(body,gold,[.14*s,.6,.108],[0,.84,.17],.013)
+ }
+ h.oval(body,gold,0,.785,.177,.047,.048,.01)
+ if(commander){
+  const lance=group(body,'lance',.285,.6,.11,true)
+  h.rod(lance,0x522b17,[0,-.52,0],[0,1.08,.14],.021)
+  h.oval(lance,0xd1d3d0,0,1.14,.15,.035,.15,.021)
+  for(let i=0;i<5;i++)h.rod(lance,0xa61e19,[0,1,.13],[i*.011,.83+i*.026,-.16],.016)
+ }else{
+  h.rod(body,0x60351d,[-.11,.48,-.172],[.19,.958,-.19],.073)
+  for(let i=0;i<6;i++)h.rod(body,0xe3bc78,[.13+.019*i,.933,-.19],[.24+.022*i,1.14+i%3*.033,-.18],.009)
+ }
+}
+function bowHands(p,k,h){
+ for(let s of [-1,1]){
+  const elbow=[s*.265,-.11,s<0?.21:.06],hand=[s<0?-.11:0,-.05,s<0?.415:.205]
+  h.rod(p,k.uniform,[s*.173,0,0],elbow,.072)
+  h.rod(p,0x4a2d21,elbow,hand,.053)
+  h.oval(p,0x32271f,...hand,.055,.06,.052)
+ }
+ const bow=group(p,'bow',-.11,-.05,.415,true)
+ for(let s of [-1,1]){
+  const points=[[0,0,0],[0,.14*s,.045],[0,.31*s,-.071],[0,.405*s,-.04]]
+  points.slice(1).forEach((b,j)=>h.rod(bow,j===1?0x603317:gold,points[j],b,.015))
+  h.rod(bow,0xddd4b9,points[3],[.11,0,-.21],.003)
+ }
+ h.rod(bow,0xd8ae68,[.11,0,-.21],[-.07,0,.25],.01)
+ h.oval(bow,k.i===RIDER?0xd53114:0x393435,-.07,0,.25,.023,.022,.054)
+}
+function cavalry(g,k,a,h){
+ const coat=k.name===warlord?0x4f2f25:0x946041, mane=0x291e1a, tack=0x532e21
+ const horse=group(g,'horse',0,0,0,true)
+ h.oval(horse,coat,0,.656,0,.218,.221,.505)
+ for(let d of [-1,1]){
+  h.oval(horse,coat,0,.646,.307*d,.214,.254,.234)
+  for(let s of [-1,1]){
+   const limb=group(horse,'hoof'+s+':'+d,s*.122,.613,d*.324,true)
+   h.oval(limb,coat,0,-.075,0,.094,.175,.1)
+   const knee=[0,-.278,-.075*d]
+   h.rod(limb,coat,[0,-.1,0],knee,.055)
+   h.rod(limb,mane,knee,[0,-.47,.012],.036)
+   h.oval(limb,mane,0,-.495,.035,.051,.056,.075)
+  }
+ }
+ const neck=group(horse,'bridle',0,.75,.317,true)
+ h.oval(neck,coat,0,.123,.107,.144,.279,.157).rotation.x=.54
+ h.oval(neck,coat,0,.28,.282,.117,.127,.21).rotation.x=.65
+ h.oval(neck,mane,0,.174,.431,.091,.092,.098)
+ for(let j=0;j<12;j++){
+  h.oval(neck,mane,0,.032*j,.018*j-.071,.062,.063,.078)
+  h.oval(horse,mane,0,.765-.031*j,-.5-.018*j,.045,.099,.063)
+ }
+ for(let s of [-1,1]){
+  h.oval(neck,coat,s*.065,.423,.204,.031,.083,.037)
+  h.oval(neck,0x110e0c,s*.103,.318,.315,.019,.02,.023)
+  h.rod(neck,tack,[.103*s,.35,.189],[.095*s,.148,.428],.018)
+  h.oval(neck,gold,s*.104,.204,.385,.026,.026,.026)
+  h.rod(horse,tack,[s*.1,.947,.688],[s*.14,1.003,.129],.01)
+  h.box(horse,0x234576,.212*s,.716,0,.042,.267,.432)
+  h.box(horse,gold,.219*s,.59,0,.046,.023,.442)
+  h.rod(horse,k.uniform,[s*.084,.938,0],[s*.244,.761,.184],.083)
+  h.rod(horse,mane,[s*.244,.764,.18],[s*.26,.491,.054],.064)
+  h.oval(horse,mane,.26*s,.49,.102,.069,.061,.112)
+ }
+ const seat=group(horse,'saddle',0,.524,-.034,true)
+ seat.scale.setScalar(.81)
+ infantry(seat,k,a,h)
+}
+export function gallop(g,b,c){
+ const horse=g.getObjectByName('horse')
+ if(!horse)return
+ horse.position.y=b*.041*Math.abs(Math.sin(c))
+ horse.getObjectByName('bridle').rotation.x=b*.125*Math.sin(c)
+ horse.getObjectByName('saddle').rotation.x=.09*b
+ for(let s of [-1,1])for(let d of [-1,1])
+  horse.getObjectByName('hoof'+s+':'+d).rotation.x=b*.68*Math.sin(c+s*.69)*d
+}
+
 function infantry(g,kit,a,h){
  if(kit.i===9||kit.i===10)return specialist(g,kit,a,h)
- legs(g,kit,h)
+ if(!mounted(kit))legs(g,kit,h)
  const torso=group(g,'torso',0,.48,0,true)
  const body=group(torso,'carrier',0,-.48,0)
  if(kit.name==='Arjun'){
@@ -370,7 +455,9 @@ function infantry(g,kit,a,h){
  soldierHead(head,a,kit)
  const grip=group(torso,'shoulders',0,.354,0,true)
  grip.userData.runningArms=true
- if(kit.name==='Arjun')bladeArms(grip,kit,a,h,true)
+ if(mounted(kit)||kit.name===hunter)steppeGear(body,kit,h)
+ if(kit.i===RIDER||kit.i===GHOST||kit.name===hunter)bowHands(grip,kit,h)
+ else if(kit.name==='Arjun')bladeArms(grip,kit,a,h,true)
  else if(highlander(kit)||hopper(kit)&&kit.name!=='Tavita'){
   const rifle=group(grip,'rifleKit',0,0,0,true)
   arms(group(rifle,'assembly',0,-.834,0),kit,h)
@@ -410,7 +497,8 @@ export function miniature(i,s,faction,name,appearance,terrain,ultra){
  }
  if(i===YETI){kit.team=0xd6ac60;plinth(g,kit,h);beast(g,kit,h);bake(g,kit);return g}
  plinth(g,kit,h)
- if(foot({i}))infantry(g,kit,appearance,h)
+ if(mounted(kit))cavalry(g,kit,appearance,h)
+ else if(foot({i}))infantry(g,kit,appearance,h)
  else{
   const model=i===7||i===11?group(g,'chassis',0,0,0,true):g
   vehicle(model,i,kit)
@@ -426,6 +514,10 @@ export function miniature(i,s,faction,name,appearance,terrain,ultra){
   h.rod(flag,gold,[-.05,-.026,.007],[.05,.026,.007],.003)
  }
  bake(g,kit)
+ if(i===GHOST)g.traverse(m=>{if(m.isMesh&&!m.userData.isBase){
+  m.material=new T.MeshBasicMaterial({color:0x61cbff,transparent:true,opacity:.46,depthWrite:false})
+  m.castShadow=false
+ }})
  if(i===11){
   const wake=group(g,'wake',0,.073,-.34)
   for(const s of [-1,1])for(let n=0;n<3;n++){

@@ -157,7 +157,12 @@ export function soldierHead(g, appearance, kit) {
     }
   }
 
-  if(helmet){
+  if(['Temüjin','Baatar','Ghost Rider','Steppe Rider'].includes(name)){
+    shell([[41,117,131],[81,121,138],[125,102,118],[192,31,40],[207,0,0]],0x684425,'paint')
+    for(let i=0;i<24;i++)oval(119*Math.sin(i*.262),64,133*Math.cos(i*.262),31,33,30,name==='Baatar'?0xab875e:0xd9b47d)
+    oval(0,95,141,25,32,12,0xffc33e)
+    if(name!=='Baatar')for(let j=0;j<9;j++)oval(0,205+7*j-j*j*.79,-13*j,28,31,29,0xb21f14)
+  }else if(helmet){
     const shellColor=biker?0x3e4640:uniform;
     shell([[44,116,132,0,-7],[45,128,144,0,-7],[65,129,141,0,-7],
       [103,116,124,0,-10],[133,87,94,0,-11],[151,48,56,0,-12],[156,0,0,0,-12]],shellColor,'paint',biker?56:35);

@@ -1,4 +1,5 @@
 import {skillsFor,cooldown,skillKey,islandBriefs,mountainSkills,briefs,NEUTRAL,YETI,EAGLE,SHARK,CROC,DRONE} from './definitions.js'
+import {steppeBriefs} from './steppe.js'
 const shotgunAim=2,shotgunSide=3
 const roles={Assault:'Frontline infantry for close-range attacks and defensive positions.',Medic:'Keeps infantry alive and disrupts enemy movement.',Engineer:'Anti-vehicle specialist who repairs vehicles and places obstacles.',Recon:'Long-range scout who detects traps and crosses water.',Tank:'Armoured firepower and battlefield detection. Reinforced Armour grants 1 temporary HP through this round. Standard successful shots deal 2 HP.',Motorcycle:'Mobile raider that can cross rocky terrain.',Boris:'Heavy assault hero with devastating area attacks.',Maxim:'Defensive commander who protects and strengthens nearby allies.',Tom:'Stealth commando specialising in vehicle sabotage and precision attacks.',Jack:'Support commander with seven HP, aerial attacks and reconnaissance.',Manaia:'Mobile support and intelligence hero.',Jackson:'Invisible melee specialist with a mere pounamu and seven HP.'}
 const descriptions={Manaia:['Adjacent allies gain +1 attack and temporary HP for two rounds.','Crosses trees and rocks; swims at half speed.','Tracks a visible enemy and reveals hidden enemies and traps within six hexes for two rounds.'],Jackson:['Invisible until melee; guaranteed 1–2 HP damage and retaliation, then four-hex retreat.','Conceals and escorts up to two adjacent allies for two rounds.','Hidden single-use mine deals 2 HP to infantry or heroes; recon detects within four hexes.'],Assault:['On 3+, deals 2 HP to target hex and 1 HP to surrounding hexes.','Deploy permanent cover on the shared edge. Troops pay +1 MP to cross. Vehicles crush the edge.',`Aim at an adjacent hex. Hit on ${shotgunAim}+ there and ${shotgunSide}+ on each side. Each hit deals 1 HP. Allies can be hit.`],Medic:['Places a temporary healing station.','Creates smoke that hinders enemy shooting.','Places a hidden damaging trap that immobilises infantry.'],Engineer:['On 3+, deals 3 HP to tanks, motorcycles and APCs or 2 HP to other units.','Places an obstacle that blocks vehicles.','Places a station that boosts nearby friendly shooting damage.'],Recon:['Improves accuracy on the next round.','Conceals the scout at longer distances.','Passively allows water traversal.'],Tank:['Fires at two opposing hexes around a target.','Temporarily increases defence and HP capacity.','Reveals concealed enemies and traps within 10 hexes.'],Motorcycle:['Crosses rocks at increased movement cost but cannot stop on them.','Shoots and then moves using remaining movement points.','Fires a rocket at one hex for up to 2 HP damage.'],Boris:['Attacks three connected hexes with independent rolls.','Permanently removes an adjacent tree.','Once per battle, irradiates five hexes within 18 hexes for three rounds.'],Maxim:['Deploys five connected wall edges. Crossing costs troops +1 MP. Vehicles flatten crossed bags.','Gives adjacent allies +1 Attack and Defence for two rounds.','Sacrifices Maxim to restore an adjacent destroyed friendly tank to full 8 HP. Tank activates next round.'],Tom:['Cannot be directly targeted by enemy vehicles; area damage still applies.','Deals 2 HP to an adjacent vehicle and immobilises it next round.','Guaranteed 1 HP damage to infantry or heroes within 18 hexes, subject to rock obstruction.'],Jack:['Deals 2 HP to a hex within 18 hexes and permanently blocks ground movement there.','Deploys a 2 HP flying scout that detects hidden units and traps within six hexes. Diving Detonation strikes one hex within 3 for 2 HP against troops or 1 HP against vehicles. Crossing an enemy eagle destroys both aircraft without a blast.','Transfers 1 personal HP to an adjacent injured friendly infantry unit or hero.']}
@@ -14,23 +15,23 @@ descriptions.Medic=['Build adjacent. Heals adjacent friendly troops on foot by 1
 descriptions.Recon[1]='Hide for up to 3 rounds with movement reduced to 3. Firing or entering water breaks the cloak.'
 descriptions.Engineer[2]='Deploy next to the engineer for 3 rounds. Adjacent friendly shooters gain +1 damage.'
 const categories={
- Offensive:['✹','#983e36'],Defensive:['⬟','#24588d'],Support:['✚','#216344'],Movement:['➜','#785613'],Summoning:['✦','#6c438f'],Passive:['◇','#49525b']
+ Offensive:['✹','#983e36'],Defensive:['⬟','#24588d'],Support:['gaia','✚','#216344'],Movement:['mole','➜','#785613'],Summoning:['spirit','garden','✦','#6c438f'],Passive:['◇','#49525b']
 }
 const groups={
- Passive:[11,21,'Silent Hunter','Kiwi Endurance','Ghost Operative','duck','swim','tree','climb','disguise','I Am Groot','Toughen Up','One With the Earth','hopper','detect','beast'],
- Summoning:['Recon Drone','summonShark','summonEagle'],
- Movement:['taxi','transport',22],
+ Passive:['wind','indirect','spectral','scout','snakeHide',11,21,'Silent Hunter','Kiwi Endurance','Ghost Operative','duck','swim','tree','climb','disguise','I Am Groot','Toughen Up','One With the Earth','hopper','detect','beast'],
+ Summoning:['spirit','garden','Recon Drone','summonShark','summonEagle'],
+ Movement:['mole','taxi','transport',22],
  Defensive:[1,4,7,10,19,'Sandbag Deployment','Cloaking Aura','bunker'],
- Support:[3,8,9,20,'Last Stand','Fire Squad','Let Them Bleed','Timber Clearance','Medic Transfer','Māori Rage','Enemy Eyes']
+ Support:['gaia',3,8,9,20,'Last Stand','Fire Squad','Let Them Bleed','Timber Clearance','Medic Transfer','Māori Rage','Enemy Eyes']
 }
-const ranges={0:4,1:1,2:1,3:1,4:4,5:1,6:10,7:1,8:1,18:16,20:10,22:8,23:10,
+const ranges={triple:8,spirit:3,lance:5,fear:1,garden:3,gaia:5,possess:1,venom:2,hunt:1,erupt:1,0:4,1:1,2:1,3:1,4:4,5:1,6:10,7:1,8:1,18:16,20:10,22:8,23:10,
  'Minigun Barrage':12,'Timber Clearance':1,'Russian Nuke':18,'Sandbag Deployment':1,'Last Stand':1,'Vehicle Sabotage':1,'Precision Sniper':18,'Airstrike':18,'Recon Drone':1,'Medic Transfer':1,'Anti-Personnel Mine':1,'Fire Squad':6,'Kukris Tornado':1,
  split:5,knife:2,molotov:4,rage:1,pierce:10,suppress:12,drown:1,sabotage:1,bite:1,swoop:3,detonate:3,summonEagle:3,summonShark:3,bunker:1}
 export function info(u,a){
  const name=skillsFor(u.name,u.i)[a], key=skillKey(u,a)
  const category=Object.keys(groups).find(c=>groups[c].includes(key))||'Offensive'
  const [icon,color]=categories[category],passive=category==='Passive'
- const list=islandBriefs[u.name]||mountainSkills[u.name]||briefs[u.i]
+ const list=steppeBriefs[u.name]||islandBriefs[u.name]||mountainSkills[u.name]||briefs[u.i]
  const text=list?.[a+1]||descriptions[u.name]?.[a]
  const self=[9,10,19,20,'Let Them Bleed','Cloaking Aura','Māori Rage'].includes(key)
  const rotate=[4,18,'Sandbag Deployment','suppress','bunker'].includes(key)
@@ -45,7 +46,7 @@ export function info(u,a){
  return {name,key,description,icon,color,category,passive,self,partner,action,confirm,rotate,area}
 }
 export function armyDescription(n,i){
- const intro=(islandBriefs[n]||mountainSkills[n]||briefs[i])?.[0]||roles[n]||''
+ const intro=(steppeBriefs[n]||islandBriefs[n]||mountainSkills[n]||briefs[i])?.[0]||roles[n]||''
  return intro+skillsFor(n,i).map((skill,a)=>'<span style="display:block;margin:6px 0;font-size:.88em"><strong>'+skill+'</strong> — '+info({i,name:n},a).description+'</span>').join('')
 }
 export function inspectAbility(u,a,restriction,run){

@@ -3,6 +3,7 @@ import {factions,defs} from './definitions.js'
 // ISO numeric feature IDs index the Natural Earth paths in world.json.
 // Pins are coordinates in the 1200 by 620 Natural Earth projection.
 const regions={
+ MN:['496',902,140,'steppe','mongolia'],
  US:['840',307,170,'amazon','usa'],
  RU:['643',843,89,'snow','russia'],
  NP:['524',853,206,'highlands','nepal'],
@@ -17,5 +18,5 @@ export function registerTerritory(name,f,region){
 }
 for(const [name,f] of Object.entries(factions))registerTerritory(name,f,regions[f.territory])
 export const avalon={id:'AV',name:'Avalon',x:490,y:191,map:'fort',flag:'⚑'}
-export const maps={amazon:'Amazon Frontier',grass:'Aotearoa River Valley',snow:'Arctic Outpost',highlands:'Himalayan Highlands',guadalcanal:'Guadalcanal',fort:'Siege Citadel',dutch:'Dutch Tulip Fields'}
+export const maps={steppe:'Mongolian Steppe',amazon:'Amazon Frontier',grass:'Aotearoa River Valley',snow:'Arctic Outpost',highlands:'Himalayan Highlands',guadalcanal:'Guadalcanal',fort:'Siege Citadel',dutch:'Dutch Tulip Fields'}
 export const modes={annihilation:'Annihilation',domination:'Domination',ctf:'Capture the Flag',siege:'Siege'}

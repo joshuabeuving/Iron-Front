@@ -1,3 +1,4 @@
+import {MN,RIDER,GHOST,SNAKE,WOLF,WORM,STEPPE,acceptsBuff,mounted,warlord,hunter,balance as mb} from './steppe.js'
 import {command} from './command.js'
 import {info,armyDescription,inspectAbility} from './abilities.js'
 import {saves} from './saves.js'
@@ -6,7 +7,7 @@ import {PACIFIC,crossings,causeway,tropicalHex,pillboxes,lagoon,bunkerModel,sand
 import {GURKHA,YETI,NEUTRAL,highlander,climbs,flags,mountainSkills,directTarget,meleeDice} from './definitions.js'
 import {highlandHex,highlandScenery,rockCluster} from './highlands.js'
 import {defs,types,stats,skillsFor,legalTarget,capacity,names,unitStats,unitCost,available,validRoster,foot,regular,hero,vehicle,amphibious,skillKey,cooldown,weaponRange,stepCost,canSwim,canCapture,briefs} from './definitions.js'
-import {miniature,wreckModel} from './miniatures.js'
+import {miniature,wreckModel,gallop} from './miniatures.js'
 import * as T from 'three';
 import {waterways,surface,groundType,paintGround,plant,clearScenery,outskirts,keepTexture} from './environment.js'
 // Each server request gets its own rules instance. Rendering is optional.
@@ -18,7 +19,7 @@ let wildlifeEnabled=true,tide,ghostWall,course,revision=0,remoteAction=false
 let yetiEnabled=true,neutralTicket=0
 let splitTargets=[], unloading=null
 const graphics=document.getElementById('graphics')
-try{graphics.value=localStorage.getItem('ironFront.quality')==='balanced'?'balanced':'ultra'}catch{}
+if(!headless)try{graphics.value=localStorage.getItem('ironFront.quality')==='balanced'?'balanced':'ultra'}catch{}
 graphics.onchange=()=>{try{localStorage.setItem('ironFront.quality',graphics.value)}catch{}}
 let ultra=true
 const $=id=>document.getElementById(id), scene=new T.Scene(), camera=new T.PerspectiveCamera(42,1,.1,150), renderer=platform?.renderer||new T.WebGLRenderer({antialias:true}); renderer.setPixelRatio(Math.min(devicePixelRatio,innerWidth<800?1.15:1.5));renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.15;renderer.shadowMap.enabled=true; renderer.shadowMap.type=T.PCFSoftShadowMap; $('view').appendChild(renderer.domElement);scene.add(new T.HemisphereLight(0xdceaff,0x59604b,1.55));const sun=new T.DirectionalLight(0xffefd4,2.4);sun.position.set(-12,22,10);sun.castShadow=true;sun.shadow.mapSize.setScalar(innerWidth<800?1024:2048);Object.assign(sun.shadow.camera,{left:-38,right:38,top:32,bottom:-32});scene.add(sun);let world=new T.Group();scene.add(world);let tiles=[],units=[],selected=null,side=0,phase=0,round=1,angle=.65,finished=false;const N=35, M=25, phases=['Movement','Combat','Yeti activation'];let picks=[0,1].map(()=>[2,1,1,1,1,0,1,1,0,0,0,0]);let effects=[],ability=null,combatStyle='shoot',lastRoll=null,rollSerial=0;const surfaceCache=new Map();let attacker=0,held=false,rotor=null;let victoryMode='annihilation',priority=0,vp=[0,0],objectives=[],winnerText='';let setup=true;let mode='local', conn=null, role=0, applying=false, aiTimer=null;
@@ -564,7 +565,7 @@ function escortLeader(u){return units.find(v=>v.name==='Jackson'&&v.s===u.s&&v.h
 function formationPlan(u,t){if(u.name!=='Jackson'||u.escort<=round||!u.escortIds)return [];let o=tile(u.q,u.r),out=[];for(const j of u.escortIds){let v=units[j];if(!v||v.hp<=0||v.carrier||dist(v,u)!==1)continue;let p=tile(v.q,v.r);let dest=tiles.find(h=>Math.hypot(h.x-(p.x+t.x-o.x),h.z-(p.z+t.z-o.z))<.1);if(!dest||blocked(v,dest)||dest.rock&&!climbs(v)||dest.tree&&!highlander(v)||v.used||!Number.isFinite(movementCost(v,dest)))return null;out.push([v,dest])}return out}
 function refreshRage(){for(const u of units){let active=u.hp>0&&units.some(v=>v!==u&&v.name==='Manaia'&&v.s===u.s&&v.hp>0&&v.rage>round&&dist(v,u)===1);if(active&&!u.rageHP){u.rageHP=1;u.max++;u.hp++}else if(!active&&u.rageHP){u.rageHP=0;u.max--;if(u.hp>0)u.hp=Math.max(1,u.hp-1)}}}
 
-var placement;var resultScreen;function battleResult(){if(!finished||setup){resultScreen?.remove();resultScreen=null;return}if(resultScreen)return;let alive=[0,1].map(s=>units.some(u=>u.s===s&&u.hp>0&&armyUnit(u)));let w=/blue/i.test(winnerText)?0:/red/i.test(winnerText)?1:/draw/i.test(winnerText)?null:alive[0]&&!alive[1]?0:alive[1]&&!alive[0]?1:null;let viewer=mode==='online'?role:0;let faction=w===null?'':$(w?'f2':'f1').value;let art={[ISLANDS]:'victory-solomons.jpg','USA':'victory-usa.jpg','Russia':'victory-russia-2.jpg','New Zealand':'victory-aotearoa-2.jpg',Nepal:'victory-nepal.jpg'}[faction];let el=document.createElement('div');resultScreen=el;el.style.cssText='position:fixed;inset:0;z-index:10000;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;padding:24px;box-sizing:border-box;color:white;text-align:center;background:#111';if(art)el.style.backgroundImage='linear-gradient(transparent 25%,rgba(0,0,0,.92)),url('+art+')';el.style.backgroundSize='cover';el.style.backgroundPosition=faction==='Nepal'?'28% center':'center';let h=document.createElement('h1');h.textContent=w===null?'DRAW':mode==='local'?(w?'RED VICTORY':'BLUE VICTORY'):w===viewer?'VICTORY':'DEFEAT';h.style.cssText='font-size:clamp(36px,9vw,76px);letter-spacing:4px;color:'+(w!==null&&mode!=='local'&&w!==viewer?'#ff7979':'#f2d18a')+';text-shadow:0 3px 8px black;margin:0';if(['Nepal',ISLANDS].includes(faction)){let flag=faction===ISLANDS?islandFlag():flagImage();flag.style.height='76px';el.append(flag)}el.append(h);let p=document.createElement('p');p.textContent=(faction||'Neither faction')+' • Round '+round+' • '+vp.join(' : ');el.append(p);let b=document.createElement('button');b.textContent='Return to main menu';b.onclick=()=>location.reload();el.append(b);document.body.append(el)}function sandArea(u,t,rot){
+var placement;var resultScreen;function battleResult(){if(!finished||setup){resultScreen?.remove();resultScreen=null;return}if(resultScreen)return;let alive=[0,1].map(s=>units.some(u=>u.s===s&&u.hp>0&&armyUnit(u)));let w=/blue/i.test(winnerText)?0:/red/i.test(winnerText)?1:/draw/i.test(winnerText)?null:alive[0]&&!alive[1]?0:alive[1]&&!alive[0]?1:null;let viewer=mode==='online'?role:0;let faction=w===null?'':$(w?'f2':'f1').value;let art={Mongolia:'victory-mongolia.jpg',[ISLANDS]:'victory-solomons.jpg','USA':'victory-usa.jpg','Russia':'victory-russia-2.jpg','New Zealand':'victory-aotearoa-2.jpg',Nepal:'victory-nepal.jpg'}[faction];let el=document.createElement('div');resultScreen=el;el.style.cssText='position:fixed;inset:0;z-index:10000;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;padding:24px;box-sizing:border-box;color:white;text-align:center;background:#111';if(art)el.style.backgroundImage='linear-gradient(transparent 25%,rgba(0,0,0,.92)),url('+art+')';el.style.backgroundSize='cover';el.style.backgroundPosition=faction==='Nepal'?'28% center':'center';let h=document.createElement('h1');h.textContent=w===null?'DRAW':mode==='local'?(w?'RED VICTORY':'BLUE VICTORY'):w===viewer?'VICTORY':'DEFEAT';h.style.cssText='font-size:clamp(36px,9vw,76px);letter-spacing:4px;color:'+(w!==null&&mode!=='local'&&w!==viewer?'#ff7979':'#f2d18a')+';text-shadow:0 3px 8px black;margin:0';if(['Nepal',ISLANDS].includes(faction)){let flag=faction===ISLANDS?islandFlag():flagImage();flag.style.height='76px';el.append(flag)}el.append(h);let p=document.createElement('p');p.textContent=(faction||'Neither faction')+' • Round '+round+' • '+vp.join(' : ');el.append(p);let b=document.createElement('button');b.textContent='Return to main menu';b.onclick=()=>location.reload();el.append(b);document.body.append(el)}function sandArea(u,t,rot){
  let o=tile(u.q,u.r),p=tile(t.q,t.r)
  let angle=(rot+Math.round(Math.atan2(p.z-o.z,p.x-o.x)*3/Math.PI))*Math.PI/3
  let dirs=[-2,-1,0,1,2].map(j=>angle+j*Math.PI/3)
@@ -689,8 +690,8 @@ function refreshWrecks(){
 }
 
 let aiDifficulty='Veteran';
-const aiArmies={[ISLANDS]:[1,1,1,0,1,1,0,0,0,0,0,1,0,0,2],Nepal:[1,1,1,0,1,1,0,0,0,0,0,1,2,0],Russia:[2,1,1,0,0,1,1,0,0,0,1,1],USA:[1,1,1,1,1,0,1,0,0,1,0,1],'New Zealand':[1,1,1,1,1,1,0,1,0,1,0,1]};
-const doctrines={[ISLANDS]:{cover:2,advance:1.55,support:2,objective:3},Nepal:{cover:3,advance:1.35,support:2,objective:3},Russia:{cover:1.2,advance:1.3,support:1.8,objective:2.5},USA:{cover:1.7,advance:1,support:1.3,objective:2.8},'New Zealand':{cover:3,advance:1.4,support:.8,objective:3.4}};
+const aiArmies={Mongolia:defs.map(d=>+([0,1,2,4,5,RIDER].includes(d.i))+(d.i===3?1:0)), [ISLANDS]:[1,1,1,0,1,1,0,0,0,0,0,1,0,0,2],Nepal:[1,1,1,0,1,1,0,0,0,0,0,1,2,0],Russia:[2,1,1,0,0,1,1,0,0,0,1,1],USA:[1,1,1,1,1,0,1,0,0,1,0,1],'New Zealand':[1,1,1,1,1,1,0,1,0,1,0,1]};
+const doctrines={Mongolia:{cover:1.6,advance:1.8,support:2,objective:3},[ISLANDS]:{cover:2,advance:1.55,support:2,objective:3},Nepal:{cover:3,advance:1.35,support:2,objective:3},Russia:{cover:1.2,advance:1.3,support:1.8,objective:2.5},USA:{cover:1.7,advance:1,support:1.3,objective:2.8},'New Zealand':{cover:3,advance:1.4,support:.8,objective:3.4}};
 function showOpponent(){buildStep='opponent';$('buildTitle').textContent='Choose your opponent';let body=$('buildBody');body.innerHTML='';let panel=document.createElement('div');panel.style.cssText='display:grid;gap:12px;width:100%;box-sizing:border-box';body.append(panel);for(const f of Object.keys(flags)){let b=document.createElement('button');factionCard(b,f,true);b.style.cssText='width:100%;min-height:60px;font-size:18px;font-weight:650';b.onclick=()=>{$('f2').value=f;paint()};panel.append(b);b.dataset.faction=f}let d=document.createElement('div');d.textContent='Difficulty';d.style.cssText='margin-top:8px;font-size:16px';panel.append(d);let levels=document.createElement('div');levels.style.cssText='display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;width:100%';panel.append(levels);for(const level of ['Recruit','Veteran','Elite']){let b=document.createElement('button');b.textContent=level;b.style.cssText='width:100%;min-height:48px;font-size:15px';b.dataset.level=level;b.onclick=()=>{aiDifficulty=level;paint()};levels.append(b)}function paint(){for(const b of panel.querySelectorAll('button[data-faction],button[data-level]')){let active=b.dataset.faction===$('f2').value||b.dataset.level===aiDifficulty;b.style.background=active?'#62794c':'';b.style.borderColor=active?'#d4c7a2':'';b.setAttribute('aria-pressed',String(active))}picks[1]=aiArmies[$('f2').value].slice()}paint();let go=document.createElement('button');go.textContent=victoryMode==='siege'?'Deploy at the citadel':'Choose battlefield →';go.style.cssText='width:100%;min-height:56px;margin-top:8px;font-size:17px;font-weight:650';go.onclick=showMap;panel.append(go);$('buildNext').hidden=true}
 function aiOrder(u){return phase===0?(summoned(u)?-2:amphibious(u)?-1:u.i===6?0:u.i===8?1:u.i===2?3:2):(u.i===8?0:u.name==='Maxim'||u.name==='Manaia'?1:u.i===1||u.i===2?2:3)}
 function aiEnemies(){return units.filter(v=>v.s===0&&v.hp>0&&(identified(v,1)||disguised(v,1)&&v.observed===round))}
@@ -713,6 +714,7 @@ actions.sort((a,b)=>b.score-a.score);for(const a of actions){if(u.used||u.hp<=0|
 
 var aiPosture='balanced',aiHistory=new Map(),aiObservedRound=-1;
 const postureProfiles={
+Mongolia:{defensive:[3,1,3,3,1.3],balanced:[2,1.7,2,3,.8],aggressive:[1,2.4,1.8,4,.55]},
 [ISLANDS]:{defensive:[4,.85,3,3,1.6],balanced:[2,1.6,2,3,.8],aggressive:[1,2.4,1.3,4,.34]},
 Nepal:{defensive:[4,.8,3,3,1.8],balanced:[3,1.5,2,3,.8],aggressive:[1.6,2.2,1.2,3.8,.34]},
 Russia:{defensive:[2.6,.65,2.6,2.5,1.7],balanced:[1.2,1.3,1.8,2.5,.65],aggressive:[.65,2.1,1.5,3.2,.25]},
@@ -795,6 +797,7 @@ if(!best)return true;if(best.building&&foot(u)){enterHouse(u,best);return true}p
 
 function previewAppearance(i,f){
  const profiles={
+  Mongolia:[[0xbc8054,0x201818,2],[0xc08a5a,0x30211c,1]],
   Russia:[[0xd19a73,0x522f26,2],[0xe2b18c,0x72685e,1]],
   USA:[[0x905837,0x29221e,3],[0xd8a27a,0x80552a,0]],
   [ISLANDS]:[[0x8d4e34,0x231a18,2],[0x723e2a,0x211918,1]],
@@ -810,7 +813,7 @@ function randomAppearance(i,f){
  if(!regular({i}))return previewAppearance(i,f)
  const pick=a=>a[Math.floor(Math.random()*a.length)]
  if(f===ISLANDS)return {skin:pick([0x733e29,0x8e5035,0xa56042,0x623924]),hair:pick([0x211c1a,0x302320]),style:0,facial:pick([0,2]),shirt:pick([0x139792,0x317ece,0xe68c23,0xba4384]),pattern:pick([0,1,2,3])}
- if(f==='Nepal')return {skin:pick([0xdfad81,0xcf9160,0xb87e59,0x985e41]),hair:pick([0x211c1a,0x302320,0x3a3331]),style:0,facial:pick([0,2])}
+ if(f===MN||f==='Nepal')return {skin:pick([0xdfad81,0xcf9160,0xb87e59,0x985e41]),hair:pick([0x211c1a,0x302320,0x3a3331]),style:0,facial:pick([0,2])}
  return {skin:pick([0xf0c7a6,0xd7a47f,0xb9825e,0x986343,0x754a35,0x503329]),
   hair:pick([0x29221e,0x513321,0x805132,0xb18b51,0xa35430,0x92918c]),style:0,facial:pick([0,2])}
 }
@@ -856,6 +859,7 @@ function animateTravel(u,t,saved,origin=u){let route=saved||u.route||[];if(!rout
    leg.rotation.x=(stride*.62-.15-Math.max(slope,0)*.24)*blend
    leg.getObjectByName('knee').rotation.x=Math.max(0,Math.cos(cycle)*leg.userData.stride)*(.9+.28*Math.abs(slope))*blend
   }
+  if(mounted(u))gallop(u.g,blend,cycle)
   if(u.i===YETI)beastStride(u,blend,cycle)
   if(torso){
    const heavy=u.name==='Boris'||u.i===2
