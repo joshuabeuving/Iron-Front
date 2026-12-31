@@ -123,14 +123,21 @@ The highlighted hexes, the tap handler and the rule that ran the ability each de
 | Gurkha | Nepal | Mountain Born | Passive | — | Stands on rocks for 1 MP | PASS | Automatic |
 | Gurkha | Nepal | Solid as a Rock | Passive | — | Targetable disguise dropped by attacking. Rock model covered in Chromium | PASS | Automatic |
 | Yeti | Summon or wildlife | Primal Instinct | Passive | — | Neutral activation hunts a cloaked troop within 5 | PASS | Automatic |
-| Yeti | Summon or wildlife | Ground Slam | Offensive | 3 | Every adjacent ground unit takes 2 HP on a 6 | PASS | PASS |
+| Yeti | Wildlife | Maul | Offensive | — | Three claw swings, 2 HP each | PASS | PASS |
+| Yeti | Wildlife | Rock On! | Offensive | 3 | Throws a rock from its own or an adjacent hex, range 7, 3 HP. The rock is gone | PASS | PASS |
+| Yeti | Wildlife | The Final Roar | Offensive | 5 | Enemies within 5 flee to 6 or more hexes away. No damage | PASS | PASS |
+| Yeti | Wildlife | Enraged | Movement | 4 | Movement 7 for two rounds | PASS | PASS |
 | Yeti | Summon or wildlife | Mountain Beast | Passive | — | Climbs rocks | PASS | Automatic |
 | Island Raider | Solomon Islands | Island Hopper | Passive | — | Swims, hides underwater, fires from water and is then exposed | PASS | Automatic |
 | Island Raider | Solomon Islands | Drowning | Offensive | 3 | Eliminates an adjacent swimmer, only from water | PASS | PASS |
 | Island Raider | Solomon Islands | Sabotage | Offensive | 3 | 2 HP and immobile next round | PASS | PASS |
-| Reef Shark | Summon or wildlife | Shark Bite | Offensive | — | 3 HP, shark lost | PASS | PASS |
+| Reef Shark | Summon | Shark Bite | Offensive | — | 3 HP, shark lost | PASS | PASS |
+| Reef Shark | Summon | Swarming Bomb | Offensive | — | 3 HP to a hull in the water within 5, shark lost | PASS | PASS |
 | Sea Eagle | Summon or wildlife | Swoop Attack | Offensive | — | 2 HP to a troop within 3, eagle departs | PASS | PASS |
-| Saltwater Crocodile | Summon or wildlife | Bite | Offensive | — | 2 HP bite when controlled | PASS | PASS |
+| Saltwater Crocodile | Wildlife | Bite | Offensive | — | 2 HP | PASS | PASS |
+| Saltwater Crocodile | Wildlife | Death Roll | Offensive | 3 | 3 HP to infantry and heroes, 1 HP to vehicles | PASS | PASS |
+| Saltwater Crocodile | Wildlife | Tail Slap | Offensive | 3 | Disables a hull in the water through the next round | PASS | PASS |
+| Saltwater Crocodile | Wildlife | Feeding Frenzy | Movement | 3 | Swims 9 for one round | PASS | PASS |
 | Steppe Rider | Mongolia | Triple Threat | Offensive | 3 | Three arrows, 1 HP each on 4+, vehicles only | PASS | PASS |
 | Steppe Rider | Mongolia | Like the Wind | Passive | — | Vehicles need a natural 6, nuclear strikes dodged | PASS | Automatic |
 | Steppe Rider | Mongolia | No Obstacles | Passive | — | Fires across solid rock | PASS | Automatic |
@@ -148,8 +155,28 @@ The highlighted hexes, the tap handler and the rule that ran the ability each de
 | Inferno Chameleon | Wildlife | Fire Spit | Offensive | 2 | 2 HP at range 3 | PASS | Neutral turn |
 | Inferno Chameleon | Wildlife | Tongue Snatch | Offensive | 3 | Pulls infantry up to two hexes on 5+ | PASS | Neutral turn |
 | Any infantry | Chameleon Adaptation | Invisibility | Defensive | — | Hidden beyond five hexes until the unit attacks | PASS | Button |
-| Steppe Wolf | Summon or wildlife | Pack Hunt | Offensive | — | 1 HP bite when controlled | PASS | PASS |
-| Mongolian Death Worm | Summon or wildlife | Eruption | Offensive | — | 3 HP bite when controlled | PASS | PASS |
+| Steppe Wolf | Wildlife | Bite | Offensive | — | 1 HP | PASS | PASS |
+| Steppe Wolf | Wildlife | Pack Mentality | Passive | — | +1 maximum HP per packmate within 3 | PASS | Automatic |
+| Steppe Wolf | Wildlife | Call of the Wild | Summoning | 5, shared | A new wolf within 3, three at most | PASS | Neutral turn |
+| Steppe Wolf | Wildlife | The Hunt Is On | Offensive | 4, shared | Three wolves run to three hexes and bite once each | PASS | Neutral turn |
+| Mongolian Death Worm | Wildlife | Eruption | Offensive | — | 3 HP | PASS | PASS |
+| Mongolian Death Worm | Wildlife | It’s Dinner! | Offensive | 3 | Tunnels 5 more hexes, eliminates on 5+ | PASS | PASS |
+| Mongolian Death Worm | Wildlife | Poison Spitter | Offensive | 2 | Triangle at range 6, 1 HP to everyone in it | PASS | PASS |
+| Mongolian Death Worm | Wildlife | Vulnerability to Fire | Passive | — | Fire damage doubled once per event | PASS | Automatic |
+| Angry Gaggle | Wildlife | Honk of Doom | Offensive | 4 | Enemies within 3 cannot attack in their next combat phase | PASS | PASS |
+| Angry Gaggle | Wildlife | Duck, Duck, GOOSE! | Offensive | 3 | Flies 10 hexes, 2 HP on foot, 1 HP to vehicles | PASS | PASS |
+| Angry Gaggle | Wildlife | Green Poop | Support | 4 | Three hexes cost 3 movement for three rounds | PASS | PASS |
+| Polar Bear | Wildlife | Maul | Offensive | — | Locks on within 8 until the quarry is dead. 3 HP, 1 HP to vehicles | PASS | PASS |
+| Polar Bear | Wildlife | Stunning Roar | Offensive | 4 | Everyone within 5 cannot move in the next movement phase | PASS | PASS |
+| Polar Bear | Wildlife | The Wrath of Bear | Offensive | 3 | 3 HP to an adjacent vehicle | PASS | PASS |
+| Giant Anaconda | Wildlife | Squeeze of Death | Offensive | 3 | 2 HP at once and every round, both held | PASS | PASS |
+| Giant Anaconda | Wildlife | Jungle Ghost | Passive | — | Invisible in cover beyond two hexes until it attacks | PASS | Automatic |
+| Giant Anaconda | Wildlife | Crushing Coil | Offensive | 4 | 3 HP to a vehicle, disabled through the next round | PASS | PASS |
+| Giant Moa | Wildlife | Mighty Kick | Offensive | 3 | 3 HP and up to three hexes back | PASS | PASS |
+| Giant Moa | Wildlife | Stampede | Offensive | 4 | Line of up to seven hexes, 1 HP each | PASS | PASS |
+| Giant Moa | Wildlife | Chicken Feed | Offensive | 3 | Eliminates a soldier with 2 HP or less | PASS | PASS |
+
+Version 0.71 replaces the wildlife rows. The registry now holds 129 abilities. A hero who has tamed an animal gives the orders in the interface test.
 
 ## Repeat the audit
 
@@ -158,6 +185,8 @@ VERBOSE=1 node tests/abilities.js
 python3 tests/ability_ui.py
 python3 tests/ability_ui.py --desktop
 node tests/reliability.js
+node tests/wildlife.js
+python3 tests/browser.py --wildlife-ui
 ```
 
 `tests/abilities.js` fails if a new ability is registered without a test. `ABILITY_REPORT=path` writes the matrix data as JSON.

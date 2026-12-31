@@ -10,11 +10,11 @@
  ok([RAIDER,4,5].map(i=>unitCost(i,ISLANDS)).join()==='100,200,175','costs')
  for(const i of [RAIDER,4,5,SHARK,EAGLE,CROC]){
   const m=makeUnitModel(i,0,ISLANDS)
-  ok(m.g.getObjectByName(i===EAGLE?'port':i>RAIDER?'tail':'torso'),m.name+' rig')
+  ok(m.g.getObjectByName(i===EAGLE?'port':i===CROC?'jaw':i>RAIDER?'tail':'torso'),m.name+' rig')
  }
  $('f2').value='New Zealand';picks=[aiArmies[ISLANDS].slice(),aiArmies['New Zealand'].slice()]
  victoryMode='domination';showMap();$('pacificPick').click()
- ok(!$('wildSetting').hidden&&$('wildCheck').checked,'wildlife enabled')
+ ok(!$('wildlifeSetting').hidden&&$('wildlifeToggle').checked,'wildlife enabled')
  $('buildNext').onclick()
  ok(!setup&&units.filter(u=>u.i===CROC).length===2,'two crocodiles')
  ok(validSnapshot(snapshot()),'initial state')
@@ -32,7 +32,7 @@
  for(const v of units.filter(v=>v.i===CROC)){
   const start=v.r
   for(let n=0;n<3;n++){
-   const path=planCroc(v)
+   const path=planCroc(v,v.move)
    ok(path.length===6&&path.every(p=>cell(p).water||cell(p).bridge),'patrol beneath bridges')
    Object.assign(v,path.at(-1))
   }
@@ -116,10 +116,10 @@
  resetField()
  const c=add(CROC,NEUTRAL,11,19),native=add(0,0,9,19),foreign=add(11,1,10,19)
  native.s=1;foreign.s=0
- ok(preyAtSea(c)[0]===foreign&&preyAtSea(c).length===1,'nationality immunity')
+ ok(quarryOf(c)[0]===foreign&&quarryOf(c).length===1,'nationality immunity')
  Object.assign(c,{channel:11,patrolEnd:0,lastActivation:0});phase=2
- crocTurn();await wait(()=>phase===0)
- ok(foreign.hp===4&&c.lastActivation===6,'neutral bite and turn handoff')
+ wildTurn();await wait(()=>phase===0)
+ ok((foreign.hp<6||foreign.disabled)&&native.hp===3&&c.lastActivation===6,'neutral strike and turn handoff '+[foreign.hp,foreign.disabled,native.hp,c.lastActivation])
  const deck=tile(10,5);ignite(native,deck)
  ok(spanTiles(deck).every(t=>t.water)&&!tiles.some(spareBridge),'connectivity after span loss')
  // Never grant a free transfer, even if an exhausted passenger switches.
@@ -148,8 +148,8 @@
  resetField()
  const av=add(0,1,9,19),wild=add(CROC,NEUTRAL,12,19)
  Object.assign(wild,{patrolEnd:0,channel:11})
- ok(planCroc(wild).length===2&&wild.pursuit===av.uid,'pursue sandy shore')
- at(av,5,19);ok(planCroc(wild).length===6&&!wild.pursuit,'resume patrol')
+ ok(planCroc(wild,wild.move).length===2&&wild.pursuit===av.uid,'pursue sandy shore')
+ at(av,5,19);ok(planCroc(wild,wild.move).length===6&&!wild.pursuit,'resume patrol')
  const hidden=add(RAIDER,0,10,19)
  ok(!visibleUnit(hidden,1),'no proximity reveal in water')
  const recon=add(EAGLE,1,14,19)
@@ -172,7 +172,7 @@
   let k=0
   pick.forEach((count,i)=>{for(let j=0;j<count;j++)deploy(i,s,k++)})
  }
- spawnCrocs();initObjectives()
+ populate();initObjectives()
  const captain=units.find(v=>v.name==='Kaleo'),guardian=units.find(v=>v.name==='Tavita')
  at(captain,10,19);at(guardian,2,12);phase=1
  placement={u:guardian,t:tile(3,12),a:2,rot:3}

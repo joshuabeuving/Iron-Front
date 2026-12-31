@@ -2,19 +2,23 @@
 // Seeded Domination and Siege smoke tests. Both teams use the red AI by reversing
 // side labels around each blue turn. Movement and effects are resolved instantly.
 (()=>{
-// The Highlands pairs alternate initial priority with the Yeti both on and off.
+// The Highlands pairs alternate initial priority with the wildlife both on and off.
 renderer.setAnimationLoop(null);graphics.value='balanced'
 // SHARD=0/4 plays a quarter of the matches. FLEET=1 puts a Leviathan in every army.
 const [part,parts]=(window.SHARD||'0/1').split('/').map(Number),fleet=!!window.FLEET
 let results=[],match=0
 animateTravel=()=>{};emitFX=()=>{};showRoll=()=>{};battleResult=()=>{};update=()=>{refreshToughness();refreshFlag();refreshObjectives();if(victoryMode==='siege'&&!controlsCourt())held=false}
 // Skip only the animation timer. Use the same patrol, detection and attack rules.
-neutralTurn=y=>{
- if(y.lastActivation===round)throw Error('duplicate neutral turn')
- y.lastActivation=round
- const path=planBeast(y)
- if(path.length)Object.assign(y,path.at(-1))
- beastAttack(y)
+wildTurn=()=>{
+ tendWildlife();squeezeAll()
+ if($('map').value===MADAGASCAR)return chameleonTurn()
+ let hunted=false
+ for(const u of units.filter(u=>native(u)&&u.s===NEUTRAL&&u.hp>0&&!frozen(u)&&u.lastActivation!==round)){ // a tightening snake already acted
+  if(u.hp<=0)continue
+  if(u.lastActivation===round)throw Error('duplicate neutral turn '+[$('map').value,u.name,u.uid,u.lastActivation,round,phase,side,priority])
+  if(roam(u)||hunted&&u.i===WOLF)continue
+  if(rouse(u)==='thehunt')hunted=true
+ }
  endRound()
 }
 chameleonTurn=()=>{
@@ -41,7 +45,8 @@ for(let m of ['snow','grass','amazon','dutch','fort','highlands',PACIFIC,MADAGAS
  for(let s=0;s<2;s++)[...(m===PACIFIC?[0,1,2,4,5,11,RAIDER,RAIDER]:m==='highlands'?[0,1,2,4,5,11,GURKHA,GURKHA]:seed<=2?[0,0,1,2,3,6,7]:[0,0,1,2,9,11,7]),...(budget(s)>1000?[0,0,2]:[])].map(i=>fleet&&[6,11].includes(i)?LEVIATHAN:i).filter((i,k,a)=>i!==LEVIATHAN||a.indexOf(i)===k).forEach((i,k)=>deploy(i,s,k))
  const acts={}
  setup=false;initObjectives();aiDifficulty=m===PACIFIC?['Recruit','Veteran','Elite'][seed%3]:'Veteran'
- if(m==='highlands'&&seed%4>=2)spawnBeast()
+ // Native wildlife lives in half of the matches on every map that has any.
+ wildlifeEnabled=seed%4>=2;if(m!==MADAGASCAR)populate()
  const landed=[]
  if(m===MADAGASCAR){
   // The landing side alternates, and so does the presence of the Chameleon.

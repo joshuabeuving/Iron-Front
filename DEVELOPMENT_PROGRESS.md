@@ -342,3 +342,34 @@ Oil Raider attack 3, defence 3. Double or Nothing burns for two rounds. Baobab G
 - A lemur that walks during its owner's movement phase gives itself away to an attentive opponent. The server sends no owner, but it cannot hide the moment of the move.
 - Battles saved before v0.70 load without barrels, except on Madagascar.
 
+
+## v0.71 · Wildlife
+
+- Unit ids 29 (Angry Gaggle), 30 (Polar Bear), 31 (Giant Anaconda) and 32 (Giant Moa) are appended. `wildlife.js` holds the registry of species per battlefield, all numbers, texts and symbols. `wildlife-models.js` holds the models and poses. The rules and AI are in one section of `game.js`.
+- `wildlifeEnabled` is the only setting. The old Yeti, crocodile, Chameleon and Mongolia options are read from older saves and turned into it. Saves carry the species they started with, so a battle under way never gains or loses animals.
+- The citadel has no native wildlife. In Siege no animals appear.
+- Animals act in the neutral activation, one after the other, with server dice. The client only shows the result.
+
+### Values chosen for playtesting
+
+Sight: Worm 6, Gaggle 8, Anaconda 6, Moa 9. Longest path in The Hunt Is On 12 hexes. Attack and defence of the new animals follow the older ones. Rock On! uses the normal shooting dice.
+
+### Interpretations
+
+- A stunned unit (Stunning Roar) keeps attacks and abilities that do not move it. Honk of Doom blocks standard attacks and offensive abilities in the next combat phase the unit has not used yet.
+- The Final Roar does not move units that are dug in, rooted, held, frozen or protected at sea. Trapped units go as far as they can.
+- Green Poop lasts three rounds and is renewed instead of stacked. A hex costs 3 movement in total.
+- The Polar Bear keeps its quarry when it hides or goes underground and chooses another only when the first is dead. It follows any side and other animals.
+- Baatar can tame every animal except the Chameleon. One action tames one wolf, never the pack, and a tame wolf cannot use the two pack abilities. The Gaggle is one unit.
+- The Death Worm always surfaces where it stops.
+- Tame animals keep their abilities and are ordered through the same targeting, preview and confirmation as heroes.
+- Swarming Bomb needs open water up to the hull. An Assault Carrier can intercept it.
+
+### Balance questions
+
+- The Death Worm removes any unit in one of three attempts, heroes and tanks included.
+- The Bear deals 3 HP every round without a pause and never gives up. Vehicles are the answer to it.
+- Honk of Doom can silence a tight group for a round. Spread out.
+- Three wolves together have 15 HP in total and bite three times.
+- Final Roar can throw a landing back several rounds.
+- In computer matches Tail Slap is rarely chosen, because amphibious vehicles seldom swim past a crocodile.

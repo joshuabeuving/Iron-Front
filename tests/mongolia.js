@@ -17,7 +17,7 @@ import {rules} from '../server/rules.js'
 import {resolveTactical} from '../orders.js'
 const copy=x=>JSON.parse(JSON.stringify(x))
 function board(i,j=6,faction='Russia',map='grass',extra={}){
- const b=rules().deploy({mode:'annihilation',attacker:0,map,wildlife:true,...extra},
+ const b=rules().deploy({mode:'annihilation',attacker:0,map,wildlife:false,...extra},
   [i,j].map((k,s)=>({faction:s?faction:MN,picks:defs.map(d=>+(k===d.i))})))
  b.side=0;b.round=7;b.phase=1;b.priority=0
  b.units.forEach((v,n)=>{if(v.s<2)Object.assign(v,{q:1+n,r:12,used:false})})
@@ -81,7 +81,7 @@ assert.throws(()=>order(dig,2,dig.units[1]))
 let surface=order(dig,2,{q:3,r:12})
 assert(!surface.units[0].buried)
 assert.equal(surface.units[0].cool[2],11)
-b=board(5,0,'USA','highlands')
+b=board(5,0,'USA','highlands',{wildlife:true})
 Object.assign(b.units[2],{q:3,r:12})
 let controlled=fixed(()=>order(b,1,b.units[2]))
 assert.equal(controlled.units[2].handler,b.units[0].uid)
@@ -89,19 +89,19 @@ assert(!controlled.units[0].cool?.[1])
 b.units[2].hp=2
 assert.throws(()=>order(b,1,b.units[2]))
 import {WOLF,WORM,STEPPE} from '../steppe.js'
-for(const [packMode,ws] of Object.entries({off:[],natural:[WOLF,WOLF,WOLF],mythical:[WORM],extreme:[WOLF,WOLF,WOLF,WORM]})){
- let st=board(4,5,'USA',STEPPE,{packMode})
+for(const [wildlife,ws] of [[false,[]],[true,[WOLF,WOLF,WOLF,WORM]]]){
+ let st=board(4,5,'USA',STEPPE,{wildlife})
  assert.deepEqual(st.units.slice(2).map(u=>u.i),ws)
  for(let j=0;j<10;j++){
   const g=rules();g.load(st)
   st=copy(g.order({order:'next',round:st.round,phase:st.phase,revision:st.revision},st.side))
-  assert.equal(st.packMode,packMode)
-  for(const u of st.units.slice(2))if(st.round>7)assert.equal(u.lastActivation,st.round-1)
+  assert.equal(st.wildlifeEnabled,wildlife)
+  for(const u of st.units.slice(2))if(st.round>7&&u.hp)assert.equal(u.lastActivation,st.round-1)
  }
 }
 for(const difficulty of ['Recruit','Veteran','Elite']){
  const armies=['Nepal',MN].map(faction=>({faction,picks:defs.map(d=>+([0,4,5].includes(d.i)||d.i===RIDER&&faction===MN))}))
- let st=rules().deploy({mode:'domination',map:STEPPE,attacker:0,wildlife:true,packMode:'extreme'},armies)
+ let st=rules().deploy({mode:'domination',map:STEPPE,attacker:0,wildlife:true},armies)
  for(let j=0;j<12&&!st.finished;j++){
   const g=rules();g.load(copy(st))
   st=st.side?g.computer(difficulty):g.order({order:'next',round:st.round,phase:st.phase,revision:st.revision},0)
@@ -111,7 +111,7 @@ for(const difficulty of ['Recruit','Veteran','Elite']){
 }
 import {newCampaign,campaignAction,options,settle} from '../campaign.js'
 const c=newCampaign(),cmd=(s,op,extra={})=>campaignAction(c,s,{op,...extra},rules)
-cmd(0,'choose',{nation:'US',difficulty:'Elite',countries:['US','MN','RU','NZ'],packMode:'mythical'})
+cmd(0,'choose',{nation:'US',difficulty:'Elite',countries:['US','MN','RU','NZ'],wildlife:true})
 cmd(1,'choose',{nation:'MN'})
 assert(!options(c,0).some(d=>d.i===RIDER))
 assert(options(c,1).some(d=>d.name===warlord))
@@ -120,7 +120,7 @@ cmd(0,'buy',{i:0})
 cmd(0,'invade',{target:'MN'})
 for(const s of [0,1]){cmd(s,'auto');cmd(s,'confirm')}
 assert.equal(c.battle.map,STEPPE)
-assert.equal(c.battle.packMode,'mythical')
+assert.equal(c.battle.wildlifeEnabled,true)
 const loser=c.battle.units.find(v=>v.s===0)
 loser.possessed='spirit';loser.s=1;loser.hp=0
 c.battle.units.push({i:SNAKE,hp:0,s:1},{i:WOLF,hp:0,s:0})
@@ -196,7 +196,7 @@ assert.equal(loose.units[2].s,2)
 assert.equal(loose.units[2].hp,2)
 assert.equal(loose.units[0].cool[1],12)
 assert.equal(loose.units[2].lastActivation,7)
-b=board(5,0,'USA',STEPPE,{packMode:'extreme'})
+b=board(5,0,'USA',STEPPE,{wildlife:true})
 for(const [j,v] of b.units.slice(2).entries())Object.assign(v,{q:3+j,r:12})
 b.units[1].q=34;b.side=1
 assert.equal(next(b).units[0].hp,6)
@@ -267,7 +267,7 @@ for(const [i,a,faction] of [[5,0,'USA'],[4,2,'Russia']]){
  assert.equal(end.units[0].hp,0)
  assert(end.finished)
 }
-const route=blue(4,0,'Russia',STEPPE,{packMode:'off'})
+const route=blue(4,0,'Russia',STEPPE,{wildlife:false})
 route.units[1].q=9
 const withScout=order(route,0,{q:3,r:12})
 withScout.phase=0;withScout.units[0].used=false
@@ -276,7 +276,7 @@ assert(through.units[0].travel.route.some(p=>p.q===3&&p.r===12))
 assert.throws(()=>order(withScout,undefined,{q:3,r:12},withScout.units[0],{order:'move'}))
 console.log('Possession eligibility, host release, all wildlife thresholds, underground strategic strikes, ghost traversal passed')
 function ai(i,j=0){
- const b=board(j,i,MN,STEPPE,{packMode:'off'})
+ const b=board(j,i,MN,STEPPE,{wildlife:false})
  b.side=1;b.priority=1
  return b
 }

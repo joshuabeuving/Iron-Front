@@ -90,7 +90,7 @@ def highlands(p, q, run, wait):
     run(p, "die=(()=>{let i=0;return ()=>i++%2?1:6})();$('buildNext').onclick()")
     wait(q, '!setup')
     for tab in [p, q]:
-        assert run(tab, "side===0&&units.length===9&&livingBeast().hp===10&&yetiEnabled&&$('map').value==='highlands'")
+        assert run(tab, "side===0&&units.length===9&&units.find(u=>u.i===YETI).hp===10&&wildlifeEnabled&&$('map').value==='highlands'")
     print('Highlands negotiated with Nepal on both sides')
     run(p, """{
         for(const [j,[q,r]] of [[4,12],[5,12],[9,12],[2,12],[10,12],[26,12],[31,12],[32,12]].entries()){
@@ -135,7 +135,7 @@ def highlands(p, q, run, wait):
             q.tap('#next')
         for tab in [p,q]:
             wait(tab, 'round===%d&&phase===0' % (n+1))
-            assert run(tab,'livingBeast().lastActivation===%d' % n)
+            assert run(tab,'units.find(u=>u.i===YETI).lastActivation===%d' % n)
         signature="""JSON.stringify(units.map(u=>[u.uid,u.q,u.r,u.hp,u.max,u.cool,u.fired,u.command,u.tough,u.patrolEnd,u.pursuit,u.lastActivation]))"""
         assert run(p,signature)==run(q,signature)
         print('Host-only neutral activation matched round',n)
@@ -149,8 +149,8 @@ def highlands(p, q, run, wait):
         for tab in [p,q]:
             wait(tab, f'phase!=={phase_id}||side!=={active}')
     assert run(q, 'phase===1&&side===1&&!finished')
-    run(p,'hurt(livingBeast(),10);update();sync()')
-    wait(q,'!livingBeast()')
+    run(p,'hurt(units.find(u=>u.i===YETI),10);update();sync()')
+    wait(q,'!units.some(u=>u.i===YETI&&u.hp>0)')
     assert run(p,"""(()=>{const st=snapshot();st.units.at(-1).hp=10;return !validSnapshot(st)})()""")
     print('No client movement forgery or neutral resurrection')
     # Hand off to red movement in the next round and drive through a real forest.

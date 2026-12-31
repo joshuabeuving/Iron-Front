@@ -1,3 +1,17 @@
+# Iron Front v0.71 — Wildlife
+
+- One option on the battlefield screen, Wildlife ON or OFF, replaces the separate switches for the Yeti, crocodiles, Chameleon and Mongolia. It is on by default. Animals called by heroes are always available.
+- Four new animals. Angry Gaggle in the Dutch Tulip Fields: five geese, one per HP, that honk, dive and foul the ground. Polar Bear in the Arctic: hunts the first creature it notices until it is dead. Giant Anaconda in the Amazon: hides in cover, squeezes soldiers and crushes vehicles. Giant Moa in New Zealand: kicks, stampedes and swallows wounded soldiers.
+- Yeti: Rock On! throws a real rock and removes it from the map, The Final Roar drives enemies away, Enraged makes it faster. These replace Ground Slam.
+- Saltwater Crocodile: 6 HP and Death Roll, Tail Slap and Feeding Frenzy. It lies in the water instead of on it.
+- Steppe Wolves: 3 HP plus 1 for each packmate nearby. They howl for reinforcements and hunt one target together.
+- Death Worm: 12 HP, It’s Dinner! and Poison Spitter. Fire hurts it twice as much. It leaps in and out of the ground and rests with its head up.
+- Kaleo’s Reef Shark has a second ability, Swarming Bomb: 3 HP to a ship or amphibious vehicle in the water within five hexes.
+- Recon and other swimmers now swim. Amphibious vehicles sink to their waterline and roll in and out of the water.
+- Signs over the health bar show who is stunned, honked at, held, hunted, faster or standing in green poop.
+- New or rebuilt models and animations for all of these animals in Modern and Retro RTS.
+- Battles and campaigns already under way carry on with the animals they had. No database migration is required.
+
 # Iron Front v0.70 — Lemur Queen
 
 - New faction: Madagascar, for solo, local and online battles and World Dominance. It has the shared troops, one infantry specialist and two heroes of its own.

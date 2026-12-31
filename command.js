@@ -1,5 +1,5 @@
 import {pictures} from './retro.js'
-import {settings,STEPPE} from './steppe.js'
+import {habitats} from './wildlife.js'
 import {territories as land,avalon,maps,modes} from './territories.js'
 import {worldMap} from './worldmap.js'
 import {saves} from './saves.js'
@@ -126,15 +126,14 @@ Solo saves live in this browser. Online saves use a separate campaign PIN. Tap t
   const diff=node(panel,'select');diff.id='difficulty'
   if(!s)for(const d of levels)diff.add(new Option(d+' AI',d))
   diff.value='Veteran';diff.hidden=!!s
-  const wildlife=node(panel,'label','Steppe wildlife ')
-  const pack=node(wildlife,'select')
-  for(const [id,title] of Object.entries(settings))pack.add(new Option(title,id))
-  if(s){pack.value=row.campaign.packMode||'natural';pack.disabled=true}
-  const start=button(panel,'Confirm homeland',()=>send('choose',{nation:nation.value,difficulty:diff.value,countries:chosen(),packMode:pack.value}),'','primary')
+  const wildlife=node(panel,'label','Wildlife '),nature=document.createElement('input');nature.type='checkbox';nature.id='campaignWildlife'
+  nature.checked=s?row.campaign.wildlife!==false:true;nature.disabled=!!s;wildlife.append(nature)
+  const species=node(panel,'p');species.id='campaignNature'
+  const start=button(panel,'Confirm homeland',()=>send('choose',{nation:nation.value,difficulty:diff.value,countries:chosen(),wildlife:nature.checked}),'','primary')
   const err=node(panel,'p')
   const chosen=()=>choices.filter(x=>x[1].checked).map(x=>x[0])
   function refresh(){
-   wildlife.hidden=!chosen().some(id=>land[id].map===STEPPE)
+   species.textContent=[...new Set(chosen().map(id=>land[id].map))].filter(m=>habitats[m]).map(m=>maps[m]+': '+habitats[m].text).join('. ')
    const old=nation.value;nation.replaceChildren()
    for(const id of chosen())if(id!==row?.nations[0])nation.add(new Option(label(id),id))
    if([...nation.options].some(o=>o.value===old))nation.value=old

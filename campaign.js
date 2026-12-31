@@ -1,4 +1,4 @@
-import {settings,STEPPE} from './steppe.js'
+import {STEPPE} from './steppe.js'
 import {resolveTactical} from './orders.js'
 import {territories as land,avalon} from './territories.js'
 import {defs,hero,unitCost,available,most,ship} from './definitions.js'
@@ -38,8 +38,9 @@ function initialize(c,s,m){
   const list=m.countries
   legal(Array.isArray(list)&&list.length>=2&&new Set(list).size===list.length&&list.every(id=>typeof id==='string'&&Object.hasOwn(land,id)),'Choose at least two countries')
   c.countries=list.slice()
-  c.packMode=m.packMode??'natural'
-  legal(typeof c.packMode==='string'&&Object.hasOwn(settings,c.packMode))
+  // Pages opened before the single setting still send the old steppe choice.
+  c.wildlife=m.wildlife??m.packMode!=='off'
+  legal(typeof c.wildlife==='boolean')
   legal(levels.includes(m.difficulty))
   c.difficulty=m.difficulty
  }
@@ -245,7 +246,7 @@ function startBattle(c,game){
   return {faction:land[s===null?p.target:c.nations[s]].name,force:list,
    picks:defs.map(d=>list.filter(u=>u.i===d.i).length)}
  })
- c.battle=game.deploy({map:p.map,mode:p.mode,attacker:p.seats.indexOf(p.attack),wildlife:true,packMode:c.packMode??'natural'},armies)
+ c.battle=game.deploy({map:p.map,mode:p.mode,attacker:p.seats.indexOf(p.attack),wildlife:c.wildlife??!(p.map==='steppe'&&c.packMode==='off')},armies)
  c.battle.battleId=p.id
 }
 function winner(b){

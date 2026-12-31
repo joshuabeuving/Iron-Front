@@ -447,20 +447,43 @@ const cases={
  const b=stage('Solomon Islands','Russia',[['Sea Eagle',0,12,14],['Assault',1,15,14],['Tank',1,13,14],['Assault',0,2,2]])
  const out=cast(b,0,at(15));has(out,1,{hp:1});has(out,0,{hp:0});refused(()=>cast(b,0,at(13)));refused(()=>cast(b,0,at(14)));return '2 HP to a troop within 3, eagle departs'
 },
-'Saltwater Crocodile/Bite':()=>beast('Saltwater Crocodile',2,{q:9,r:14},{q:9,r:15},'Recon'),
-'Yeti/Primal Instinct'(){
- const list=terrain('highlands');let b=stage('Nepal','Russia',[['Assault',0,2,12],['Assault',1,30,12]],{map:'highlands',wildlife:true})
- const y=b.units.find(u=>u.i===13);assert(y);const near=list.find(t=>Math.abs(t.r-y.r)<=2&&Math.abs(t.q-y.q)===3&&clean(t))
- Object.assign(b.units[0],{q:near.q,r:near.r,cloak:20});b.side=1;b.priority=0;b=next(b)
- assert(b.units.find(u=>u.i===13).lastActivation===7);return 'Neutral activation hunts a cloaked troop within 5'
+...Object.fromEntries(Object.entries({
+ 'Saltwater Crocodile/Death Roll':[['Saltwater Crocodile',9,14],0,['Recon',9,15],{},{hp:0},'3 HP in the water, target stays put'],
+ 'Saltwater Crocodile/Tail Slap':[['Saltwater Crocodile',9,14],1,['Amphibious APC',9,15],{},{disabled:8,hp:6},'No damage, the hull is disabled for a round',['New Zealand']],
+ 'Polar Bear/Maul':[['Polar Bear',12,14],0,['Assault',13,14],{},{hp:0},'3 HP to the living'],
+ 'Polar Bear/Stunning Roar':[['Polar Bear',12,14],1,['Assault',15,14],{self:1},{immobile:8,hp:3},'No movement next round'],
+ 'Polar Bear/The Wrath of Bear':[['Polar Bear',12,14],2,['Tank',13,14],{},{hp:5},'3 HP to a vehicle'],
+ 'Giant Anaconda/Squeeze of Death':[['Giant Anaconda',12,14],0,['Assault',13,14],{cd:0},{hp:1,gripped:'0-29'},'2 HP and held'],
+ 'Giant Anaconda/Crushing Coil':[['Giant Anaconda',12,14],2,['Tank',13,14],{},{hp:5,disabled:8},'3 HP and disabled'],
+ 'Giant Moa/Mighty Kick':[['Giant Moa',12,14],0,['Boris',13,14],{},{hp:3,q:16},'3 HP, three hexes back'],
+ 'Giant Moa/Stampede':[['Giant Moa',12,14],1,['Tank',14,14],{self:1},{hp:7},'1 HP to everyone in the lane'],
+ 'Giant Moa/Chicken Feed':[['Giant Moa',12,14],2,['Medic',13,14,2],{},{hp:0},'Swallows a weakened soldier'],
+ 'Angry Gaggle/Honk of Doom':[['Angry Gaggle',12,14],0,['Tank',14,14],{self:1},{honked:7,hp:8},'No attacks in the next combat phase'],
+ 'Angry Gaggle/Duck, Duck, GOOSE!':[['Angry Gaggle',12,14],1,['Assault',20,14],{extra:{landing:at(19)}},{hp:1},'Flies in and takes 2 HP'],
+ 'Mongolian Death Worm/It’s Dinner!':[['Mongolian Death Worm',12,14],0,['Tank',16,14],{extra:{landing:at(15)}},{hp:0},'Swallows on a 5 or 6'],
+ 'Mongolian Death Worm/Poison Spitter':[['Mongolian Death Worm',12,14],1,['Tank',16,14],{},{hp:7},'1 HP in three hexes'],
+ 'Yeti/The Final Roar':[['Yeti',12,14],1,['Assault',14,14],{self:1},{hp:3,used:false},'Everyone flees'],
+}).map(([key,[[n,q,r],a,[prey,pq,pr,hp],o,expected,text,red]])=>[key,()=>{
+ const b=stage('Mongolia',(red||['Russia'])[0],[[n,0,q,r],[prey,1,pq,pr],['Assault',0,2,2],['Assault',1,30,2]]);if(hp)unit(b,1).hp=hp;if(expected.gripped)expected.gripped=b.who[0]
+ const spot=o.self?at(q,r):at(pq,pr),out=active(a,b,spot,{invalid:[[at(q+18,r)]],extra:o.extra,cd:o.cd});has(out,1,expected);return text
+}])),
+'Saltwater Crocodile/Feeding Frenzy'(){
+ const b=stage('Mongolia','Russia',[['Saltwater Crocodile',0,9,13],['Assault',0,2,2],['Assault',1,30,2]]),out=turn(active(2,b,at(9,13)),0,{phase:0,round:8});has(move(out,0,at(9,21)),0,{r:21});return 'Swims beyond 6 for one round'
 },
-'Yeti/Ground Slam'(){
- const b=stage('Mongolia','Russia',[['Yeti',0,12,14,{handler:'0-0',originalMax:10}],['Assault',1,13,14],['Tank',1,12,15],['Assault',0,2,2]])
- const out=fixed(6,()=>cast(b,1,at(12)));has(out,1,{hp:1});has(out,2,{hp:6});assert.equal(unit(out,0).cool[1],10);return 'Every adjacent ground unit takes 2 HP on a 6'
+'Yeti/Rock On!'(){
+ const b=stage('Mongolia','Russia',[['Yeti',0,13,9],['Tank',1,7,9],['Assault',0,2,2],['Assault',1,33,24]],{map:'highlands'});const out=fixed(6,()=>cast(b,0,at(7,9)));has(out,1,{hp:5});assert.deepEqual(fx(out,'quarried').map(e=>[e.q,e.r]),[[14,9]]);has(out,0,{cool:{0:10}});return 'Throws the rock beside it, which is gone for good'
 },
-'Yeti/Mountain Beast'(){
- const list=terrain('snow'),t=list.find(t=>t.rock&&t.q>4&&clean(list[t.r*35+t.q-1]))
- const b=stage('Mongolia','Russia',[['Yeti',0,t.q-1,t.r],['Assault',0,2,2],['Assault',1,33,24]],{map:'snow',phase:0});has(move(b,0,t),0,{q:t.q});return 'Climbs rocks'
+'Yeti/Enraged'(){
+ const b=stage('Mongolia','Russia',[['Yeti',0,14,14],['Assault',0,2,2],['Assault',1,33,24]]),out=turn(active(2,b,at(14)),0,{phase:0,round:8});has(move(out,0,at(21)),0,{q:21});return 'Movement 7 for two rounds'
+},
+'Giant Anaconda/Jungle Ghost'(){
+ const b=stage('Mongolia','Russia',[['Giant Anaconda',0,15,15],['Assault',0,2,2],['Assault',1,18,15]],{map:'amazon'});assert(!seen(b,1,0));unit(b,2).q=17;assert(seen(b,1,0));return 'Hidden in a bush beyond 2 hexes'
+},
+'Angry Gaggle/Green Poop'(){
+ const b=stage('Mongolia','Russia',[['Angry Gaggle',0,14,14],['Assault',0,2,2],['Assault',1,18,14]]),out=active(2,b,at(17),{invalid:[[at(18)]]});assert.equal(fx(out,'poop').length,3);const w=turn(out,1,{phase:0,round:8});has(send(w,{order:'move',id:w.who[2],at:at(17)},1),2,{spent:3});return 'Three hexes, 3 movement each'
+},
+'Reef Shark/Swarming Bomb'(){
+ const b=stage('Solomon Islands','New Zealand',[['Reef Shark',0,9,13],['Amphibious APC',1,9,18],['Assault',0,2,2],['Assault',1,30,2]]),out=cast(b,1,at(9,18));has(out,1,{hp:3});has(out,0,{hp:0});return '3 HP within 5 hexes of water, shark lost'
 },
 'Steppe Rider/Triple Threat'(){
  const b=stage('Mongolia','Russia',[['Steppe Rider',0,12,14],['Tank',1,18,14],['Assault',1,14,14]])
@@ -553,7 +576,15 @@ const cases={
  const b=q=>M.bay([[M.A,0,q,12],['Assault',1,18,12],['Assault',0,33,3]]),go=q=>{const c=b(q);c.side=1;return fixed(6,()=>send(c,{order:'ability',id:c.who[1],a:0,at:at(q,12)},1))}
  has(go(14),0,{hp:6});assert(unit(go(15),0).hp<6);return 'Stops abilities on water, not on the beach'
 },
-'Steppe Wolf/Pack Hunt':()=>beast('Steppe Wolf',1),
+'Steppe Wolf/Pack Mentality'(){
+ const b=stage('Mongolia','Russia',[['Steppe Wolf',0,12,14],['Steppe Wolf',0,14,14],['Assault',1,13,14],['Assault',0,2,2]]),out=shoot(b,0,2);has(out,0,{max:4,hp:4});has(out,2,{hp:2});return '+1 HP for a pack member within 3'
+},
+'Steppe Wolf/Call of the Wild'(){
+ const b=stage('Russia','USA',[['Steppe Wolf',2,14,14],['Assault',0,2,2],['Assault',1,30,20]]),out=M.wild(b);assert.equal(out.units.filter(u=>u.i===21).length,2);refused(()=>cast(turn(stage('Mongolia','Russia',[['Steppe Wolf',0,14,14],['Assault',0,2,2],['Assault',1,30,20]]),0),1,at(14)));return 'A howl brings a second wolf, only for the free pack'
+},
+'Steppe Wolf/The Hunt Is On'(){
+ const b=stage('Russia','USA',[['Steppe Wolf',2,14,8],['Steppe Wolf',2,16,8],['Steppe Wolf',2,18,8],['Assault',0,16,18],['Assault',1,30,2]]),out=M.wild(b);has(out,3,{hp:0});assert(unit(out,0).cool[2]===11);return 'Three wolves, three bites'
+},
 'Oil Raider/Double or Nothing'(){
  const b=stage('Madagascar','Russia',[['Oil Raider',0,13,4],['Assault',1,15,4],['Medic',0,16,4],['Tank',1,19,4]])
  const out=active(0,b,at(12,4),{cd:3,extra:{rot:0},invalid:[[at(14,4)],[at(22,4)]]});has(out,1,{hp:1});has(out,2,{hp:1});has(out,3,{hp:6});has(out,0,{hp:5})
@@ -600,7 +631,9 @@ const cases={
  const b=stage('Russia','Madagascar',[['Assault',0,12,14],['Ring-tailed Lemur',1,15,14],['Kitana',1,30,14]]);unit(b,1).master=b.who[2];unit(b,1).nativeSide=1
  has(fixed([6,6,6,3,4],()=>shoot(b,0,1)),1,{hp:2});has(fixed([6,6,6,3,3],()=>shoot(b,0,1)),1,{hp:1,q:15});return 'Two dice: only two results of 1–3 let the hit through'
 },
-'Mongolian Death Worm/Eruption':()=>beast('Mongolian Death Worm',3)
+'Mongolian Death Worm/Vulnerability to Fire'(){
+ const b=stage('Mongolia','Russia',[['Mongolian Death Worm',0,16,14],['Assault',0,2,2],['Assault',1,30,14]],{phase:0});b.effects.push({kind:'fire',s:1,q:18,r:14,until:99});has(move(b,0,at(18)),0,{hp:10});return 'A burning hex takes 2 HP instead of 1'
+}
 }
 function groot(n){
  const list=terrain('highlands'),by=(q,r)=>list[r*35+q]
@@ -615,11 +648,6 @@ function hop(n){
 function lemurs(prey){
  const b=stage('Madagascar','Russia',[['Ring-tailed Lemur',0,12,14],[prey,1,17,14],['Kitana',0,2,2],['Assault',1,30,2]]);unit(b,0).master=b.who[2];unit(b,0).nativeSide=0;return b
 }
-function beast(n,damage,a=at(12),p=at(13),prey='Assault'){
- const b=stage('Mongolia','Russia',[[n,0,a.q,a.r],[prey,1,p.q,p.r],['Assault',0,2,2],['Assault',1,30,2]]);unit(b,1).hp=unit(b,1).max=4
- refused(()=>cast(b,0,at(p.q+4,p.r)));has(cast(b,0,p),1,{hp:4-damage});return damage+' HP bite when controlled'
-}
-
 const registry=[]
 for(const d of defs)for(const [f,list] of hero(d)?Object.entries(names):[['',null]]){
  const n=list?list[d.i-4]:d.name

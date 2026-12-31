@@ -53,7 +53,7 @@ for(let id of ['annihilation','domination','ctf','siege']){
  $('map').value=id==='siege'?'fort':'dutch'
  picks=[[1,0,0,0,0,0,0,0],[1,0,0,0,0,0,0,0]]
  buildStep='map';$('buildNext').onclick()
- ok(units.length===2&&!setup&&!finished,id+' deploy')
+ ok(units.filter(u=>u.s<2).length===2&&units.filter(native).length===(id==='siege'?0:1)&&!setup&&!finished,id+' deploy')
  if(id==='ctf')ok(!!flagState,'flag')
  if(id==='domination')ok(objectives.length===3,'objectives')
 }
@@ -100,7 +100,7 @@ $('buildNext').onclick();ok(setup,'reject 1040 defender')
 picks=[[1,0,0,0,0,0,0,0],[0,0,0,0,0,0,5,0]]
 $('buildNext').onclick();ok(setup,'reject 1300 attacker')
 picks[1][6]=4;$('buildNext').onclick()
-ok(!setup&&units.length===5&&units.filter(u=>u.s===1).every(u=>radius(u)>6),'allow 1040 attacker')
+ok(!setup&&units.filter(u=>u.s<2).length===5&&units.filter(u=>u.s===1).every(u=>radius(u)>6),'allow 1040 attacker')
 units[0].hp=0;update();ok(resultScreen?.innerText.includes('RED VICTORY'),'local results')
 mode='solo';finished=false;setup=true;update();setup=false;finished=true;winnerText='Red wins';update()
 ok(resultScreen?.innerText.includes('DEFEAT'),'solo defeat')
@@ -114,7 +114,7 @@ for(let map of ['snow','grass','dutch','amazon']){
    victoryMode=id;$('map').value=map;vp=[0,0]
    picks=[0,1].map(()=>[2,1,1,1,0,0,1,1])
    buildStep='map';$('buildNext').onclick()
-   ok(!setup&&!finished&&units.length===14,map+' '+id+' '+quality)
+   ok(!setup&&!finished&&units.filter(u=>u.s<2).length===14,map+' '+id+' '+quality)
    let terrain=tiles.map(t=>[t.water,t.bridge,t.tree,t.rock,t.bush,t.fence,t.building,t.kind])
    let current=JSON.stringify(terrain)
    signature??=current

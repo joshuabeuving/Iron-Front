@@ -94,12 +94,12 @@ function trace(vox,geo,matrix,r,g,b){
 
 // ---------------------------------------------------------------- units
 // Keeps the joints of the original model, so every walk, recoil and rotor still works.
-const kitbag=new Map(),wild=new Set([13,15,16,17,19,20,21,22,24])
+const kitbag=new Map(),wild=new Set([13,15,16,17,19,20,21,22,24,29,30,31,32])
 export function voxelUnit(root,kit){
  root.updateMatrixWorld(true)
  const joints=[root],paint=new T.MeshLambertMaterial({vertexColors:true})
  root.traverse(o=>{if(o.userData.joint)joints.push(o)})
- const size=[6,7,11,23,25].includes(kit.i)?.044:.037
+ const size=[6,7,11,23,25].includes(kit.i)?.044:kit.i===29?.024:.037
  const id=[kit.i,kit.s,kit.name,kit.faction,kit.terrain,!!kit.wreck,JSON.stringify(kit.look||'')].join()
  const team=new T.Color(kit.s?0xd8160f:0x1557e8),c=new T.Color(),painted=!wild.has(kit.i)&&kit.s<2
  joints.forEach((joint,n)=>{

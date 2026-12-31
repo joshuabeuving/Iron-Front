@@ -1,4 +1,4 @@
-import {settings,STEPPE} from '../steppe.js'
+import {STEPPE} from '../steppe.js'
 import {resolveTactical} from '../orders.js'
 import {createHash,randomUUID} from 'node:crypto'
 import {rules} from './rules.js'
@@ -41,11 +41,8 @@ function tactical(state,seat,msg){
   check(mode==='siege'?map==='fort':['grass','snow','amazon','dutch','highlands','guadalcanal',STEPPE,MADAGASCAR].includes(map))
   // Only a siege or a landing has an attacking side.
   state.config={mode,map,attacker:mode==='siege'||invasion(map)?attacker:0,wildlife}
-  if(map===STEPPE){
-   const key=msg.config.packMode??'natural'
-   check(typeof key==='string'&&Object.hasOwn(settings,key))
-   state.config.packMode=key
-  }
+  // Pages opened before the single setting still send the old steppe choice.
+  if(map===STEPPE&&msg.config.packMode==='off')state.config.wildlife=false
   return
  }
  check(config&&['draft','ready'].includes(msg.op))

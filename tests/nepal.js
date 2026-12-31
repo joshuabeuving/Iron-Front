@@ -1,5 +1,6 @@
 (async()=>{
  const checks=[]
+ const yeti=()=>units.find(u=>u.i===YETI&&u.hp>0)
  function ok(v,label){if(!v)throw Error(label);checks.push(label)}
  const pause=ms=>new Promise(r=>setTimeout(r,ms))
  const wait=async ready=>{
@@ -22,13 +23,13 @@
  mode='local';$('f2').value='New Zealand'
  picks=[aiArmies.Nepal.slice(),aiArmies['New Zealand'].slice()]
  showMap();$('highlandsPick').click()
- ok(!$('yetiSetting').hidden&&$('yetiToggle').checked,'Yeti default on')
- $('yetiToggle').click();$('buildNext').onclick()
- ok(!setup&&!livingBeast()&&!snapshot().yetiEnabled,'competitive deployment without Yeti')
+ ok(!$('wildlifeSetting').hidden&&$('wildlifeToggle').checked,'Yeti default on')
+ $('wildlifeToggle').click();$('buildNext').onclick()
+ ok(!setup&&!yeti()&&!snapshot().wildlifeEnabled,'competitive deployment without Yeti')
  ok(units[1].r+units[picks[0].reduce((x,n)=>x+n,0)+1].r===24,'mirrored starting rows')
  function field(){
   setup=true;finished=false;side=priority=phase=0;round=1;mode='local';victoryMode='annihilation'
-  $('f1').value='Nepal';$('f2').value='New Zealand';$('map').value='highlands';yetiEnabled=true
+  $('f1').value='Nepal';$('f2').value='New Zealand';$('map').value='highlands';wildlifeEnabled=true
   build();setup=false;combatStyle='shoot';vp=[0,0]
  }
  function add(i,s,q,r=12){spawn(i,s,q,r);return units.at(-1)}
@@ -38,8 +39,8 @@
  field()
  victoryMode='domination';initObjectives()
  ok(objectives.length===3&&objectives.every(o=>tile(o.q,o.r).bridge),'accessible domination objectives')
- field();victoryMode='ctf';initObjectives();spawnBeast()
- ok(flagState.q===17&&flagState.r===12&&dist(livingBeast(),flagState)>0,'CTF free central crossing')
+ field();victoryMode='ctf';initObjectives();populate()
+ ok(flagState.q===17&&flagState.r===12&&dist(yeti(),flagState)>0,'CTF free central crossing')
  field()
  const bridges=tiles.filter(t=>t.bridge)
  ok(tiles.length===875&&bridges.length===3&&tiles.some(t=>t.tree)&&tiles.some(t=>t.rock)&&tiles.filter(t=>t.building).length>=8,'Highlands geography')
@@ -145,38 +146,38 @@
  round=4;a.used=false
  const crowd=tiles.filter(t=>dist(t,a)===1).map(t=>add(0,1,t.q,t.r))
  ok(mountainAbility(a,1,a)&&crowd.every(v=>v.hp===1)&&lastRoll.shots.length===6,'six independent critical hits for 12 HP')
- field();spawnBeast();let y=livingBeast()
+ field();populate();let y=yeti()
  ok(y.hp===10&&y.move===5&&y.atk===5&&y.def===4&&meleeDice(y)===3&&!flagEligible(y),'neutral stats and no flag')
  ok(blocked(y,tile(17,11))&&!blocked(y,tile(17,12))&&!blocked(y,tile(rock.q,rock.r))&&!blocked(y,tile(tree.q,tree.r)),'neutral footing')
+ const walk=u=>{const from=tile(u.q,u.r);roam(u);const t=cell(u),n=u.walk;u.travel=null;at(u,u.q,u.r);u.walk=0;u.used=false;return [from,t,n]}
  let visits=[0,0]
- for(let j=0;j<12;j++){
-  const path=planBeast(y)
-  ok(path.length===5&&path.every((h,i)=>dist(h,i?path[i-1]:y)===1&&!blocked(y,tile(h.q,h.r))),'patrol step '+j)
-  for(const h of path)endpoints().forEach((t,k)=>{if(!dist(t,h))visits[k]++})
-  at(y,path.at(-1).q,path.at(-1).r)
+ for(let j=0;j<14;j++){
+  round++
+  const [from,to,n]=walk(y)
+  ok(n<=5&&!blocked(y,to)&&dist(from,to)<=5,'patrol step '+j)
+  beat('highlands',YETI).forEach(([q,r],k)=>{if(dist(to,{q,r})<=3)visits[k]++})
  }
- ok(visits.every(n=>n>=2),'repeated A-B patrol')
+ ok(visits.every(n=>n>=2),'repeated A-B patrol '+visits)
  at(y,12);g=add(GURKHA,0,7);const j=add(5,1,21)
- ok(prey(y)[0]===g&&!identified(g,1),'radius five detects rock')
- at(g,6);at(j,15);ok(prey(y)[0]===j&&!visibleUnit(j,0),'radius tracks concealed target')
- planBeast(y);ok(y.pursuit===j.uid,'pursuit state')
- at(g,1);at(j,30);ok(planBeast(y).length===5&&!y.pursuit,'patrol resumes')
- at(g,11);tank=add(6,1,13);die=()=>6
- beastAttack(y)
- ok(g.hp===2&&tank.hp===6&&y.cool[1]===4&&lastRoll.shots.length===2,'Slam strikes both sides')
- beastAttack(y);ok(!g.hp&&lastRoll.shots.length===3&&lastRoll.shots.every(s=>s.amount===2),'three maul dice')
+ ok(quarryOf(y)[0]===g&&!identified(g,1),'radius five detects rock')
+ at(g,6);at(j,15);ok(quarryOf(y)[0]===j&&!visibleUnit(j,0),'radius tracks concealed target')
+ round++;walk(y);ok(y.pursuit===j.uid&&(dist(y,j)===1||wildOptions(y).length),'pursuit state '+[y.pursuit,y.q,y.r,dist(y,j)])
+ at(g,1);at(j,34);round++;walk(y);ok(!y.pursuit,'patrol resumes')
+ at(y,12);at(g,11);tank=add(6,1,13);die=()=>6
+ y.used=false
+ ok(wildAct(y,'strike',cell(g))!==false&&!g.hp&&tank.hp===8&&lastRoll.shots.length===3&&lastRoll.shots.every(s=>s.amount===2),'three maul dice')
  p=add(0,0,1);at(tank,33);die=realDie
- phase=side=1;priority=0;next()
- ok(phase===2&&y.lastActivation===1&&$('status').innerText.includes('NEUTRAL'),'neutral turn after combat')
- const job=y.travel;neutralTurn(y);next();ok(y.travel===job&&round===1,'activation guarded')
- await wait(()=>round===2)
- ok(phase===0&&y.lastActivation===1,'priority after neutral turn')
- hurt(y,10);update();ok(!livingBeast()&&!finished,'Yeti death no victory')
- endRound();ok(!livingBeast(),'no respawn')
- field();spawnBeast();add(0,0,2);update()
+ phase=side=1;priority=0;y.lastActivation=0;y.used=false;next()
+ const turn=round;ok(phase===2&&y.lastActivation===turn&&$('status').innerText.includes('NEUTRAL'),'neutral turn after combat '+[phase,y.lastActivation,turn,finished,winnerText,$('status').innerText])
+ const job=y.travel,now=round;wildTurn();next();ok(y.travel===job&&round===now,'activation guarded')
+ await wait(()=>round===turn+1)
+ ok(phase===0&&y.lastActivation===turn,'priority after neutral turn')
+ hurt(y,10);update();ok(!yeti()&&!finished,'Yeti death no victory')
+ endRound();ok(!yeti(),'no respawn')
+ field();populate();add(0,0,2);update()
  ok(finished&&winnerText==='Blue wins','neutral ignored for elimination')
  ok((resultScreen.innerHTML+resultScreen.style.cssText).includes(look.retro?'retro-victory-nepal.webp':'victory-nepal.jpg'),'Nepal victory art')
- field();spawnBeast();y=livingBeast();at(y,17)
+ field();populate();y=yeti();at(y,17)
  victoryMode='domination';initObjectives();p=add(0,0,16);add(0,1,32)
  const center=objectives.find(t=>t.r===12)
  ok(objectiveSides(center).join()==='true,false'&&!flagEligible(y),'neutral cannot contest an objective')
@@ -184,7 +185,7 @@
  ok(y.hp===8,'both sides can wound Yeti')
  for(const level of ['Recruit','Veteran','Elite']){
   field();mode='solo';aiDifficulty=level;$('f2').value='Nepal';side=priority=1
-  add(6,0,6);add(0,0,10);add(4,1,14);add(GURKHA,1,13);add(5,1,15);spawnBeast()
+  add(6,0,6);add(0,0,10);add(4,1,14);add(GURKHA,1,13);add(5,1,15);populate()
   update();scheduleAI();await wait(()=>side===0||finished)
   ok(!finished&&phase===0,level+' movement completes')
   next();await wait(()=>side===0||finished)

@@ -1,8 +1,9 @@
 import {LEVIATHAN} from './naval.js'
+import {wildModel,poseWild,drawn,discs} from './wildlife-models.js'
 import {CHAMELEON,chameleon,poseChameleon} from './chameleon.js'
 import {CARRIER,assaultCarrier,poseCarrier} from './carrier.js'
 import {leviathan,poseLeviathan} from './leviathan.js'
-import {hopper,EAGLE,SHARK,CROC,ISLANDS,foot,highlander,YETI,GURKHA} from './definitions.js'
+import {hopper,EAGLE,SHARK,ISLANDS,foot,highlander,YETI,GURKHA} from './definitions.js'
 import * as T from 'three'
 import {TOA,warrior,poseToa} from './toa.js'
 import {OIL_RAIDER,LEMUR,GUARDIAN,QUEEN} from './malagasy.js'
@@ -86,7 +87,7 @@ function tools(kit){
 }
 
 function plinth(g,kit,h){
- const {i,team,dirt}=kit,hero=i===4||i===5,r=mounted(kit)?.547:i===LEVIATHAN?.8:i===CARRIER?.86:i===CHAMELEON?.62:i===11?.72:i===6?.685:i===7?.56:i===TOA||kit.name===GUARDIAN?.46:i===LEMUR?.33:.397
+ const {i,team,dirt}=kit,hero=i===4||i===5,r=discs[i]?discs[i]:mounted(kit)?.547:i===LEVIATHAN?.8:i===CARRIER?.86:i===CHAMELEON?.62:i===11?.72:i===6?.685:i===7?.56:i===TOA||kit.name===GUARDIAN?.46:i===LEMUR?.33:.397
  if(look.retro)return groundMark(g,team,r,hero)
  // Keep the side disc separate. The concealment overlay changes its depth test.
  const base=new T.Mesh(new T.CylinderGeometry(r,r+.012,.032,40),new T.MeshStandardMaterial({color:team,roughness:.48,metalness:.18}))
@@ -340,37 +341,20 @@ function arms(p,kit,h){
   glove(p,h,...hand,ultra)
  }
 }
-import {RIDER,GHOST,SNAKE,WORM,WOLF,mounted,warlord,hunter} from './steppe.js'
-function serpent(g,h,worm){
- const hide=worm?0x9b3820:0x566031
+import {RIDER,GHOST,SNAKE,mounted,warlord,hunter} from './steppe.js'
+function serpent(g,h){
+ const hide=0x566031
  for(let j=0;j<20;j++){
-  const p=j/19,r=worm?.254:.052
-  const root=j%2===0
-  const joint=group(root?g:g.getObjectByName('scale'+(j-1)),'scale'+j,root?Math.sin(j*.52)*.139:.139*(Math.sin(j*.52)-Math.sin((j-1)*.52)),root?.11+(worm?.2:0)+Math.pow(p,5)*(worm?.76:.27):(Math.pow(p,5)-Math.pow((j-1)/19,5))*(worm?.76:.27),root?p*1.14-.57:.06,root)
-  const size=r*(.37+.63*Math.sin(.28+p*2.39))
-  if(worm){
-   for(let k=0;k<8;k++){
-    const a=k*Math.PI/4+j*.14
-    h.oval(joint,k%2?0xa35a2a:0x7d3523,Math.sin(a)*size*.94,Math.cos(a)*size*.94,0,size*.19,size*.19,.067)
-   }
-   if(j===19)for(let k=0;k<16;k++){
-    const a=k*Math.PI/8
-    h.oval(joint,0x893723,.178*Math.sin(a),.178*Math.cos(a),.11,.048,.048,.067)
-    h.rod(joint,0xffddb5,[.113*Math.sin(a),.113*Math.cos(a),.175],[.079*Math.sin(a),.079*Math.cos(a),.237],.009)
-   }
-  }
+  const p=j/19,root=j%2===0
+  const joint=group(root?g:g.getObjectByName('scale'+(j-1)),'scale'+j,root?Math.sin(j*.52)*.139:.139*(Math.sin(j*.52)-Math.sin((j-1)*.52)),root?.11+Math.pow(p,5)*.27:(Math.pow(p,5)-Math.pow((j-1)/19,5))*.27,root?p*1.14-.57:.06,root)
+  const size=.052*(.37+.63*Math.sin(.28+p*2.39))
   h.oval(joint,hide,0,0,0,size,size,.112)
   h.oval(joint,0x231e14,0,size*.93,0,.7*size,.21*size,.052)
   if(j===19){
-   if(worm){
-    h.oval(joint,0x461413,0,0,.103,.188,.181,.1)
-    for(let n=0;n<16;n++)h.rod(joint,0xe6c78c,[.17*Math.sin(n*.394),.17*Math.cos(n*.394),.144],[.125*Math.sin(n*.394),.125*Math.cos(n*.394),.27],.017)
-   }else{
-    h.oval(joint,hide,0,0,.07,.092,.054,.107)
-    for(let s of [-1,1]){
-     h.oval(joint,0xffb637,.071*s,.026,.097,.019,.016,.018)
-     h.rod(joint,0xc53331,[0,-.013,.152],[.026*s,-.022,.244],.005)
-    }
+   h.oval(joint,hide,0,0,.07,.092,.054,.107)
+   for(let s of [-1,1]){
+    h.oval(joint,0xffb637,.071*s,.026,.097,.019,.016,.018)
+    h.rod(joint,0xc53331,[0,-.013,.152],[.026*s,-.022,.244],.005)
    }
   }
  }
@@ -538,44 +522,14 @@ export function miniature(i,s,faction,name,appearance,terrain,ultra){
  const g=new T.Group(),kit=paintKit(i,s,name,faction,terrain,ultra&&!look.retro)
  kit.look=appearance;if(i===LEMUR)kit.team=0xd6ac60
  const h=tools(kit)
- if([SHARK,EAGLE,CROC].includes(i)){
+ if(drawn(i)){kit.team=0xd6ac60;if(discs[i])plinth(g,kit,h);wildModel(g,i,kit,h,group);bake(g,kit);poseWild(g,i);return g}
+ if([SHARK,EAGLE].includes(i)){
   oceanAnimal(g,i,kit,h);bake(g,kit);return g
  }
  if(i===YETI){kit.team=0xd6ac60;plinth(g,kit,h);beast(g,kit,h);bake(g,kit);return g}
  if(i===CHAMELEON){kit.team=0xd6ac60;plinth(g,kit,h);chameleon(g,kit,h,group);bake(g,kit);poseChameleon(g);return g}
  plinth(g,kit,h)
- if(i===SNAKE||i===WORM)serpent(g,h,i===WORM)
- else if(i===WOLF){
-  const hide=0x817567,guard=0x504a42,cream=0xd0bea1
-  h.oval(g,hide,0,.423,0,.169,.177,.428)
-  h.oval(g,guard,0,.526,-.025,.136,.099,.399)
-  h.oval(g,cream,0,.538,.272,.174,.225,.215)
-  h.oval(g,hide,0,.69,.386,.168,.153,.178)
-  h.oval(g,0x211c1a,0,.601,.546,.099,.049,.12)
-  h.oval(g,cream,0,.575,.535,.088,.034,.113)
-  h.oval(g,0xab9c80,0,.646,.553,.105,.065,.132)
-  h.oval(g,0x201c1a,0,.653,.667,.065,.042,.034)
-  for(const s of [-1,1]){
-   const fur=(x,y,z,rx,ry,c)=>{const m=h.oval(g,c,s*x,y,z,rx,ry,.056);m.rotation.set(.41,0,s*.39)}
-   for(let j=0;j<12;j++)fur(.128+.018*Math.sin(j),.59+j*.007,.124+j*.025,.055,.121,j%3===0?cream:hide)
-   for(let j=0;j<6;j++)fur(.057+j*.014,.636,.476-j*.008,.037,.089,cream)
-   h.oval(g,guard,.094*s,.715,.507,.064,.043,.039).rotation.z=s*.48
-   h.oval(g,0xf4af44,.098*s,.709,.534,.029,.015,.017)
-   h.oval(g,0x231e14,.095*s,.707,.549,.009,.012,.007)
-   h.oval(g,cream,.092*s,.756,.495,.067,.015,.026).rotation.z=s*.37
-   h.loft(g,guard,[[.751,.07,.058,.33,s*.122],[.82,.059,.044,.336,s*.132],[.95,.002,.003,.328,s*.177]])
-   h.loft(g,0xab7b63,[[.798,.046,.026,.366,s*.137],[.923,.001,.001,.345,s*.17]])
-   h.oval(g,0xfbf0d8,s*.067,.601,.617,.011,.029,.012)
-   for(const d of [-1,1]){
-    const leg=group(g,'wolfLeg',s*.105,.416,d*.256,true)
-    leg.userData.direction=d*s
-    h.loft(leg,hide,[[-.328,.037,.039,.006],[-.21,.046,.044,-.045],[-.151,.053,.061,d*.033],[-.056,.073,.089,.02],[.052,.068,.071],[.103,.005,.009]])
-    h.oval(leg,cream,0,-.331,.032,.054,.04,.065)
-    for(let n=-1;n<=1;n++)h.oval(leg,0x826950,n*.031,-.352,.083,.016,.018,.032)
-   }
-  }
-  for(let n=0;n<7;n++)h.oval(g,n<5?guard:cream,0,.448-.039*n,-.385-.042*n,.061,.084,.093)
- }
+ if(i===SNAKE)serpent(g,h)
  else if(i===LEMUR)lemur(g,kit,h,group)
  else if(i===OIL_RAIDER)raider(g,kit,appearance,h,group,soldierHead,legs)
  else if(name===GUARDIAN)guardian(g,kit,appearance,h,group,soldierHead)
@@ -937,30 +891,6 @@ function oceanAnimal(g,i,kit,h){
    h.oval(body,0x222836,s*.47,-.056,-.103,.057,.021,.045).rotation.y=s*.54
    h.oval(body,black,s*.128,.041,.478,.023,.022,.027)
    for(let j=0;j<5;j++)h.oval(body,0x354654,s*(.18+j*.005),0,.278-j*.032,.012,.057,.009)
-  }
- }else{
-  lengthwise(body,color,[[-.391,.099,.063],[-.25,.182,.145],[.036,.21,.157],[.272,.133,.107],[.4,.11,.08]])
-  lengthwise(tail,0x596040,[[-.71,.003,.009],[-.48,.043,.045],[-.265,.082,.097],[.052,.168,.137]])
-  h.oval(body,0x65704b,0,.066,.401,.161,.102,.185)
-  h.oval(body,color,0,.035,.596,.116,.063,.217)
-  const jaw=group(body,'jaw',0,-.027,.305,true)
-  h.oval(jaw,0xaca374,0,-.034,.265,.123,.048,.249)
-  for(let s of [-1,1]){
-   h.oval(body,color,.109*s,.143,.437,.056,.053,.069)
-   h.oval(body,gold,.135*s,.156,.465,.025,.022,.029)
-   h.oval(body,black,.149*s,.16,.478,.012,.019,.011)
-   h.oval(body,black,s*.049,.084,.755,.021,.009,.031)
-   for(let k=0;k<10;k++)h.oval(body,0xf5ebca,s*(.115-.001*k*k),-.024,.421+.041*k,.011,.029,.012)
-   for(let z of [-.227,.203]){
-    const leg=group(body,'paddle',s*.122,0,z,true)
-    h.oval(leg,color,s*.103,0,0,.142,.051,.056)
-    h.oval(leg,0x454e34,s*.225,-.033,-.074,.039,.041,.131)
-    for(let j=0;j<4;j++)h.oval(leg,color,s*(.19+j*.023),-.056,-.19,.018,.016,.063).rotation.y=s*(j-2)*.22
-   }
-  }
-  for(let j=-2;j<=2;j++)for(let k=0;k<15;k++){
-   const part=k<9?body:tail,scale=k<9?1:(16-k)/7
-   h.oval(part,k%2?0x36432b:0x788057,j*.058*scale,(.156-.011*Math.abs(j))*scale,.291-.069*k+(k<9?0:.286),.027*scale,.036,.047)
   }
  }
 }

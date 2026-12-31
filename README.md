@@ -1,10 +1,12 @@
-# Iron Front v0.70 — Lemur Queen
+# Iron Front v0.71 — Wildlife
 
 Iron Front is a Three.js tactical strategy game with standalone solo and local matches, asynchronous online matches and two-sided strategic campaigns.
 
-Mongolia brings the Steppe Rider, Temüjin and Baatar to standalone and campaign play. Select Mongolian Steppe to choose the wolf pack, Death Worm, both or neither. See [the development report](MONGOLIA.md) for combat rules, persistence, test coverage and playtest assumptions.
+Mongolia brings the Steppe Rider, Temüjin and Baatar to standalone and campaign play. The wolf pack and the Death Worm both live on the Mongolian Steppe. See [the development report](MONGOLIA.md) for combat rules, persistence, test coverage and playtest assumptions.
 
 The Naval tab in the army builder holds the Leviathan, an amphibious siege platform for every faction. All its costs, ranges and cooldowns are in the `naval` table at the top of `naval.js`. `leviathan.js` holds the model and its three forms.
+
+Every battlefield except the citadel has its own animals: Polar Bear, Giant Moa, Giant Anaconda, Angry Gaggle, Yeti, Steppe Wolves with the Death Worm, Saltwater Crocodiles or the Inferno Chameleon. One switch on the battlefield screen, Wildlife ON or OFF, decides whether they are there. Species, homes, texts and every balance value are in `wildlife.js`, models and poses in `wildlife-models.js`, rules and AI in the wildlife section of `game.js`.
 
 Madagascar — Black Gold is an amphibious invasion for any two factions. Its layout and the tables for the tanker, barrels, Domination start and burning oil are in `madagascar.js`. `carrier.js` and `chameleon.js` each hold the values and the models of the Armoured Assault Carrier and the Inferno Chameleon.
 
@@ -37,7 +39,7 @@ Run the following commands with Python Playwright and Chromium on PATH for the b
 ```sh
 npm test
 for f in *.js api/*.js server/*.js tests/*.js; do node --check "$f" || exit 1; done
-for suite in steppe-ui rules expansion nepal miniatures pacific touch pacific-touch knife cards naval toa-ui malagasy-ui; do
+for suite in steppe-ui rules expansion nepal miniatures pacific touch pacific-touch knife cards naval toa-ui malagasy-ui wildlife-ui; do
   python3 tests/browser.py --"$suite" || exit 1
 done
 python3 tests/ability_ui.py

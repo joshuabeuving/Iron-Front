@@ -5,9 +5,11 @@ import {CHAMELEON,infernoRows,infernoBriefs} from './chameleon.js'
 import {CARRIER,CARRIER_CAPACITY,isCarrier,carrierRows,carrierBriefs} from './carrier.js'
 import {TOA,toa,toaRows,toaBriefs} from './toa.js'
 import {MG,OIL_RAIDER,GUARDIAN,LEMUR,isLemur,isGuardian,malagasyFaction,malagasyRows,malagasyHeroes,malagasySkills,malagasyBriefs} from './malagasy.js'
+import {YETI,SHARK,CROC,GAGGLE,BEAR,ANACONDA,wildRows,swims} from './wildlife.js'
 import {MN,RIDER,GHOST,SNAKE,steppeRows,steppeHeroes,steppeFaction,warlord,hunter} from './steppe.js'
-export const GURKHA=12,YETI=13,NEUTRAL=2
-export const ISLANDS='Solomon Islands', RAIDER=14, SHARK=15, EAGLE=16, CROC=17, DRONE=8
+export {YETI,SHARK,CROC}
+export const GURKHA=12,NEUTRAL=2
+export const ISLANDS='Solomon Islands', RAIDER=14, EAGLE=16, DRONE=8
 export const factions={
  Russia:{territory:'RU',flag:'🇷🇺',heroes:['Boris','Maxim'],specialist:10},
  USA:{territory:'US',flag:'🇺🇸',heroes:['Tom','Jack'],specialist:9},
@@ -38,13 +40,10 @@ export const mountainSkills={
  Arjun:['Himalayan Blade · Two melee dice. Infantry and heroes only.','Hide in trees until an enemy approaches. Tanks crush tree occupants.','Spin against adjacent enemy infantry and heroes, including concealed troops. Each D6 deals 1 on 3–5 or 2 on 6. 3 rounds.','Vehicles cannot directly target Arjun. Area damage and hazards still apply.'],
  Gurkha:['Mountain infantry · Assault rifle and kukri.','Occupy trees to hide until an enemy is adjacent. Tanks crush tree occupants.','Enter and stop on rocks for 1 movement point.','Enemies see a moving, targetable rock until adjacent or you attack. Restores next round.']
 }
-const rows=[...steppeRows,...navalRows,...infernoRows,...carrierRows,...toaRows,...malagasyRows,
+const rows=[...steppeRows,...wildRows,...navalRows,...infernoRows,...carrierRows,...toaRows,...malagasyRows,
  [RAIDER,'Island Raider','infantry',100,[7,4,3,4],10,['hopper','drown','sabotage'],[0,3,3],['Island Hopper','Drowning','Sabotage']],
- [SHARK,'Reef Shark','companion',0,[9,3,3,5],1,['bite'],[0],['Shark Bite']],
  [EAGLE,'Sea Eagle','companion',0,[12,2,4,3],3,['swoop'],[0],['Swoop Attack']],
- [CROC,'Saltwater Crocodile','beast',0,[6,3,3,6],1,['snap'],[0],['Bite']],
  [GURKHA,'Gurkha','infantry',95,[7,4,3,4],10,['tree','climb','disguise'],[0,0,0],['I Am Groot','Mountain Born','Solid as a Rock']],
- [YETI,'Yeti','beast',0,[5,5,4,10],1,['detect','slam','beast'],[0,3,0],['Primal Instinct','Ground Slam','Mountain Beast']],
  [0,'Assault','infantry',60,[6,3,2,3],12,[0,1,2],[3,3,2],['Grenade Throw','Sandbag Barricade','Shotgun Spree']],
  [1,'Medic','infantry',65,[6,2,2,3],8,[3,4,5],[4,3,3],['Field Hospital','Smoke Grenade','Bear Trap']],
  [2,'Engineer','infantry',85,[5,3,2,3],8,[6,7,8],[2,3,4],['Bazooka','Vehicle Barricade','Ammo Station']],
@@ -109,14 +108,14 @@ export function unitStats(i,name){
  const [move,atk,def,hp]=stats[i]
  return [heroes[name]?.move??move,heroes[name]?.atk??atk,heroes[name]?.def??def,heroes[name]?.hp??hp]
 }
-export const canSwim=u=>hopper(u)||u.i===SHARK||u.i===CROC||u.i===CHAMELEON||amphibious(u)||ship(u)||u.i===3||u.name==='Manaia'
-export const stepCost=(u,t)=>flying(u)||u.i===CHAMELEON||isCarrier(u)&&t.water||ship(u)||u.i===SHARK||u.i===CROC||climbs(u)||(highlander(u)||isLemur(u))&&t.tree?1:t.water||((t.rock||t.tree&&(t.jungle||u.i===6))&&u.name!=='Manaia')?2:1
+export const canSwim=u=>hopper(u)||u.i===SHARK||swims(u.i)||u.i===CHAMELEON||amphibious(u)||ship(u)||u.i===3||u.name==='Manaia'
+export const stepCost=(u,t)=>flying(u)||u.i===CHAMELEON||isCarrier(u)&&t.water||ship(u)||u.i===SHARK||swims(u.i)&&t.water||u.i===ANACONDA&&t.tree||climbs(u)||(highlander(u)||isLemur(u))&&t.tree?1:t.water||((t.rock||t.tree&&(t.jungle||u.i===6))&&u.name!=='Manaia')?2:1
 // Unique units: heroes, and the naval units with their own limit.
 export const most=i=>hero({i})?1:limited(i)
 // New Zealand no longer recruits Gunslingers. Battles that started with them play on.
 export const retired=(i,f)=>i===9&&f==='New Zealand'
 export function validRoster(p,f,limit,running=false){
- if(!Object.hasOwn(names,f)||!Array.isArray(p)||![8,12,14,15,18,23,24,26,27,defs.length].includes(p.length))return false
+ if(!Object.hasOwn(names,f)||!Array.isArray(p)||![8,12,14,15,18,23,24,26,27,29,defs.length].includes(p.length))return false
  let count=0,total=0
  for(const [i,n] of p.entries()){
   if(!Number.isInteger(n)||n<0||n&&(!available(i,f)&&!(running&&retired(i,f))||n>most(i)))return false

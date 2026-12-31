@@ -73,7 +73,7 @@ with sync_playwright() as pw:
    print('Solo AI, map zoom, tactical handoff and persistent browser restart passed',flush=True)
   a=open_online(0)
   a.select_option('#homeland','MN' if steppe else 'US')
-  if steppe:a.get_by_label('Steppe wildlife').select_option('extreme')
+  assert a.is_checked('#campaignWildlife')
   click(a,'Confirm homeland');wait(a)
   a.context.close()
   b=open_online(1)
@@ -89,7 +89,7 @@ with sync_playwright() as pw:
   q=open_online(1-t);prepare(q)
   before=field(q)
   if steppe:
-   assert q.evaluate("run(\"packMode==='extreme'&&$('f1').value===MN\")")
+   assert q.evaluate("run(\"wildlifeEnabled&&$('f1').value===MN\")")
    if t:assert q.evaluate("run('units.filter(wildlife).length===4')")
   q.context.close()
   p=open_online(before[1]);assert field(p)[:4]==before[:4]

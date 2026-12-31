@@ -86,12 +86,32 @@ CASES=[
  ('Mole','Mongolia','Russia',[(5,0,12,14,'{}'),A(0,20)],2,[],'units[0].buried'),
  ('Possession','Mongolia','Russia',[(19,0,12,14,"{master:'0-2'}"),A(0,13),(4,0,2,2,'{}'),A(1,30)],2,[(13,14)],'units[1].s===0&&!units[0].hp'),
  ('Venom','Mongolia','Russia',[(20,0,12,14,'{}'),A(0,14),(0,0,2,2,'{}')],1,[(14,14)],'units[1].hp===2&&units[1].poison===8'),
- ('Ground Slam','Mongolia','Russia',[(13,0,12,14,'{}'),A(0,13),(0,0,2,2,'{}')],1,[],'units[1].hp===1'),
 ]
 for k,(key,slot,damage) in enumerate([('Wolf',21,1),('Worm',22,3)]):
- CASES.append((key,'Mongolia','Russia',[(slot,0,12,14,'{}'),A(2,13),(0,0,2,2,'{}'),A(0,30)],0,[(13,14)],f'units[1].hp==={3-damage}'))
+ CASES.append((key,'Mongolia','Russia',[(slot,0,12,14,'{}'),A(2,13),(0,0,2,2,'{}'),A(0,30)],-1,[(13,14)],f'units[1].hp==={3-damage}'))
 CASES+=[
- ('Crocodile Bite','Mongolia','Russia',[(17,0,9,14,'{}'),A(3,9,15),(0,0,2,2,'{}'),A(0,30)],0,[(9,15)],'units[1].hp<units[1].max'),
+ ('Crocodile Bite','Mongolia','Russia',[(17,0,9,14,'{}'),A(3,9,15),(0,0,2,2,'{}'),A(0,30)],-1,[(9,15)],'units[1].hp<units[1].max'),
+ # Native wildlife in the hands of Baatar. Slot W+n is the n-th special ability of an animal.
+ ('Rock On','Mongolia','Russia',[(13,0,'R-1','R','{}'),A(6,'R-3','R'),(0,0,2,2,'{}'),A(0,30)],0,[('R-3','R')],'units[1].hp===5&&!window.K0.rock','highlands'),
+ ('Final Roar','Mongolia','Russia',[(13,0,12,14,'{}'),A(0,14),(0,0,2,2,'{}'),A(0,30)],1,[],'dist(units[0],units[1])>=6&&units[1].hp===3'),
+ ('Enraged','Mongolia','Russia',[(13,0,12,14,'{}'),(0,0,2,2,'{}'),A(0,30)],2,[],'moveLimit(units[0])===7'),
+ ('Death Roll','Mongolia','Russia',[(17,0,9,14,'{}'),A(3,9,15),(0,0,2,2,'{}'),A(0,30)],0,[(9,15)],'!units[1].hp'),
+ ('Tail Slap','Mongolia','Russia',[(17,0,9,14,'{}'),A(11,9,15),(0,0,2,2,'{}'),A(0,30)],1,[(9,15)],'units[1].disabled===8&&units[1].hp===units[1].max'),
+ ('Feeding Frenzy','Mongolia','Russia',[(17,0,9,14,'{}'),(0,0,2,2,'{}'),A(0,30)],2,[],'moveLimit(units[0])===9'),
+ ("It's Dinner",'Mongolia','Russia',[(22,0,12,14,'{}'),A(6,15),(0,0,2,2,'{}'),A(0,30)],0,[(15,14)],'!units[1].hp&&dist(units[0],units[1])===1'),
+ ('Poison Spitter','Mongolia','Russia',[(22,0,12,14,'{}'),A(0,15),(0,0,2,2,'{}'),A(0,30)],1,[(15,14)],'units[1].hp===2'),
+ ('Honk of Doom','Mongolia','Russia',[(29,0,12,14,'{}'),A(0,14),(0,0,2,2,'{}'),A(0,30)],0,[],'units[1].honked>=7'),
+ ('Duck Duck GOOSE','Mongolia','Russia',[(29,0,12,14,'{}'),A(0,17),(0,0,2,2,'{}'),A(0,30)],1,[(17,14)],'units[1].hp===1&&dist(units[0],units[1])===1'),
+ ('Green Poop','Mongolia','Russia',[(29,0,12,14,'{}'),(0,0,2,2,'{}'),A(0,30)],2,[(14,14)],"effects.filter(e=>e.kind==='poop').length===3"),
+ ('Bear Maul','Mongolia','Russia',[(30,0,12,14,'{}'),A(0,13),(0,0,2,2,'{}'),A(0,30)],0,[(13,14)],'!units[1].hp'),
+ ('Stunning Roar','Mongolia','Russia',[(30,0,12,14,'{}'),A(0,14),(0,0,2,2,'{}'),A(0,30)],1,[],'units[1].immobile===8'),
+ ('Wrath of Bear','Mongolia','Russia',[(30,0,12,14,'{}'),A(6,13),(0,0,2,2,'{}'),A(0,30)],2,[(13,14)],'units[1].hp===5'),
+ ('Squeeze of Death','Mongolia','Russia',[(31,0,12,14,'{}'),A(0,13),(0,0,2,2,'{}'),A(0,30)],0,[(13,14)],'units[1].hp===1&&units[1].gripped'),
+ ('Crushing Coil','Mongolia','Russia',[(31,0,12,14,'{}'),A(6,13),(0,0,2,2,'{}'),A(0,30)],2,[(13,14)],'units[1].hp===5&&units[1].disabled===8'),
+ ('Mighty Kick','Mongolia','Russia',[(32,0,12,14,'{}'),(1,1,13,14,'{hp:4,max:4}'),(0,0,2,2,'{}'),A(0,30)],0,[(13,14)],'units[1].hp===1&&units[1].q>13'),
+ ('Stampede','Mongolia','Russia',[(32,0,12,14,'{}'),A(0,14),(0,0,2,2,'{}'),A(0,30)],1,[(15,14)],'units[1].hp===2&&units[0].q>13'),
+ ('Chicken Feed','Mongolia','Russia',[(32,0,12,14,'{}'),A(0,13,x='{hp:2}'),(0,0,2,2,'{}'),A(0,30)],2,[(13,14)],'!units[1].hp'),
+ ('Swarming Bomb','Solomon Islands','Russia',[(15,0,9,14,'{}'),A(11,9,16),(0,0,2,2,'{}'),A(0,30)],1,[(9,16)],'units[1].hp===3&&!units[0].hp'),
  # Partner abilities belong to movement. A partner button replaces the target and Confirm.
  ('Transport','Russia','USA',[(11,0,12,14,'{}'),(0,0,13,14,'{}'),A(0,30)],1,[],'units[1].carrier===units[0].uid&&passengers(units[0]).length===1','dutch','Board Assault'),
  ('Swim with','Solomon Islands','Russia',[(4,0,9,14,'{}'),(15,0,9,15,'{}'),A(0,30)],2,[],'!!partner(units[0])','dutch','Swim with'),
@@ -129,9 +149,9 @@ with sync_playwright() as pw:
   count+=1
   try:
    run(f"""mode='local';role=0;setup=true;$('menu').hidden=true;$('builder').hidden=true;$('map').value='{field}';$('f1').value='{blue}';$('f2').value='{red}';victoryMode='annihilation';build()
-    window.T0=tiles.find(t=>t.tree&&t.q>5&&t.q<15&&t.r>3&&t.r<20&&!tile(t.q-1,t.r).block);resize();0""")
-   tree=run('[window.T0?.q||0,window.T0?.r||0]')
-   fix=lambda q,r:(tree[0]-1 if q=='T-1' else tree[0] if q=='T' else q,tree[1] if r=='T' else r)
+    window.K0=tiles.find(t=>t.rock&&t.q>8&&t.q<28&&t.r>3&&t.r<20&&[-1,-3].every(k=>(h=>h&&!h.block&&!h.rock&&!h.tree&&!h.water&&!h.building)(tile(t.q+k,t.r))));window.T0=tiles.find(t=>t.tree&&t.q>5&&t.q<15&&t.r>3&&t.r<20&&!tile(t.q-1,t.r).block);resize();0""")
+   tree=run('[window.T0?.q||0,window.T0?.r||0]');rock=run('[window.K0?.q||0,window.K0?.r||0]')
+   fix=lambda q,r:(rock[0]+int(q[1:] or 0),rock[1]) if str(q)[0]=='R' else (tree[0]-1 if q=='T-1' else tree[0] if q=='T' else q,tree[1] if r=='T' else r)
    for i,s,q,r,x in units:
     q,r=fix(q,r);run(f"spawn({i},{s},{q},{r});Object.assign(units.at(-1),{{cool:{{}}}},{x});0")
    run("Math.random=()=>.97;setup=false;finished=false;side=0;phase="+('0' if partner else '1')+";round=7;priority=0;units.forEach(u=>{if(!u.hp)u.g.visible=false});selected=null;const a=units[0],g=cell(a);const far=Math.max(3,...units.filter(u=>dist(u,a)<9).map(u=>dist(u,a)));panX=g.x+far*.9;panZ=g.z;panY=0;zoom=.4+far*.09;angle=0;cam();update();0")
@@ -139,15 +159,15 @@ with sync_playwright() as pw:
    assert run('selected===units[0]'),'actor was not selected by tapping it'
    before=run("JSON.stringify([units.map(u=>[u.hp,u.used,u.cool]),effects.length])")
    key=run(f"info(selected,{slot}).key")
-   if slot==-1:press('button:text-is("TNT Arrow")')
+   if slot==-1:press('button:text-matches("^(TNT Arrow|Maul|Bite|Eruption|Peck|Swipe)$")')
    else:p.evaluate("k=>{const b=document.querySelector(`[data-skill=\"${CSS.escape(k)}\"]`);b.scrollIntoView();b.id='skillUnderTest'}",str(key));press('#skillUnderTest')
    assert not p.locator('#abilityCard p').count(),'blocked: '+p.locator('#abilityCard').inner_text()
    assert before==run("JSON.stringify([units.map(u=>[u.hp,u.used,u.cool]),effects.length])"),'opening the card changed the battle'
    press('#abilityCard button')
    for spot in taps:tap(*fix(*spot))
-   if key not in [9,10,19,20,'Let Them Bleed','grow','Cloaking Aura','Māori Rage']:
+   if key not in [9,10,19,20,'Let Them Bleed','grow','Cloaking Aura','Māori Rage','enraged','feeding']:
     if taps:assert before==run("JSON.stringify([units.map(u=>[u.hp,u.used,u.cool]),effects.length])"),'aiming spent a resource'
-    press(f'button:text-matches("^{partner}")' if partner else 'button:text-matches("^(Confirm|Build|Summon|Fire|Burn|Throw|Raise)")')
+    press(f'button:text-matches("^{partner}")' if partner else 'button:text-matches("^(Confirm|Build|Summon|Fire|Burn|Throw|Raise|Hunt|Charge|Attack)")')
    assert run(want),'no effect: '+run("JSON.stringify([units.map(u=>[u.name,u.hp,u.q,u.r,u.used,u.cool]),$('log').textContent])")
    assert not errors,errors
   except Exception as e:
