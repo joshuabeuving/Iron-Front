@@ -6,6 +6,7 @@ import tempfile
 import os
 
 url=os.getenv('TEST_URL','http://127.0.0.1:3061')
+steppe='STEPPE' in os.environ
 pin=os.getenv('TEST_PIN','061')
 with sync_playwright() as pw:
  profiles=[tempfile.mkdtemp() for _ in range(3)]
@@ -29,7 +30,7 @@ with sync_playwright() as pw:
   saved(p)
   return p
  def army(p,side):
-  p.tap('#factions button:nth-child(2)')
+  p.tap('#factions button:last-child' if steppe else '#factions button:nth-child(2)')
   saved(p)
   p.tap('#cards .unitcard:last-child .plus')
   saved(p)
@@ -39,14 +40,15 @@ with sync_playwright() as pw:
  def run(p,x):return p.evaluate('x=>run(x)',x)
  a=join(0)
  a.tap('#buildBody button:nth-child(2)')
- a.tap('#pacificPick')
+ a.tap('#steppePick' if steppe else '#pacificPick')
+ if steppe:a.select_option('#packChoice','extreme')
  a.tap('#buildNext')
  saved(a)
  army(a,0)
  a.context.close()
  b=join(1)
  army(b,1)
- assert run(b,'units.length===4')
+ assert run(b,"units.length===6&&packMode==='extreme'&&units[0].i===RIDER" if steppe else 'units.length===4')
  b.context.close()
  c=visit(2)
  c.tap('#joinSave')

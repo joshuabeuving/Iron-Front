@@ -189,12 +189,16 @@ function startPhase(){
  if(phase===1&&v.s!==u.s&&cell(v).bunker&&cell(v).hp&&!flying(v))return fireStructure(u,cell(v),null)
  if(requesting())return requestOrder('attack',u,v)
  if(u.name==='Arjun')return blades(u,v)
- if(phase===1&&v.s!==u.s&&tile(v.q,v.r)?.building&&!flying(v)){shootHouse(u,tile(v.q,v.r));return;}if(u.name==='Jackson'){if(u.used||u.s!==side||phase!==1||v.s===u.s||!foot(v)||dist(u,v)!==1||!visibleUnit(v,u.s))return;let a=die(),b=die();faceUnit(u,tile(v.q,v.r));combatFX('melee',u,v,v);combatFX('melee',v,u,u);hurt(v,a===6?2:1);hurt(u,b===6?2:1);u.exposed=round+1;u.spent=0;u.used=true;if(u.hp>0)u.retreat=round;showRoll({id:Date.now()+'-'+(++rollSerial),s:u.s,attacker:attackLabel(u),defender:targetLabel(v,u.s),melee:true,a,b,hit:false,damage:true,jackson:true});say('Jackson strike: '+(a===6?2:1)+' HP; retaliation: '+(b===6?2:1)+' HP');if(!units.some(x=>x.s===v.s&&x.hp>0&&armyUnit(x))||!units.some(x=>x.s===u.s&&x.hp>0&&armyUnit(x)))finished=true;return;}if(u.used||u.s!==side||u.i===8||v.name==='Tom'&&(vehicle(u))||v.i===8&&combatStyle==='melee')return;let d=dist(u,v);if(phase===1&&u.i===1&&foot(v)&&v.s===side&&d<=1&&v.hp<v.max){v.hp++;u.used=true;say(`${u.name} healed ${v.name}`);return}if(phase===1&&u.i===2&&v.s===side&&vehicle(v)&&d<=1&&v.hp<v.max){v.hp++;u.used=true;say(`${u.name} repaired ${v.name}`);return}if(v.s===side||phase===0)return;if(!visibleUnit(v,u.s)||!amphibious(u)&&!hopper(u)&&tile(u.q,u.r).water)return;if(briefs[u.i])return standardAttack(u,v);let melee=d===1&&combatStyle==='melee';let range=melee?1:aiRange(u);if(d>range||d===0&&!flying(v)||(combatStyle==='melee'&&d!==1))return;let terrain=melee?[]:shotPath(u,v);if(terrain.some(t=>t.rock||t.building)){say('Shot blocked by rocks');return}revealAttack(u,melee);faceUnit(u,tile(v.q,v.r));let a=die(),b=die(),hit=melee?(a>b||(a===b&&effectiveAtk(u)>effectiveAtk(v))):a!==1&&a+(u.aim===round?2:0)>= (tile(v.q,v.r).cover||effects.some(e=>e.kind==='sand'&&(dist(e,v)<=1||terrain.some(t=>dist(t,e)===0)))?5:4)+(effects.some(e=>e.kind==='smoke'&&dist(e,v)<=2)?2:0)-(u.i===3?1:0);if(!melee&&terrain.some(t=>t.tree))hit=hit&&a===6;let fenceRoll=!melee&&hit&&terrain.some(t=>t.fence)?die():null;if(fenceRoll!==null&&fenceRoll<=3)hit=false;if(v.i===EAGLE||v.i===RIDER&&vehicle(u))hit=a===6;let wound=die(),need=Math.max(2,Math.min(6,4+effectiveDef(v)-effectiveAtk(u)));combatFX(melee?'melee':u.i===6?'tank':u.i===3?'sniper':'rifle',u,v,hit&&wound>=need?v:null);if(!(hit&&wound>=need))emitMiss(v);if(hit&&wound>=need){hurt(v,(u.i===6&&!melee?2:1)+(effects.some(e=>e.kind==='ammo'&&e.s===u.s&&dist(e,u)===1)?1:0),false,true)}showRoll({id:Date.now()+'-'+(++rollSerial),s:u.s,attacker:attackLabel(u),defender:targetLabel(v,u.s),melee,a,b,wound,need,hit,fenceRoll,damage:hit&&wound>=need,amount:(u.i===6&&!melee?2:1)+(effects.some(e=>e.kind==='ammo'&&e.s===u.s&&dist(e,u)===1)?1:0)});u.cloak=0;u.revealed=round+1;u.used=true;say(`${attackLabel(u)} → ${targetLabel(v,u.s)}: ${a}${melee?' vs '+b:''}; wound ${wound} (needs ${need}). ${hit&&wound>=need?'Damage!':'No damage.'}`);if(!units.some(x=>x.s===1-u.s&&x.hp>0&&armyUnit(x))){finished=true;say(`${side?'Red':'Blue'} wins!`)}}
+ if(phase===1&&v.s!==u.s&&tile(v.q,v.r)?.building&&!flying(v)){shootHouse(u,tile(v.q,v.r));return;}if(u.name==='Jackson'){if(u.used||u.s!==side||phase!==1||v.s===u.s||!foot(v)||dist(u,v)!==1||!visibleUnit(v,u.s))return;let a=die(),b=die();faceUnit(u,tile(v.q,v.r));combatFX('melee',u,v,v);combatFX('melee',v,u,u);hurt(v,a===6?2:1);hurt(u,b===6?2:1);u.exposed=round+1;u.spent=0;u.used=true;if(u.hp>0)u.retreat=round;showRoll({id:Date.now()+'-'+(++rollSerial),s:u.s,attacker:attackLabel(u),defender:targetLabel(v,u.s),melee:true,a,b,hit:false,damage:true,jackson:true});say('Jackson strike: '+(a===6?2:1)+' HP; retaliation: '+(b===6?2:1)+' HP');if(!units.some(x=>x.s===v.s&&x.hp>0&&armyUnit(x))||!units.some(x=>x.s===u.s&&x.hp>0&&armyUnit(x)))finished=true;return;}if(u.used||u.s!==side||u.i===8||v.name==='Tom'&&(vehicle(u))||v.i===8&&combatStyle==='melee')return;let d=dist(u,v);if(phase===1&&u.i===1&&foot(v)&&!v.buried&&v.s===side&&d<=1&&(v.hp<v.max||v.poison)){delete v.poison;v.hp=Math.min(v.max,v.hp+1);u.used=true;say(`${u.name} healed ${v.name}`);return}if(phase===1&&u.i===2&&v.s===side&&vehicle(v)&&d<=1&&v.hp<v.max){v.hp++;u.used=true;say(`${u.name} repaired ${v.name}`);return}if(v.s===side||phase===0)return;if(!visibleUnit(v,u.s)||!amphibious(u)&&!hopper(u)&&tile(u.q,u.r).water)return;if(briefs[u.i])return standardAttack(u,v);let melee=d===1&&combatStyle==='melee';let range=melee?1:aiRange(u);if(d>range||d===0&&!flying(v)||(combatStyle==='melee'&&d!==1))return;let terrain=melee?[]:shotPath(u,v);if(terrain.some(t=>t.rock||t.building)){say('Shot blocked by rocks');return}revealAttack(u,melee);faceUnit(u,tile(v.q,v.r));let a=die(),b=die(),hit=melee?(a>b||(a===b&&effectiveAtk(u)>effectiveAtk(v))):a!==1&&a+(u.aim===round?2:0)>= (tile(v.q,v.r).cover||effects.some(e=>e.kind==='sand'&&(dist(e,v)<=1||terrain.some(t=>dist(t,e)===0)))?5:4)+(effects.some(e=>e.kind==='smoke'&&dist(e,v)<=2)?2:0)-(u.i===3?1:0);if(!melee&&terrain.some(t=>t.tree))hit=hit&&a===6;let fenceRoll=!melee&&hit&&terrain.some(t=>t.fence)?die():null;if(fenceRoll!==null&&fenceRoll<=3)hit=false;if(v.i===EAGLE||v.i===RIDER&&vehicle(u))hit=a===6;let wound=die(),need=Math.max(2,Math.min(6,4+effectiveDef(v)-effectiveAtk(u)));combatFX(melee?'melee':u.i===6?'tank':u.i===3?'sniper':'rifle',u,v,hit&&wound>=need?v:null);if(!(hit&&wound>=need))emitMiss(v);if(hit&&wound>=need){hurt(v,(u.i===6&&!melee?2:1)+(effects.some(e=>e.kind==='ammo'&&e.s===u.s&&dist(e,u)===1)?1:0),false,true)}showRoll({id:Date.now()+'-'+(++rollSerial),s:u.s,attacker:attackLabel(u),defender:targetLabel(v,u.s),melee,a,b,wound,need,hit,fenceRoll,damage:hit&&wound>=need,amount:(u.i===6&&!melee?2:1)+(effects.some(e=>e.kind==='ammo'&&e.s===u.s&&dist(e,u)===1)?1:0)});u.cloak=0;u.revealed=round+1;u.used=true;say(`${attackLabel(u)} → ${targetLabel(v,u.s)}: ${a}${melee?' vs '+b:''}; wound ${wound} (needs ${need}). ${hit&&wound>=need?'Damage!':'No damage.'}`);if(!units.some(x=>x.s===1-u.s&&x.hp>0&&armyUnit(x))){finished=true;say(`${side?'Red':'Blue'} wins!`)}}
 const ray=new T.Raycaster();let suppressTap=false;renderer.domElement.addEventListener('pointerup',e=>{if(suppressTap||e.button!==0)return;if(setup||finished||phase===2||(mode==='solo'&&side===1)||(mode==='online'&&(!conn?.open||side!==role)))return;let rect=renderer.domElement.getBoundingClientRect();ray.setFromCamera(new T.Vector2((e.clientX-rect.left)/rect.width*2-1,-(e.clientY-rect.top)/rect.height*2+1),camera);let hits=ray.intersectObjects(world.children,true);let v=hits.map(h=>h.object.userData.unit).find(u=>u&&u.hp>0&&visibleUnit(u,side)&&(u.g.visible||u.stones?.visible));
 const garrison=hits.map(h=>h.object.userData.tile).find(t=>t?.building||t?.bunker&&t.hp)
 if(!v){
  const ground=hits.find(h=>h.object.userData.tile)?.object.userData.tile
  if(ground)v=units.find(w=>w.hp>0&&!dist(w,ground)&&highlander(w)&&!w.travel&&(w.g.visible||w.stones?.visible))
+}
+if(ability===null&&phase===0&&selected?.buried){
+ const t=v?cell(v):hits.map(h=>h.object.userData.tile).find(Boolean)
+ if(t&&reachable(selected,t)){planInputMove(selected,t);update();return}
 }
 if(phase===0&&selected&&flying(selected)&&v!==selected){
  const landing=v?cell(v):hits.map(h=>h.object.userData.tile).find(Boolean)
@@ -223,7 +227,7 @@ if(ability!==null&&selected){if(selected.name==='Arjun'){say('Confirm Kukris Tor
 }update();sync();return}let structure=hits.map(h=>h.object.userData.tile).find(Boolean);
 if(phase===1&&selected&&combatStyle==='siege'&&!structure?.hp&&v?.s!==side)return;
 if(structure?.hp&&(!v||phase===1&&selected&&combatStyle==='siege')){if(phase===1&&selected&&combatStyle!=='melee'){fireStructure(selected,structure,null);update();sync();return}say(structure.kind+' '+structure.hp+'/'+(structure.bunker?.max||8)+' HP'+(structure.bunker?' · '+(occupant(structure)&&identified(occupant(structure),side)?occupant(structure).name:'no visible occupant'):''))}
-let house=hits.map(h=>h.object.userData.tile).find(t=>t?.building);if(house&&selected&&ability===null&&!flying(v)){let occ=occupant(house);if(phase===0&&occ!==selected&&occ?.s!==side&&reachable(selected,house)){enterHouse(selected,house);update();sync();return}if(phase===1&&occ?.s!==side&&!flying(v)){if(selected.name==='Arjun'&&occ)act(selected,occ);else shootHouse(selected,house);update();sync();return}}if(v?.s===NEUTRAL&&!selected){panel.replaceChildren();abilityButtons(v,true);return}if(v){if(v.s===side){if(selected&&v!==selected&&!selected.used&&phase===1&&dist(selected,v)<=1&&v.hp<v.max&&((selected.i===1&&foot(v))||(selected.i===2&&vehicle(v))))act(selected,v);else {selected=v;ability=null;combatStyle=['Jackson','Arjun'].includes(v.name)?'melee':'shoot'}}else if(selected)act(selected,v);update();sync();return}let t=hits.map(h=>h.object.userData.tile).find(Boolean);if(t&&selected&&(phase===0||selected.retreat===round)&&reachable(selected,t)){planInputMove(selected,t)}update();sync()});function resize(){let w=$('view').clientWidth,h=$('view').clientHeight;renderer.setSize(w,h);camera.aspect=w/h;camera.updateProjectionMatrix()}
+let house=hits.map(h=>h.object.userData.tile).find(t=>t?.building);if(house&&selected&&ability===null&&!flying(v)){let occ=occupant(house);if(phase===0&&occ!==selected&&occ?.s!==side&&reachable(selected,house)){enterHouse(selected,house);update();sync();return}if(phase===1&&occ?.s!==side&&!flying(v)){if(selected.name==='Arjun'&&occ)act(selected,occ);else shootHouse(selected,house);update();sync();return}}if(v?.s===NEUTRAL&&!selected){panel.replaceChildren();abilityButtons(v,true);return}if(v){if(v.s===side){if(selected&&v!==selected&&!selected.used&&phase===1&&dist(selected,v)<=1&&(v.hp<v.max||v.poison)&&((selected.i===1&&foot(v))||(selected.i===2&&vehicle(v))))act(selected,v);else {selected=v;ability=null;combatStyle=['Jackson','Arjun'].includes(v.name)?'melee':'shoot'}}else if(selected)act(selected,v);update();sync();return}let t=hits.map(h=>h.object.userData.tile).find(Boolean);if(t&&selected&&(phase===0||selected.retreat===round)&&reachable(selected,t)){planInputMove(selected,t)}update();sync()});function resize(){let w=$('view').clientWidth,h=$('view').clientHeight;renderer.setSize(w,h);camera.aspect=w/h;camera.updateProjectionMatrix()}
 let panX=0,panY=0,panZ=0,zoom=1.5
 // Opponent turns allow looking around without setting the active order target.
 // The roster index survives incoming snapshots, which recreate the unit objects.
@@ -239,6 +243,11 @@ function showSelection(u){
  $('detail').textContent=marker.visible
   ?`${u.name} | HP ${u.hp}/${u.max} | Move ${pointsLeft(u)}/${moveLimit(u)} | Attack ${effectiveAtk(u)} | Defence ${effectiveDef(u)}`
   :'Select a friendly unit, then a destination or target.'
+ if(marker.visible&&u.buried)$('detail').textContent+=' · Underground'
+ if(marker.visible&&u.possessed)$('detail').textContent+=' · Possessed'
+ if(marker.visible&&u.handler)$('detail').textContent+=' · Tamed'
+ if(marker.visible&&u.poison)$('detail').textContent+=' · Poison check at end of round '+u.poison
+ if(marker.visible&&u.suppressed===round)$('detail').textContent+=' · Suppressed'
  if(marker.visible&&u.bonusHP)$('detail').textContent+=' · +1 Toughen Up'
  if(marker.visible&&u.name==='Birendra'&&phase===1)$('detail').textContent+=commandReady(u)?' · Command ready':' · Command unavailable'
  if(marker.visible&&u.i===0&&ability===2){
@@ -304,7 +313,7 @@ function scheduleAI(){clearTimeout(aiTimer);if(mode!=='solo'||setup||finished||p
  ability=null;update();if(!units.some(v=>v.s===0&&v.hp>0&&armyUnit(v))||!units.some(v=>v.s===1&&v.hp>0&&armyUnit(v))){finished=true;update();return}}aiTimer=setTimeout(step,phase===1?850:Math.max(100,u.travel?.duration||100))}aiTimer=setTimeout(step,1200)}
 function snapshot(){return {schema:61,savedLog,diceHistory,revision,packMode,wildlifeEnabled,bunkers:tiles.filter(t=>t.bunker).map(t=>({...coord(t),...t.bunker,hp:t.hp})),yetiEnabled,attacker,held,forts:tiles.filter(t=>t.kind&&!t.bunker).map(t=>[t.q,t.r,t.hp]),map:$('map').value,f1:$('f1').value,f2:$('f2').value,picks,setup,finished,side,phase,round,lastRoll,combatEvents:fxEvents||[],victoryMode,priority,vp,winnerText,flagState,objectives:objectives.map(({g,...o})=>o),houses:tiles.filter(t=>t.houseHP!==undefined).map(t=>({q:t.q,r:t.r,hp:t.houseHP})),effects:effects.map(({g,...e})=>e),units:units.map(({uid,campaignId,buried,entrance,handler,originalMax,impact,poison,recovery,possessed,nativeSide,suppressed,evasion,lastAction,nation,partner,master,channel,redacted,tough,bonusHP,bonusSpent,fired,command,patrolEnd,pursuit,lastActivation,carrier,duck,i,s,q,r,hp,used,aim,cloak,cool,stun,armour,shield,scan,def,max,spent,retreat,aura,nukeUsed,immobile,rage,rageHP,eyes,eyesUntil,escort,escortIds,exposed,revealed,reviveRound,appearance,travel,g,observed,motion})=>({uid,campaignId,buried,entrance,handler,originalMax,impact,poison,recovery,possessed,nativeSide,suppressed,evasion,lastAction,nation,partner,master,channel,redacted,tough,bonusHP,bonusSpent,fired,command,patrolEnd,pursuit,lastActivation,carrier,duck,i,s,q,r,hp,used,aim,cloak,cool,stun,armour,shield,scan,def,max,spent,retreat,aura,nukeUsed,immobile,rage,rageHP,eyes,eyesUntil,escort,escortIds,exposed,revealed,reviveRound,appearance,observed,travel:motion||(travel?{route:travel.route,origin:travel.origin}:null),facing:g.rotation.y})),log:$('log').textContent}}
 function sync(){if(!conn?.persistent&&mode==='online'&&role===0&&conn?.open&&!applying&&!remoteAction&&!setup){revision++;conn.send({kind:'state',state:guestView()})}}
-function receive(st){if(st.schema&&st.schema!==61)throw Error("Incompatible battle version");savedLog=st.savedLog||[];diceHistory=st.diceHistory||[];const focus=selected?.uid;let prior=units.map(u=>({q:u.q,r:u.r,hp:u.hp,redacted:u.redacted,visible:identified(u,feedbackViewer())}));applying=true;try{revision=st.revision??0;packMode=st.packMode??'natural';wildlifeEnabled=st.wildlifeEnabled!==false;yetiEnabled=st.yetiEnabled!==false;$('map').value=st.map;$('f1').value=st.f1;$('f2').value=st.f2;picks=st.picks;setup=st.setup;finished=st.finished;side=st.side;phase=st.phase;round=st.round;victoryMode=st.victoryMode||'annihilation';priority=st.priority??0;vp=st.vp||[0,0];winnerText=st.winnerText||'';attacker=st.attacker;held=st.held;build();for(const b of st.bunkers||[]){
+function receive(st){if(st.schema&&st.schema!==61)throw Error("Incompatible battle version");savedLog=st.savedLog||[];diceHistory=st.diceHistory||[];const focus=selected?.uid;let prior=units.map(u=>({q:u.q,r:u.r,hp:u.hp,redacted:u.redacted,visible:identified(u,feedbackViewer())}));applying=true;try{revision=st.revision??0;packMode=st.packMode??'natural';wildlifeEnabled=st.wildlifeEnabled!==false;yetiEnabled=st.yetiEnabled!==false;$('map').value=st.map;$('f1').value=st.f1;$('f2').value=st.f2;picks=st.picks.map(p=>defs.map(d=>p[d.i]||0));setup=st.setup;finished=st.finished;side=st.side;phase=st.phase;round=st.round;victoryMode=st.victoryMode||'annihilation';priority=st.priority??0;vp=st.vp||[0,0];winnerText=st.winnerText||'';attacker=st.attacker;held=st.held;build();for(const b of st.bunkers||[]){
  const t=cell(b)
  if(!t.bunker)installBunker(t,cell(b.door),b.max,b.owner)
  damageStructure(t,b.max-b.hp,true)
@@ -343,7 +352,7 @@ function restoreBattle(row,force,old,channel){
  if(row.ready[role])return waitArmy()
  if(!force&&old?.config&&buildStep==='roster')return
  if(!row.army)return showFaction()
- $(factionId()).value=row.army.faction;picks[role]=row.army.picks.slice();showRoster()
+ $(factionId()).value=row.army.faction;picks[role]=defs.map(d=>row.army.picks[d.i]||0);showRoster()
 }
 function saveRoster(op='draft'){
  if(!storage?.active)return
@@ -389,7 +398,7 @@ function moveLimit(u){return u.immobile===round?0: u.stun>=round?0:u.cloak>round
 function visibleUnit(u,s){if(u.carrier||u.redacted)return false;
  if(u.buried&&u.name===hunter)return u.s===s
  if(u.s===s||u.s===NEUTRAL)return true
- if(u.i===SNAKE)return eagleDetect(u,s)||units.some(v=>v.s===s&&v.hp&&!v.buried&&!v.carrier&&dist(u,v)<=(v.i===DRONE?6:v.i===3?4:1))
+ if(u.i===SNAKE)return eagleDetect(u.motionTile||u,s)||units.some(v=>v.s===s&&v.hp&&!v.buried&&!v.carrier&&dist(u,v)<=(v.i===DRONE?6:v.i===3?4:1))
  if(eagleDetect(u.motionTile||u,s))return true
  if(submerged(u))return eyesReveal(u,s)||units.some(v=>v.s===s&&v.hp>0&&(v.i===DRONE&&dist(v,u)<=6||v.scan>round&&dist(v,u)<=10))
  if(flying(u)||u.i===CROC)return true
@@ -468,7 +477,7 @@ if(shots)say('Shotgun Spree · '+shots.map(s=>s.lane+' '+s.roll+' '+shotgunOutco
 else say(u.name+' used '+skillsFor(u.name,u.i)[a]+(rolls.length?' · D6 '+rolls.join(', '):''))
 if(!units.some(v=>v.s===1-side&&v.hp>0&&armyUnit(v))){finished=true;say((side?'Red':'Blue')+' wins!')}}else say('Invalid target. Select another hex.')}
 const panel=document.createElement('div');panel.style.cssText='display:flex;gap:5px;flex-wrap:wrap;padding:4px';$('detail').after(panel);canvas.style.touchAction='none';
-const marker=new T.Group();scene.add(marker);const ring=new T.Mesh(new T.RingGeometry(.53,.65,32),new T.MeshBasicMaterial({color:0xffe45c,side:T.DoubleSide,depthTest:false}));ring.rotation.x=-Math.PI/2;ring.position.y=.08;ring.renderOrder=99;marker.add(ring);const arrow=new T.Mesh(new T.ConeGeometry(.22,.42,8),new T.MeshBasicMaterial({color:0xffe45c,depthTest:false}));arrow.rotation.z=Math.PI;arrow.position.y=1.65;arrow.renderOrder=99;marker.add(arrow);marker.visible=false;const oldUpdate=update;update=function(){if(unloading&&(!selected||unloading.carrier!==selected.uid||phase!==0))unloading=null;if(selected?.i!==9||ability!==0)splitTargets=[];if(!setup&&!finished&&!applying&&!requesting()){let alive=[0,1].map(s=>units.some(u=>u.s===s&&u.hp>0&&armyUnit(u)));if(!alive[0]||!alive[1]){finished=true;winnerText=alive[0]?'Blue wins':alive[1]?'Red wins':'Draw'}}refreshRage();refreshToughness();refreshFlag();if(headless){refreshObjectives();return}oldUpdate();if(!setup&&!finished){let status=$('status');status.replaceChildren();for(const [label,bg,border] of [['ROUND '+round,'#302819','#bba064'],[side?'RED':'BLUE',side?'#801f25':'#153d80',side?'#ff6464':'#649aff'],[phases[phase].toUpperCase(),'#302819','#bba064']]){let el=document.createElement('span');el.textContent=label;el.style.cssText='display:inline-block;padding:4px 8px;margin:2px;border-radius:4px;color:white;font-weight:bold;background:'+bg+';border:1px solid '+border;status.append(el)}if(victoryMode==='siege'){if(!controlsCourt())held=false;status.append(' · '+(attacker?'Red':'Blue')+' attack · Hold courtyard 1 full round ('+(held?'holding':controlsCourt()?'entering':'0/1')+') or eliminate · Defend through 15')}else if(victoryMode!=='annihilation')status.append(' '+vp.join(' : '))}if(!setup&&!finished&&mode==='solo'&&side===1&&phase!==2&&['Nepal',ISLANDS].includes($('f2').value)){
+const marker=new T.Group();scene.add(marker);const ring=new T.Mesh(new T.RingGeometry(.53,.65,32),new T.MeshBasicMaterial({color:0xffe45c,side:T.DoubleSide,depthTest:false}));ring.rotation.x=-Math.PI/2;ring.position.y=.08;ring.renderOrder=99;marker.add(ring);const arrow=new T.Mesh(new T.ConeGeometry(.22,.42,8),new T.MeshBasicMaterial({color:0xffe45c,depthTest:false}));arrow.rotation.z=Math.PI;arrow.position.y=1.65;arrow.renderOrder=99;marker.add(arrow);marker.visible=false;const oldUpdate=update;update=function(){if(unloading&&(!selected||unloading.carrier!==selected.uid||phase!==0))unloading=null;if(selected?.i!==9||ability!==0)splitTargets=[];if(!setup&&!finished&&!applying&&!requesting()){let alive=[0,1].map(s=>units.some(u=>u.s===s&&u.hp>0&&armyUnit(u)));if(!alive[0]||!alive[1]){finished=true;winnerText=alive[0]?'Blue wins':alive[1]?'Red wins':'Draw'}}refreshRage();refreshToughness();refreshFlag();if(headless){refreshObjectives();return}oldUpdate();if(!setup&&!finished){let status=$('status');status.replaceChildren();for(const [label,bg,border] of [['ROUND '+round,'#302819','#bba064'],[side?'RED':'BLUE',side?'#801f25':'#153d80',side?'#ff6464':'#649aff'],[phases[phase].toUpperCase(),'#302819','#bba064']]){let el=document.createElement('span');el.textContent=label;el.style.cssText='display:inline-block;padding:4px 8px;margin:2px;border-radius:4px;color:white;font-weight:bold;background:'+bg+';border:1px solid '+border;status.append(el)}if(victoryMode==='siege'){if(!controlsCourt())held=false;status.append(' · '+(attacker?'Red':'Blue')+' attack · Hold courtyard 1 full round ('+(held?'holding':controlsCourt()?'entering':'0/1')+') or eliminate · Defend through 15')}else if(victoryMode!=='annihilation')status.append(' '+vp.join(' : '))}if(!setup&&!finished&&mode==='solo'&&side===1&&phase!==2&&['Nepal',ISLANDS,MN].includes($('f2').value)){
  const stance=factions[$('f2').value].doctrines||{defensive:'Mountain Fortress',balanced:'Highland Patrol',aggressive:'Kukri Offensive'}
  $('status').append(' · '+stance[aiPosture])
 }
@@ -478,7 +487,7 @@ refreshHouses();refreshObjectives();refreshWrecks();battleResult();targetOverlay
 }if(pacificPanel(selected)||mountainPanel(selected)||expansionPanel(selected)){
  if(!phase&&!course)abilityButtons(selected)
  return
-}if(phase===1&&!summoned(selected)&&selected.i!==RIDER){for(const [style,label] of [['shoot','Shoot'],...(tiles.some(t=>t.hp)?[['siege','Target structure']]:[]),['melee','Melee']]){let b=document.createElement('button');b.textContent=label;b.disabled=selected.used||selected.name==='Jackson'&&style==='shoot'||selected.name==='Arjun'&&style!=='melee';b.style.background=combatStyle===style?'#62794c':'#34434a';b.onclick=()=>{combatStyle=style;ability=null;update()};panel.append(b)}}if(placement){confirmPreview(placement);return}
+}if(phase===1&&!summoned(selected)&&selected.i!==RIDER&&!selected.buried){for(const [style,label] of [['shoot','Shoot'],...(tiles.some(t=>t.hp)?[['siege','Target structure']]:[]),['melee','Melee']]){let b=document.createElement('button');b.textContent=label;b.disabled=selected.used||selected.name==='Jackson'&&style==='shoot'||selected.name==='Arjun'&&style!=='melee';b.style.background=combatStyle===style?'#62794c':'#34434a';b.onclick=()=>{combatStyle=style;ability=null;update()};panel.append(b)}}if(placement){confirmPreview(placement);return}
  if(ability!==null){
   control('Cancel',cancelTarget)
   return
@@ -535,7 +544,7 @@ function restriction(u,a){
  if(data.passive)return ''
  if(u.cool?.[a]>round)return 'Ready in '+(u.cool[a]-round)+' rounds · round '+u.cool[a]
  if(u.s!==feedbackViewer()||side!==u.s)return 'Wait for your turn.'
- if(u.suppressed===round)return 'Suppressed by Burning Fear this round.'
+ if(u.suppressed===round&&data.key!=='mole')return 'Suppressed by Burning Fear this round.'
  if(data.key==='mole')return tiles.some(t=>moleLegal(u,t,true))?'':'Leave the structure or drop the flag first.'
  if(u.buried&&u.i!==WORM)return 'Surface before attacking.'
  if(data.key==='garden'&&companion(u,SNAKE))return 'Your snake is already active.'
@@ -643,7 +652,7 @@ function smokeArea(t,rot){let c=tile(t.q,t.r),a=rot*Math.PI/3;return [c,...[a,a+
   show=seaPreview(u,t,key)
   color=key==='bunker'&&placement?bunkerSite(u,placement.t,placement.rot)?t===placement.t?0xe6b244:0x70ee83:0xff403c:key?.startsWith('summon')?0x50c5e1:0xef583f
  }
- if(phase===0&&u?.i===EAGLE&&u.s===side&&!finished&&dist(u,t)===5){show=true;color=0x5caaff}
+ if(phase===0&&[EAGLE,GHOST].includes(u?.i)&&u.s===side&&!finished&&dist(u,t)===5){show=true;color=0x5caaff}
  if(phase===0&&u&&cell(u)?.bunker&&cell(u).hp&&t===cell(cell(u).bunker.door)){show=true;color=0xfada5f}
  if(preview&&!preview.rotate){
   const center=cell(placement.t)
@@ -1088,7 +1097,7 @@ function renderHealthBars(){
  const live=new Set();for(const u of units){if(setup||u.hp<=0||!identified(u,viewer))continue;
  const inside=tile(u.q,u.r)?.building&&foot(u)&&!u.travel;
  if(!u.g.visible&&!inside&&!u.buried)continue;
- const p=new T.Vector3(u.g.position.x,u.g.position.y+(u.i===EAGLE?2.57:u.i===CROC||u.i===SHARK?.66:u.s===NEUTRAL?2.15:inside?2.5:u.i===6?1.15:u.i===8?1.61:1.45),u.g.position.z).project(camera);
+ const p=new T.Vector3(u.g.position.x,u.g.position.y+(mounted(u)?1.96:u.i===EAGLE?2.57:u.i===CROC||u.i===SHARK?.66:u.s===NEUTRAL?2.15:inside?2.5:u.i===6?1.15:u.i===8?1.61:1.45),u.g.position.z).project(camera);
  if(p.z<-1||p.z>1||Math.abs(p.x)>1||Math.abs(p.y)>1)continue;
  live.add(u);let node=healthNodes.get(u);
  if(!node){let el=document.createElement('div');el.style.cssText='position:absolute;width:44px;transform:translate(-50%,-100%);text-align:center;font: bold 10px Arial;color:white;text-shadow:0 1px 2px black;';let track=document.createElement('div');track.style.cssText='height:5px;background:#202524;border:1px solid #111;border-radius:2px;overflow:hidden';let fill=document.createElement('div');fill.style.height='100%';track.append(fill);let label=document.createElement('div');el.append(track,label);healthLayer.append(el);node={el,fill,label};healthNodes.set(u,node)}
@@ -1848,7 +1857,7 @@ function stepFX(e){
  }
 }
 
-function steppeActor(u){return wildlife(u)||u.i>=RIDER&&u.i<=WORM||[hunter,warlord].includes(u.name)}
+function steppeActor(u){return wildlife(u)||[RIDER,GHOST,SNAKE].includes(u.i)||[hunter,warlord].includes(u.name)}
 function stepKey(u,a){return u.i===YETI&&a===-1?'maul':u.i===RIDER&&a===-1?'tnt':skillKey(u,a)}
 function stepTarget(u,k,t){
  if(!t)return false
@@ -2340,11 +2349,11 @@ function mountainModel(u,viewer,t){
  u.g.visible=!!(live&&!hidden&&!rock&&(u.travel||!t.building))
 }
 function moveMountainModel(u,p){
- if(hopper(u)||u.i===SHARK||u.i===EAGLE){
+ if(hopper(u)||u.i===SHARK||u.i===EAGLE||u.i===GHOST||u.i===SNAKE){
   const next=cell(p)
   if(u.motionTile!==next){
    u.motionTile=next
-   if(u.i===EAGLE)update()
+   if(u.i===EAGLE||u.i===GHOST)update()
    else u.g.visible=!!u.hp&&visibleUnit(u,feedbackViewer())
   }
   if(hopper(u)&&next.water)u.g.position.y=-.49
@@ -3223,7 +3232,7 @@ function guestView(viewer=1){
  const st=snapshot(),masked=new Set()
  st.units=st.units.map((v,j)=>{
   const u=units[j]
-  if(v.s!==1-viewer||!v.hp)return v
+  if(v.s!==1-viewer||!v.hp&&!u.buried)return v
   // A passenger shares its transport's location. Mask both even when the
   // passenger comes before its APC in the roster.
   const source=u.carrier?units.find(a=>a.uid===u.carrier):u

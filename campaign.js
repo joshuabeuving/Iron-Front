@@ -1,3 +1,4 @@
+import {settings,STEPPE} from './steppe.js'
 import {resolveTactical} from './orders.js'
 import {territories as land,avalon} from './territories.js'
 import {defs,hero,unitCost,available} from './definitions.js'
@@ -36,6 +37,8 @@ function initialize(c,s,m){
   const list=m.countries
   legal(Array.isArray(list)&&list.length>=2&&new Set(list).size===list.length&&list.every(id=>typeof id==='string'&&Object.hasOwn(land,id)),'Choose at least two countries')
   c.countries=list.slice()
+  c.packMode=m.packMode??'natural'
+  legal(typeof c.packMode==='string'&&Object.hasOwn(settings,c.packMode))
   legal(levels.includes(m.difficulty))
   c.difficulty=m.difficulty
  }
@@ -97,7 +100,7 @@ function assemble(c,menu,cash,slots,base,target,exact=false){
   if(!available.length)break
   function score(d){
    const count=base.concat(force).filter(v=>v.i===d.i).length
-   const utility=(d.i===land[target]?.specialist?6:0)+(map==='guadalcanal'&&d.kind==='amphibious'?4:0)
+   const utility=(map===STEPPE&&land[target]?.heroes.includes(d.name)?3:0)+(d.i===land[target]?.specialist?6:0)+(map==='guadalcanal'&&d.kind==='amphibious'?4:0)
    return (d.cost/45+utility*strength+Math.random()*3)/(1+count)
   }
   const d=strength?available.map(d=>[score({...d,kind:defs[d.i].kind}),d]).sort((a,b)=>b[0]-a[0])[0][1]:pick(available)
@@ -232,7 +235,7 @@ function startBattle(c,game){
   return {faction:land[s===null?p.target:c.nations[s]].name,force:list,
    picks:defs.map(d=>list.filter(u=>u.i===d.i).length)}
  })
- c.battle=game.deploy({map:p.map,mode:p.mode,attacker:p.seats.indexOf(p.attack),wildlife:true},armies)
+ c.battle=game.deploy({map:p.map,mode:p.mode,attacker:p.seats.indexOf(p.attack),wildlife:true,packMode:c.packMode??'natural'},armies)
  c.battle.battleId=p.id
 }
 function winner(b){

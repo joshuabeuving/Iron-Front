@@ -1,3 +1,4 @@
+import {settings,STEPPE} from '../steppe.js'
 import {resolveTactical} from '../orders.js'
 import {createHash,randomUUID} from 'node:crypto'
 import {rules} from './rules.js'
@@ -35,8 +36,13 @@ function tactical(state,seat,msg){
   check(seat===0&&!config,403)
   const {mode,map,attacker,wildlife}=msg.config||{}
   check(['annihilation','ctf','domination','siege'].includes(mode)&&[0,1].includes(attacker)&&typeof wildlife==='boolean')
-  check(mode==='siege'?map==='fort':['grass','snow','amazon','dutch','highlands','guadalcanal'].includes(map))
+  check(mode==='siege'?map==='fort':['grass','snow','amazon','dutch','highlands','guadalcanal',STEPPE].includes(map))
   state.config={mode,map,attacker,wildlife}
+  if(map===STEPPE){
+   const key=msg.config.packMode??'natural'
+   check(typeof key==='string'&&Object.hasOwn(settings,key))
+   state.config.packMode=key
+  }
   return
  }
  check(config&&['draft','ready'].includes(msg.op))

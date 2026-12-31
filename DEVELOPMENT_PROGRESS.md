@@ -144,3 +144,7 @@ Milestone 5. Symmetric open deployment lanes, ger settlements, dry grassland and
 ### v0.63 · Teach tactical AI mounted fire, spirit scouting and wildlife tactics
 
 Milestone 6. Added contact-based shot scoring, separation, anti-lance positioning, approach routing, spirit and snake handling, beast capture and trail targeting. Multi-round headless exercises completed on Recruit, Veteran and Elite. The full suite reached a stale mock country count assertion. Next update that assertion, lobby configuration and campaign persistence.
+
+### v0.63 · Connect Mongolia to versioned saves, lobby validation and World Dominance
+
+Milestone 7. Configured Steppe wildlife in both namespaces, preserved pre-Mongolia drafts and original campaign participants, and integrated tactical UI. Retained schema 61 and campaign envelope 62 with optional fields. Possession changes only tactical allegiance. Settlement uses campaignId and the original army to charge each lost unit once. A living host remains with its original army. Summons and wildlife have no campaignId. Passed the local database suite, Mongolia campaign settlement and unlock tests, 176 browser panel checks, 102 expansion and 105 Nepal checks. Two persistent browser profiles on the Steppe and a third recovery profile verified asynchronous setup, denied joining, same-ID retry, recovery and phase handoff. Next expand focused browser and rules checks and review remaining edge cases.

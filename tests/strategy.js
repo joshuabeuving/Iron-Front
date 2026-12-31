@@ -61,7 +61,7 @@ c.owners.SB=1
 assert.throws(()=>strategic(c,0,{op:'buy',i:14}))
 assert.equal(c.players[0].army.length,1)
 territories.XY={...territories.US,id:'XY'}
-assert.equal(make(false,[...countries,'XY']).countries.length,6)
+assert.equal(make(false,[...countries,'XY']).countries.length,countries.length+1)
 assert(!c.countries.includes('XY'))
 delete territories.XY
 console.log('Strategic distribution, native unlocks, treasury, AI, mobilisation, skip limits and dynamic registry passed')

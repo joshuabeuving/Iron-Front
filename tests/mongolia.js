@@ -109,3 +109,28 @@ for(const difficulty of ['Recruit','Veteran','Elite']){
  }
  assert(st.round>=2||st.finished)
 }
+import {newCampaign,campaignAction,options,settle} from '../campaign.js'
+const c=newCampaign(),cmd=(s,op,extra={})=>campaignAction(c,s,{op,...extra},rules)
+cmd(0,'choose',{nation:'US',difficulty:'Elite',countries:['US','MN','RU','NZ'],packMode:'mythical'})
+cmd(1,'choose',{nation:'MN'})
+assert(!options(c,0).some(d=>d.i===RIDER))
+assert(options(c,1).some(d=>d.name===warlord))
+c.priority=c.turn=0
+cmd(0,'buy',{i:0})
+cmd(0,'invade',{target:'MN'})
+for(const s of [0,1]){cmd(s,'auto');cmd(s,'confirm')}
+assert.equal(c.battle.map,STEPPE)
+assert.equal(c.battle.packMode,'mythical')
+const loser=c.battle.units.find(v=>v.s===0)
+loser.possessed='spirit';loser.s=1;loser.hp=0
+c.battle.units.push({i:SNAKE,hp:0,s:1},{i:WOLF,hp:0,s:0})
+c.battle.finished=true;c.battle.winnerText='Blue wins'
+const id=c.pending.id
+settle(c,id)
+assert.throws(()=>settle(c,id))
+assert.equal(c.players[0].army.length,0)
+assert.equal(c.players[0].money,1470)
+assert.equal(c.players[1].money,1500)
+assert(options(c,0).some(d=>d.i===RIDER&&d.nation===MN))
+assert(!options(c,0).some(d=>d.name===warlord))
+assert(options(c,1).some(d=>d.name===warlord)&&!options(c,1).some(d=>d.i===RIDER))
