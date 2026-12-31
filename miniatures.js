@@ -331,7 +331,30 @@ function arms(p,kit,h){
   glove(p,h,...hand,ultra)
  }
 }
-import {RIDER,GHOST,mounted,warlord,hunter} from './steppe.js'
+import {RIDER,GHOST,SNAKE,WORM,WOLF,mounted,warlord,hunter} from './steppe.js'
+function serpent(g,h,worm){
+ const hide=worm?0x9b3820:0x566031
+ for(let j=0;j<20;j++){
+  const p=j/19,r=worm?.254:.052
+  const joint=group(g,'scale'+j,Math.sin(j*.52)*.139,.11+(worm?.2:0)+Math.pow(p,5)*(worm?.76:.27),p*1.14-.57,true)
+  const size=r*(.37+.63*Math.sin(.28+p*2.39))
+  h.oval(joint,hide,0,0,0,size,size,.112)
+  h.oval(joint,0x231e14,0,size*.93,0,.7*size,.21*size,.052)
+  if(j===19){
+   if(worm){
+    h.oval(joint,0x461413,0,0,.103,.188,.181,.1)
+    for(let n=0;n<16;n++)h.rod(joint,0xe6c78c,[.17*Math.sin(n*.394),.17*Math.cos(n*.394),.144],[.125*Math.sin(n*.394),.125*Math.cos(n*.394),.27],.017)
+   }else{
+    h.oval(joint,hide,0,0,.07,.092,.054,.107)
+    for(let s of [-1,1]){
+     h.oval(joint,0xffb637,.071*s,.026,.097,.019,.016,.018)
+     h.rod(joint,0xc53331,[0,-.013,.152],[.026*s,-.022,.244],.005)
+    }
+   }
+  }
+ }
+}
+
 function steppeGear(body,kit,h){
  const commander=kit.name===warlord, cloak=commander?0x223e75:0x863426
  for(let s of [-1,1]){
@@ -497,7 +520,8 @@ export function miniature(i,s,faction,name,appearance,terrain,ultra){
  }
  if(i===YETI){kit.team=0xd6ac60;plinth(g,kit,h);beast(g,kit,h);bake(g,kit);return g}
  plinth(g,kit,h)
- if(mounted(kit))cavalry(g,kit,appearance,h)
+ if(i===SNAKE||i===WORM)serpent(g,h,i===WORM)
+ else if(mounted(kit))cavalry(g,kit,appearance,h)
  else if(foot({i}))infantry(g,kit,appearance,h)
  else{
   const model=i===7||i===11?group(g,'chassis',0,0,0,true):g

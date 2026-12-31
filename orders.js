@@ -7,7 +7,7 @@ function check(ok,status=422,message='Order unavailable'){
 }
 function changes(b){
  return JSON.stringify([b.side,b.phase,b.round,b.finished,b.units.map(v=>
-  [v.q,v.r,v.hp,v.used,v.spent,v.command,v.carrier,v.partner,v.cool]),b.effects.length])
+  [v.q,v.r,v.hp,v.buried,v.used,v.spent,v.command,v.carrier,v.partner,v.cool]),b.effects.length])
 }
 export function resolveTactical(game,battle,seat,m){
  check(battle&&!battle.finished&&battle.side===seat,403,'Waiting for the other player')
@@ -17,7 +17,7 @@ export function resolveTactical(game,battle,seat,m){
   check(u&&u.s===seat&&u.hp&&!u.carrier,403,'Unavailable unit')
   check(Number.isInteger(m.rot)&&m.rot>=0&&m.rot<6)
   // The rules engine permits combat movement only for a valid retreat.
-  check(m.order==='move'||(battle.phase===0?movement:combat).has(m.order))
+  check(m.order==='move'||m.order==='ability'&&u.i===5&&m.a===2&&battle.phase===0||(battle.phase===0?movement:combat).has(m.order))
  }
  game.load(battle)
  const next=game.order(m,seat)

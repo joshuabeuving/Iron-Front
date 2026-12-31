@@ -132,3 +132,7 @@ Milestone 2. Rider fire, area previews, simultaneous projectiles, no-cover attac
 ### v0.63 · Implement spirit possession, cavalry charge and fear orders
 
 Milestone 3. Added ghost detection and invulnerability, reversible allegiance, single spirit slot, charge and retreat planning with hazards, fear displacement and suppression. Deterministic order tests passed for possession outcomes, nationality, three lance damage bands, alternate landing and suppression with both priorities. Next implement Baatar and wildlife control.
+
+### v0.63 · Implement snake ambush, wildlife allegiance and underground orders
+
+Milestone 4. Added snake model, poison, healing, wildlife ward and control, dig and surface orders, trails and explosive saves. Tests passed for snake lunge, poison schedule, Yeti control, rejection below threshold, underground travel below occupied land, surfacing costs, and legacy actions. Next build Steppe terrain and neutral turns.
