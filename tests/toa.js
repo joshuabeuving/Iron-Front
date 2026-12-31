@@ -4,7 +4,7 @@ import {assert,rules,defs,copy,at,fixed,stage,unit,send,refused,valid,same,suite
 import {TOA,toa,challengeEnds} from '../toa.js'
 import {available,unitCost,validRoster,factions,most,names} from '../definitions.js'
 import {info,armyDescription} from '../abilities.js'
-import {newCampaign,options} from '../campaign.js'
+import {newCampaign,options,unique} from '../campaign.js'
 const NZ='New Zealand',far=['Assault',1,33,3]
 const cast=(b,a,p,extra={},k=0)=>send(b,{order:'ability',id:unit(b,k).uid,a,at:at(p.q,p.r),...extra})
 const hit=(b,to,from=0,style='shoot',seat)=>send(b,{order:'attack',id:unit(b,from).uid,at:at(unit(b,to).q,unit(b,to).r),target:unit(b,to).uid,style},seat)
@@ -19,8 +19,8 @@ suite('Toa',{
  assert.equal(TOA,26);assert.equal(defs[9].name,'Gunslinger');assert.equal(defs[25].name,'Armoured Assault Carrier')
  for(const f of Object.keys(factions)){assert.equal(available(TOA,f),f===NZ,f);assert.equal(available(9,f),f==='USA',f)}
  const picks=(...n)=>defs.map(d=>n.filter(i=>i===d.i).length)
- assert(validRoster(picks(TOA,0),NZ,1000));assert(!validRoster(picks(TOA,TOA,0),NZ,1000),'one per army');assert(!validRoster(picks(TOA,0),'USA',1000));assert(!validRoster(picks(9,0),NZ,1000),'no new Gunslingers')
- assert.equal(unitCost(TOA,NZ),180);assert.equal(most(TOA),1)
+ assert(validRoster(picks(TOA,0),NZ,1000));assert(validRoster(picks(TOA,TOA,TOA,TOA,TOA),NZ,1000),'no limit');assert(!validRoster(picks(TOA,TOA,TOA,TOA,TOA,TOA),NZ,1000),'points still count');assert(!validRoster(picks(TOA,0),'USA',1000));assert(!validRoster(picks(9,0),NZ,1000),'no new Gunslingers')
+ assert.equal(unitCost(TOA,NZ),180);assert.equal(most(TOA),Infinity)
  const c=newCampaign();c.countries=['NZ','US'];c.nations=['NZ','US'];c.owners={NZ:0,US:1}
  assert(options(c,0).some(d=>d.i===TOA)&&!options(c,0).some(d=>d.i===9));assert(options(c,1).some(d=>d.i===9)&&!options(c,1).some(d=>d.i===TOA))
  c.owners.US=0;assert(options(c,0).some(d=>d.i===9),'conquered USA still unlocks its own specialist')
@@ -78,6 +78,13 @@ suite('Toa',{
  let b=turn(all(field([['Toa',0,12,12],['Medic',0,13,12],['Gulag Warrior',1,14,12],['Assault',1,18,12]])),1);unit(b,0).hp=1
  const out=fixed([6,1,6,6,1,6,6,1,6],()=>cast(b,1,at(13,12),{},2));assert.deepEqual(hp(out,0,1),[0,3],'surplus strikes are lost, not passed on')
  assert.deepEqual(hp(fixed(6,()=>hit(same(out,{units:out.units}),1,3)),1),[2])
+},
+'several Toa in one army share the work'(){
+ // The nearest challenger takes the attack, a Toa without a challenge is protected like anyone else
+ let b=field([['Toa',0,12,12],['Toa',0,15,12],['Assault',0,14,12],['Toa',0,16,12],['Assault',1,20,12]]);b=all(all(b),1);b=turn(b,1)
+ assert.deepEqual(hp(fixed(6,()=>hit(b,2,4)),0,1,2),[10,9,3]);assert.deepEqual(hp(fixed(6,()=>hit(b,3,4)),0,1,3),[10,9,10])
+ unit(b,1).hp=0;assert.deepEqual(hp(fixed(6,()=>hit(b,2,4)),0,2),[9,3],'the other one takes over')
+ let c=newCampaign();c.countries=['NZ','US'];c.nations=['NZ','US'];c.owners={NZ:0,US:1};assert(unique([{i:TOA},{i:TOA}],{i:TOA,name:'Toa'}),'campaign too')
 },
 'a challenge cannot be hidden and is no attack'(){
  let b=field([['Toa',0,12,12],['Assault',1,33,20]]);b.unlocked=[true,false];unit(b,0).veil=true

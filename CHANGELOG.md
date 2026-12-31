@@ -1,6 +1,6 @@
 # Iron Front v0.69 — Toa
 
-- New Zealand’s infantry specialist is now the Toa, a Māori warrior. He replaces the Gunslinger, which stays with the USA. 180 points, one per army, 10 HP, move 7, attack 4, defence 4, range 1. His taiaha deals 2 HP. He carries no firearms.
+- New Zealand’s infantry specialist is now the Toa, a Māori warrior. He replaces the Gunslinger, which stays with the USA. 180 points, no limit per army, 10 HP, move 7, attack 4, defence 4, range 1. His taiaha deals 2 HP. He carries no firearms.
 - All on Me: until the enemy has had one full combat phase, targeted attacks on friendly infantry and heroes within three hexes hit him instead, against his defence. Vehicles, area damage and hazards are not covered. It ends when he dies.
 - I'll Eat You: eliminates an adjacent enemy on foot with exactly 1 HP and restores 1 HP, up to 10.
 - Māui's Hook: range 5, succeeds on 4 to 6. It drags an enemy on foot to an adjacent hex you choose and strikes for 2 HP. A miss does nothing.

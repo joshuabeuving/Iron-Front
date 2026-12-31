@@ -2568,7 +2568,7 @@ function toaOrders(u,enemies,friends,add){
  }
  if(ready(0)){
   // The enemy moves before its next attack unless it still has to act this round.
-  const answer=side===priority,wards=friends.filter(v=>v!==u&&foot(v)&&!v.buried&&dist(u,v)<=toa.challenge.radius)
+  const answer=side===priority,wards=friends.filter(v=>v!==u&&foot(v)&&!v.buried&&dist(u,v)<=toa.challenge.radius&&protectedBy(v)===v)
   const threatened=wards.filter(v=>enemies.some(w=>w.i!==GHOST&&dist(v,w)<=weaponRange(w)+(answer?0:w.move*.7)))
   const need=threatened.reduce((n,v)=>n+1.5+(v.hp<=2?1.1:0)+(hero(v)?.8:0),0)
   if(threatened.length)add(Math.min(9.5,need)-Math.max(0,4-u.hp)*2.4,()=>special(u,0,u),'support')

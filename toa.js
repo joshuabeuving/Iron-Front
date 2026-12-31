@@ -4,7 +4,7 @@ import * as T from 'three'
 // Every balance value is here.
 export const TOA=26
 export const toa={
- cost:180,limit:1,move:7,atk:4,def:4,hp:10,range:1,damage:2,
+ cost:180,move:7,atk:4,def:4,hp:10,range:1,damage:2,
  challenge:{radius:3,cooldown:3},
  execute:{hp:1,heal:1,cooldown:2},
  hook:{range:5,success:4,damage:2,cooldown:3}

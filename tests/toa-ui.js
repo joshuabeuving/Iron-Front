@@ -12,7 +12,7 @@
  ok(card.textContent.includes('180')&&['All on Me',"I'll Eat You","Māui's Hook"].every(n=>card.textContent.includes(n)),'cost and abilities on the card')
  ok(card.querySelectorAll('.emblem svg').length===3,'three symbols')
  card.querySelector('.plus').click();card=$('cards').lastElementChild;card.querySelector('.plus').click()
- ok(picks[0][TOA]===1,'one per army')
+ ok(picks[0][TOA]===2&&!card.textContent.includes('One per army'),'no recruitment limit')
  $('f1').value='USA';picks[0].fill(0);showRoster();ok($('cards').textContent.includes('Gunslinger')&&!$('cards').textContent.includes('Toa'),'USA keeps the Gunslinger')
  const board=()=>{
   $('menu').hidden=$('builder').hidden=true;$('map').value='steppe';$('f1').value='New Zealand';$('f2').value='Russia';victoryMode='annihilation';attacker=0;setup=true;build();setup=false

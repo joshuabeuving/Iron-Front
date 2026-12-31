@@ -308,5 +308,5 @@ Balance note: the free Carriers favour the landing force when armies fight to th
 - Units on foot means infantry and heroes, as in the other abilities. Grenades, shotguns, air strikes, explosions, fire, mines, suppressive lines and house storming are not targeted attacks and are never redirected.
 - The hook only uses hexes the target could enter itself. It never drags through rocks, buildings, trees, fences, water or units, and never away from the Toa.
 - Older clients need a reload to see the new unit. The schema is unchanged and no migration is needed.
-- Cost 180 and one per army are proposals from the specification and need a decision after playtests.
+- No recruitment limit, as decided by the owner. Points alone cap an army at five. Cost 180 is a proposal from the specification and needs a decision after playtests.
 - Known and unchanged: a unit can walk onto an enemy it cannot see in a bush, so two units then share that hex.

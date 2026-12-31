@@ -110,7 +110,7 @@ export function unitStats(i,name){
 export const canSwim=u=>hopper(u)||u.i===SHARK||u.i===CROC||u.i===CHAMELEON||amphibious(u)||ship(u)||u.i===3||u.name==='Manaia'
 export const stepCost=(u,t)=>flying(u)||u.i===CHAMELEON||isCarrier(u)&&t.water||ship(u)||u.i===SHARK||u.i===CROC||climbs(u)||highlander(u)&&t.tree?1:t.water||((t.rock||t.tree&&(t.jungle||u.i===6))&&u.name!=='Manaia')?2:1
 // Unique units: heroes, and the naval units with their own limit.
-export const most=i=>hero({i})?1:i===TOA?toa.limit:limited(i)
+export const most=i=>hero({i})?1:limited(i)
 // New Zealand no longer recruits Gunslingers. Battles that started with them play on.
 export const retired=(i,f)=>i===9&&f==='New Zealand'
 export function validRoster(p,f,limit,running=false){
