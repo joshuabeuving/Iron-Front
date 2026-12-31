@@ -216,7 +216,7 @@ Started from ccbea29 on release/v0.65-retro-graphics. The owner asked for a seco
 | Area | Result |
 |---|---|
 | npm test suites, syntax checks, static build | PASS |
-| `tests/retro.py`: home screen fit, stored choice, 216 models, eight battlefields, picking, switching back | PASS, 108 checks |
+| `tests/retro.py`: home screen fit, stored choice, 216 models, eight battlefields, picking, switching back | PASS, 112 checks |
 | Every browser suite in modern | PASS |
 | Rules, cards, expansion, Nepal, Pacific, Steppe, knife and touch suites in retro | PASS |
 | 64 ability UI cases by touch and 64 by mouse in retro, 64 by touch in modern | PASS |
@@ -227,3 +227,5 @@ Started from ccbea29 on release/v0.65-retro-graphics. The owner asked for a seco
 The touch suite sometimes lost a tap sent straight after a flick. v0.64 does the same in 2 of 12 runs. With a pause after each flick 16 of 16 runs passed, so the suite now waits like a hand does.
 
 main gained f1a23da from the owner during this work: separate faction portraits, lighter phone cards and new victory paintings. It is merged here unchanged, and retro has pixel versions of all of these pictures. The test and browser suites in the table passed again on the merged code. The online checks and the 38 AI matches ran before the merge, which only touched pictures and layout.
+
+The owner then asked for a single button. The home screen now has one switch that flips the graphics mode with each tap.

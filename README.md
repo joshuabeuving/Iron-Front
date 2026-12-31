@@ -4,7 +4,7 @@ Iron Front is a Three.js tactical strategy game with standalone solo and local m
 
 Mongolia brings the Steppe Rider, Temüjin and Baatar to standalone and campaign play. Select Mongolian Steppe to choose the wolf pack, Death Worm, both or neither. See [the development report](MONGOLIA.md) for combat rules, persistence, test coverage and playtest assumptions.
 
-Choose Modern or Retro RTS under Graphics mode on the home screen. The choice stays in this browser and never affects rules or saves. `retro.js` holds the second style and `tests/retro_art.py` redraws its pictures.
+Tap the Graphics mode button on the home screen to switch between Modern and Retro RTS. The choice stays in this browser and never affects rules or saves. `retro.js` holds the second style and `tests/retro_art.py` redraws its pictures.
 
 Version 0.64 checks every ability before spending an action or cooldown and gives all factions and battlefields matching picture cards. See the [ability audit](ABILITY_AUDIT.md) for repairs and the test result of each ability.
 

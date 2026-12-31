@@ -41,11 +41,12 @@ with sync_playwright() as pw:
    return r.fulfill(path=path) if Path(path).is_file() else r.fulfill(status=404)
   p.route('**/*',serve);p.goto('http://localhost/');p.wait_for_selector('#menu.art-ready')
   press=p.tap if w<900 else p.click
-  pressed=lambda:p.evaluate("[...document.querySelectorAll('[data-style][aria-pressed=true]')].map(b=>b.dataset.style)")
+  pressed=lambda:p.evaluate("[document.getElementById('styleToggle').getAttribute('aria-checked')==='true'?'retro':'modern']")
   ok(pressed()==['modern'] and not p.evaluate("document.body.classList.contains('retro')"),'modern is the default')
   boxes=p.evaluate("['solo','local','online','worldStart','styles'].map(i=>{const r=document.getElementById(i).getBoundingClientRect();return [r.top,r.bottom,r.left,r.right]})")
   ok(all(x[1]<=y[0]+1 for x,y in zip(boxes,boxes[1:])) and boxes[-1][1]<=h and all(x[2]>=0 and x[3]<=w for x in boxes),f'menu overlap {boxes}')
-  press('[data-style=retro]');ok(pressed()==['retro'] and p.evaluate("document.body.classList.contains('retro')"),'switch to retro')
+  press('#styleToggle');ok(pressed()==['retro'],'one tap to retro');press('#styleToggle');ok(pressed()==['modern'] and not p.evaluate("document.body.classList.contains('retro')"),'second tap back to modern')
+  press('#styleToggle');ok(pressed()==['retro'] and p.evaluate("document.body.classList.contains('retro')"),'switch to retro')
   p.reload();p.wait_for_selector('#menu.art-ready');ok(pressed()==['retro'],'choice survives a reload')
   p.evaluate("run('renderer.setAnimationLoop(null)')")
   if w<900:

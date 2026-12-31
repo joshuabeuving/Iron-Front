@@ -23,20 +23,19 @@ let yetiEnabled=true,neutralTicket=0
 let splitTargets=[], unloading=null
 const graphics=document.getElementById('graphics')
 if(!headless)try{graphics.value=localStorage.getItem('ironFront.quality')==='balanced'?'balanced':'ultra'}catch{}
-const styleChoice=headless?null:document.querySelectorAll('[data-style]')
+const styleToggle=headless?null:document.getElementById('styleToggle')
 function setStyle(retro){
  if(headless)return
  look.retro=retro
  document.body.classList.toggle('retro',retro)
- for(const b of styleChoice)b.setAttribute('aria-pressed',String(b.dataset.style===(retro?'retro':'modern')))
+ styleToggle.setAttribute('aria-checked',String(retro))
 }
 if(!headless){
  try{setStyle(localStorage.getItem('ironFront.style')==='retro')}catch{setStyle(false)}
- for(const b of styleChoice)b.onclick=()=>{
-  const retro=b.dataset.style==='retro'
-  if(retro===look.retro)return
+ styleToggle.onclick=()=>{
+  const retro=!look.retro
   setStyle(retro)
-  try{localStorage.setItem('ironFront.style',b.dataset.style)}catch{}
+  try{localStorage.setItem('ironFront.style',retro?'retro':'modern')}catch{}
   // The menu board carries no saved battle. Redraw it so the choice shows at once.
   reset()
  }

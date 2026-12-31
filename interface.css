@@ -73,11 +73,18 @@ body:has(#saveBar:not([hidden])) #command{padding-top:57px}
 #styles header,#styles label{white-space:nowrap}
 #styles label{letter-spacing:0;text-transform:none;font-weight:500}
 #styles select{padding:3px 5px;font:inherit}
-#menu #styles button{position:relative;width:100%;height:clamp(52px,9vh,82px);padding:0;overflow:hidden;border:1px solid #6f6a50;border-radius:5px}
-#styles img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
-#styles [data-style=retro] img,body.retro :is(.cardArt,.homeland){image-rendering:pixelated}
-#styles span{position:absolute;inset:auto 0 0;padding:9px 0 4px;font:700 13px system-ui;color:#fff;background:linear-gradient(transparent,#060a0af0);text-shadow:0 1px 2px #000}
-#styles button[aria-pressed=true]::after{content:'✓';position:absolute;inset:0;border:3px solid #ffdf8a;border-radius:4px;color:#17130a;font:900 13px/19px system-ui;text-align:right;background:linear-gradient(225deg,#ffdf8a 21px,transparent 22px)}
+#menu #styleToggle{grid-column:1/-1;display:flex;align-items:center;gap:11px;width:100%;height:clamp(52px,8.4vh,72px);padding:0 11px 0 0;overflow:hidden;text-align:left;border:1px solid #bc9e56;border-radius:5px;background:#1b2522;color:#e6dfca;cursor:pointer;touch-action:manipulation}
+#styleToggle img{height:100%;width:34%;object-fit:cover}
+#styleToggle span{flex:1;font:500 12px/1.35 system-ui;letter-spacing:0;text-transform:none}
+#styleToggle b{display:block;font-size:16px;color:#ffe7a6}
+#styleToggle i{flex:none;width:46px;height:26px;border-radius:13px;background:#46514c;box-shadow:inset 0 1px 3px #000a;position:relative;transition:background .15s}
+#styleToggle i::after{content:'';position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:#f4ead0;transition:left .15s}
+body.retro #styleToggle i{background:#c0392b}
+body.retro #styleToggle i::after{left:23px}
+body.retro #styleToggle .now-modern,body:not(.retro) #styleToggle .now-retro{display:none}
+@media(max-width:380px){#menu #styleToggle{gap:8px}#styleToggle img{width:28%}#styleToggle span{font-size:11px;white-space:nowrap}#styleToggle b{font-size:14px}}
+#styleToggle:focus-visible{outline:3px solid #9fd0ff}
+#styleToggle .now-retro,body.retro :is(.cardArt,.homeland){image-rendering:pixelated}
 
 /* Retro RTS skin. Bevelled command console, gold lettering and segmented bars. */
 body.retro{--steel:#3a3f45;--plate:linear-gradient(#6b2420,#43110f 55%,#320b0a);background:#0a0b0d}
