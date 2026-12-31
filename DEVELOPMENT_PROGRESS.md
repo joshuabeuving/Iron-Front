@@ -229,3 +229,13 @@ The touch suite sometimes lost a tap sent straight after a flick. v0.64 does the
 main gained f1a23da from the owner during this work: separate faction portraits, lighter phone cards and new victory paintings. It is merged here unchanged, and retro has pixel versions of all of these pictures. The test and browser suites in the table passed again on the merged code. The online checks and the 38 AI matches ran before the merge, which only touched pictures and layout.
 
 The owner then asked for a single button. The home screen now has one switch that flips the graphics mode with each tap.
+
+### v0.65 · Production release
+
+The owner approved the release. main fast-forwarded from f1a23da to 9f90607 and Vercel deployed it to iron-front-five.vercel.app.
+
+- All 97 public files match the build.
+- At phone and desktop sizes, the live toggle switched both ways, kept its choice after a reload and a solo battle played through the computer's turn without errors.
+- Two browser profiles, one in each graphics mode, played a live online battle with separate deployment, refused third player, retry, recovery, restart and phase handoff. PASS. The battle used the unused PIN 847 and was deleted.
+- NOT TESTED on production: a World Dominance campaign on this version, and a physical phone. Three.js came from a local copy in these checks.
+- To roll back, promote the f1a23da deployment in Vercel. No database step is needed.
