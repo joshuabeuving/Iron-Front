@@ -61,3 +61,42 @@ export function burst(world,retro,ultra,x,z,y,size,color,delay=0,lift=false){
  }
  for(const field of Object.values(a))field.needsUpdate=true
 }
+
+// A small local plume inherits visibility from the chassis (also during replays).
+const stacks=new WeakMap()
+export function exhaust(u,tm,retro){
+ if(quiet||!u.g.visible)return
+ let plume=stacks.get(u.g)
+ const damaged=u.hp>0&&u.hp<=u.max*.4
+ if(!u.travel&&!damaged){if(plume)plume.visible=false;return}
+ if(!plume){
+  const pos=new T.BufferAttribute(new Float32Array(18),3).setUsage(T.DynamicDrawUsage)
+  const geo=new T.BufferGeometry().setAttribute('position',pos)
+  const material=new T.ShaderMaterial({
+   transparent:true,depthWrite:false,uniforms:{retro:{value:retro},hot:{value:0}},
+   vertexShader:`varying float t;
+    void main(){
+     t=mod(float(gl_VertexID),6.)/6.;
+     vec4 p=modelViewMatrix*vec4(position,1.);
+     gl_Position=projectionMatrix*p;
+     gl_PointSize=clamp((35.+95.*t)/max(.1,-p.z),1.,20.);
+    }`,
+   fragmentShader:`varying float t;uniform bool retro;uniform float hot;
+    void main(){
+     float a=retro?.58:1.-smoothstep(.0,.5,length(gl_PointCoord-.5));
+     gl_FragColor=vec4(mix(vec3(.5,.46,.39),vec3(.11,.11,.12),hot),a*(1.-t)*(.26+.36*hot));
+    }`
+  })
+  plume=new T.Points(geo,material)
+  plume.raycast=()=>{};plume.frustumCulled=false;plume.name='exhaust'
+  const chassis=u.g.getObjectByName('chassis')||u.g
+  chassis.add(plume);stacks.set(u.g,plume)
+ }
+ plume.visible=true;plume.material.uniforms.hot.value=damaged?1:0
+ const pos=plume.geometry.attributes.position
+ for(let j=0;j<pos.count;j++){
+  const t=(j+(tm*8)%1)/pos.count
+  pos.setXYZ(j,.178+.082*t*Math.sin(tm*5-4*t),.4+t*(damaged?.89:.39),-.59-t*(u.travel?.55:.14))
+ }
+ pos.needsUpdate=true
+}

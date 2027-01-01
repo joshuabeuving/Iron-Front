@@ -32,10 +32,14 @@ export function trainHull(u,yaw){
  if(!r.hull)return
  // Preserve the hull heading while the authoritative unit faces its target.
  r.hull.rotation.y=wrap(r.hull.rotation.y+u.g.rotation.y-yaw)
- r.deck.rotation.y=-r.hull.rotation.y
+ r.startYaw=r.deck.rotation.y
+ r.delta=wrap(-r.hull.rotation.y-r.startYaw)
+ r.targetYaw=-r.hull.rotation.y
+ r.aim=performance.now()*.001
+ if(quiet)r.deck.rotation.y=r.targetYaw
 }
-export function impulse(u,kind){
- if(!quiet)rig(u)[kind]=performance.now()*.001
+export function impulse(u,kind,delay=0){
+ if(!quiet)rig(u)[kind]=performance.now()*.001+delay/1000
 }
 export function breathe(u,time){
  if(!u.g.visible||quiet)return
@@ -50,6 +54,11 @@ export function breathe(u,time){
   r.body.scale.y=r.sy*(1+k*(rise*Math.sin(breath)-.072*flinch-.15*dismount))
   r.body.position.x=r.x+k*(sway*Math.sin(.53*breath)+.038*flinch)
   if(r.arms)r.arms.position.z=r.z-recoil*kick*.5
+ }
+ if(r.deck&&r.aim!=null){
+  const p=Math.min(1,Math.max(0,(time-r.aim)/.14))
+  if(!u.travel)r.deck.rotation.y=p===1?r.targetYaw:r.startYaw+r.delta*p*p*(3-2*p)
+  if(u.travel||p===1)r.aim=null
  }
  if(r.slide)r.slide.position.z=-.17*recoil
 }

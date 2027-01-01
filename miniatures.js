@@ -610,7 +610,7 @@ export function miniature(i,s,faction,name,appearance,terrain,ultra){
 // A burnt-out hull stays selectable for Maxim. The intact tank is kept hidden
 // so reviving it restores the original livery and identification marks.
 export function wreckModel(side,faction,terrain,ultra,i=6){
- const g=new T.Group(),kit=paintKit(6,side,'Tank',faction,terrain,ultra)
+ const g=new T.Group(),kit={...paintKit(i,side,'Wreck',faction,terrain,ultra),wreck:true}
  const h=tools(kit),char=0x302f2b,rust=0x7d492e
  if(i===11||i===CARRIER){
   if(i===CARRIER)assaultCarrier(g,{...kit,wreck:true})
@@ -630,6 +630,11 @@ export function wreckModel(side,faction,terrain,ultra,i=6){
    h.box(g,n===3?rust:char,x,.282,z,.208,.045,.179,'steel').rotation.z=s*.07*n
   }
   h.box(g,kit.team,x,.298,.408,.18,.019,.091)
+ }
+ for(let j=0;j<6;j++){
+  const x=(j-2.5)*.11
+  h.box(g,j%2?rust:char,x,.332,-.49,.066,.013,.19,'steel').rotation.y=.11*j
+  h.rod(g,iron,[x,.294,.48],[x+.07,.36,.594],.031,'steel')
  }
  const turret=group(g,'turret',-.06,.367,-.03)
  turret.rotation.set(.21,.76,-.153)

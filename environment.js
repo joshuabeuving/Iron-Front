@@ -177,7 +177,7 @@ export function plant(world,tiles,map,ultra,rand,width){
  for(const t of tiles){
   const {q,r,x,z}=t
   const rng=i=>rand(q,r,200+i)
-  if(!t.water&&(t.rock||t.tree||t.bush)){
+  if(!t.water&&(t.tree||t.bush)){
    const size=t.bush?1.54:2.26
    shade.push([t,x,.009,z,size,size,1,-Math.PI/2,0,0,0x302a22])
   }
@@ -188,7 +188,7 @@ export function plant(world,tiles,map,ultra,rand,width){
     for(let i=0;i<(ultra?7:5);i++){
      let a=2.4*i+rng(6)*6,radius=.16+.32*rng(i+44),w=.32+.2*rng(i+70)
      if(i<3)trunks.push([t,x+.16*Math.sin(a),h*.51,z+.16*Math.cos(a),.045,h*.43,.045,.47,a,0,0x735237])
-     crowns.push([t,x+radius*Math.sin(a),h*(.62+.31*rng(i+8)),z+radius*Math.cos(a),w,w*(dry?.62:.87),w,.12,a,.33,
+     crowns.push([t,x+radius*Math.sin(a),h*(.57+.3*rng(i+8)),z+radius*Math.cos(a),w,w*(dry?.62:.87),w,.12,a,.33,
       tropical?[0x416f33,0x598d3a,0x275437][i%3]:[0x4a702f,0x728a34,0x5a7825][i%3]])
     }
    }
@@ -197,7 +197,7 @@ export function plant(world,tiles,map,ultra,rand,width){
     const a=2.4*i+rng(1)*6,k=i/n
     const radius=pine?.42*(1-k):.61*Math.sqrt(rng(i+82))*(1-k*.55)
     const y=h*(pine?.24+.72*k:.58+.47*k)
-    const w=pine?1.18-.77*k:1.23-.13*k
+    const w=pine?1.18-.77*k:1.39-.16*k
     const color=map==='highlands'?[0x184538,0x2d6542,0x487343,0x648741][i%4]:pine?(i%3===0?0x30524b:0xe9f3ff):tropical?[0x41865d,0x70a653,0x3f7857,0xa2c65b][i%4]:[0x558744,0x92ac54,0x426e44][i%3]
     branches.push([t,x+radius*Math.sin(a),y,z+radius*Math.cos(a),w,w*1.14,1,pine?1.85:2.5-rng(i+22)*2.1,a+1.9*rng(i+30)-.95,rng(i+4)*1.2-.6,color])
    }
@@ -232,8 +232,17 @@ export function plant(world,tiles,map,ultra,rand,width){
   const f=.85+.29*rand(Math.round(100*p.getX(k)),Math.round(100*p.getY(k)))
   p.setXYZ(k,p.getX(k)*f,p.getY(k)*f,p.getZ(k)*f)
  }
- crown.computeVertexNormals()
- scatter(world,crown,new T.MeshStandardMaterial({map:photo('leafy_grass'),roughness:1}),crowns)
+ // A continuous upper canopy with a shaded underside. Keep undulating silhouettes
+ // without treating the foliage as a series of flat, dark stone facets.
+ const normals=crown.attributes.normal,tints=[],n=new T.Vector3()
+ for(let j=0;j<p.count;j++){
+  n.fromBufferAttribute(p,j).normalize()
+  const top=.5+.5*n.y
+  tints.push(.65+.62*top,.77+.48*top,.84+.15*top)
+  n.y+=1.36;n.normalize();normals.setXYZ(j,n.x,n.y,n.z)
+ }
+ crown.setAttribute('color',new T.Float32BufferAttribute(tints,3))
+ scatter(world,crown,new T.MeshStandardMaterial({map:photo('leafy_grass'),vertexColors:true,roughness:1}),crowns)
  const leaves=()=>{
   const mat=new T.MeshStandardMaterial({side:T.DoubleSide,map:foliageMap(pine),alphaTest:.39,roughness:.89})
   mat.onBeforeCompile=shader=>{
@@ -311,7 +320,9 @@ export function waterways(world,tiles,map,flow,rand,width){
     float wave=sin(p.y*290.+sin(p.x*53.+p.y*22.)*2.7+sin(p.x*117.));
     float glint=pow(max(0.,wave),9.)*pow(max(0.,sin(p.x*78.+p.y*141.)),4.);
     diffuseColor.rgb*=1.+shore*(wave*.075+.09*sin(p.x*13.+p.y*61.));
-    diffuseColor.rgb+=shore*glint*vec3(.32,.45,.52);
+    float shallows=smoothstep(.22,.31,abs(p.x));
+    float foam=1.-smoothstep(.0,.017,abs(abs(p.x)-.298+.008*wave));
+    diffuseColor.rgb+=shore*(glint*vec3(.32,.45,.52)+shallows*vec3(.027,.091,.073)+vec3(foam*.16*(.6+.4*wave)));
    `)
   }
   const river=new T.Mesh(geo,mat)
@@ -351,15 +362,7 @@ function weather(world,map,ultra,rand){
 
 // One vertex-coloured draw per destructible house, including the back facade.
 export function joinery(world,x,z,h,barn){
- const template=new T.BoxGeometry().toNonIndexed(),p=template.attributes.position
- const vertices=[],colors=[]
- function beam(dx,y,dz,w,H,d,tint){
-  const c=new T.Color(tint)
-  for(let i=0;i<p.count;i++){
-   vertices.push(dx+p.getX(i)*w,y+p.getY(i)*H,dz+p.getZ(i)*d)
-   colors.push(c.r,c.g,c.b)
-  }
- }
+ timberwork(world,x,z,beam=>{
  const timber=barn?0xe5cc98:0x684627
  beam(0,.073,0,1.43,.144,1.43,0x645c4c)
  for(const s of [-1,1]){
@@ -373,9 +376,76 @@ export function joinery(world,x,z,h,barn){
  beam(0,h,-.7,1.55,.09,.13,timber)
  beam(0,.53,.74,.39,.066,.26,timber)
  if(!barn)beam(0,.06,.795,.43,.12,.19,0xa38b6c)
+ })
+}
+export function fenceRails(world,t){
+ const {x,z,q,r}=t
+ timberwork(world,x,z,beam=>{
+  for(const s of [-1,0,1]){
+   const h=.63+.035*Math.sin(q+s+r)
+   beam(.65*s,h/2,0,.098,h,.106,0x76513a)
+   beam(.65*s,h,-.005,.111,.056,.118,0xaa895b)
+   for(const y of [.23,.48])beam(.65*s,y,.121,.043,.039,.017,0x453e30)
+  }
+  for(const y of [.23,.48])beam(0,y,.077,1.46,.092,.065,0xa78458)
+  beam(0,.35,-.061,1.37,.012,.014,0x474137)
+ },true)
+}
+function timberwork(world,x,z,draw,shadow=false){
+ const template=new T.BoxGeometry().toNonIndexed(),p=template.attributes.position
+ const vertices=[],colors=[]
+ function beam(dx,y,dz,w,H,d,tint){
+  const c=new T.Color(tint)
+  for(let i=0;i<p.count;i++){
+   vertices.push(dx+p.getX(i)*w,y+p.getY(i)*H,dz+p.getZ(i)*d)
+   colors.push(c.r,c.g,c.b)
+  }
+ }
+ draw(beam)
  const geo=new T.BufferGeometry()
  for(const [key,data] of [['position',vertices],['color',colors]])geo.setAttribute(key,new T.Float32BufferAttribute(data,3))
  template.dispose();geo.computeVertexNormals()
  const part=new T.Mesh(geo,new T.MeshStandardMaterial({vertexColors:true,roughness:.92}))
- part.position.set(x,0,z);part.receiveShadow=true;world.add(part)
+ part.position.set(x,0,z);part.castShadow=shadow;part.receiveShadow=true;world.add(part)
+}
+
+// These are children of the existing effect, never separate map markers.
+// In particular, hiding a trap hides every tooth, link and pin with it.
+export function fieldKit(g,kind,mesh){
+ const metal=0x5b625b,rim=0x8e9384,ochre=0xd4a341
+ const box=(x,y,z,w,h,d,c)=>mesh(new T.BoxGeometry(w,h,d),c,x,y,z,g)
+ if(kind==='mine'){
+  mesh(new T.CylinderGeometry(.13,.135,.04,10),0x6a754c,0,.101,0,g)
+  for(let i=0;i<6;i++)box(.17*Math.cos(i*1.047),.092,.17*Math.sin(i*1.047),.038,.023,.038,i%2?ochre:metal)
+ }else if(kind==='trap'){
+  const teeth=new T.ConeGeometry(.041,.107,4)
+  for(const s of [-1,1]){
+   const jaw=mesh(new T.TorusGeometry(.24,.027,4,10,Math.PI),metal,0,.106,0,g)
+   jaw.rotation.x=s*1.19
+   for(let j=1;j<7;j++){
+    const a=j*Math.PI/7
+    const tooth=mesh(teeth,rim,.24*Math.cos(a),.128+.098*Math.sin(a),s*.21*Math.sin(a),g)
+    tooth.rotation.x=-s*.48
+   }
+   box(.23*s,.084,0,.081,.078,.099,ochre)
+  }
+ }else if(kind==='barrier'){
+  for(const s of [-1,1]){
+   box(.29*s,.669,0,.143,.078,.144,ochre).rotation.z=-s*.785
+   box(.08*s,.38,0,.046,.2,.17,metal)
+  }
+  mesh(new T.CylinderGeometry(.055,.055,.23,8),rim,0,.38,0,g).rotation.x=Math.PI/2
+ }else if(kind==='heal'){
+  for(const s of [-1,1]){
+   box(.43*s,.29,.357,.038,.58,.047,0x443c2e)
+   box(.27*s,.19,.39,.18,.37,.09,0x283422)
+  }
+  box(0,.062,.44,.78,.08,.14,0x887058)
+ }else if(kind==='ammo'){
+  for(const x of [-.24,0,.24]){
+   const y=x?.16:.48
+   box(x,y,.218,.14,.08,.018,ochre)
+   box(x,y+.06,.23,.124,.018,.02,metal)
+  }
+ }
 }

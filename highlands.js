@@ -46,7 +46,20 @@ export function rockCluster(t,map,ultra,rand){
   m.rotation.set(rand(q,r,j)*.7,rand(q,r,j+2)*6,rand(q,r,j+4)*.5)
   group.add(m)
  }
- return group
+ // One pickable cluster. A Gurkha disguise must have the exact same contact and silhouette.
+ const out=new T.BufferGeometry()
+ for(const m of group.children){m.updateMatrix();m.geometry.applyMatrix4(m.matrix)}
+ for(const attr of ['position','normal','uv','color']){
+  const rows=group.children.map(m=>m.geometry.getAttribute(attr))
+  const data=new Float32Array(rows.reduce((n,row)=>n+row.array.length,0))
+  let at=0
+  for(const row of rows){data.set(row.array,at);at+=row.array.length}
+  out.setAttribute(attr,new T.BufferAttribute(data,rows[0].itemSize))
+ }
+ for(const m of group.children)m.geometry.dispose()
+ const cluster=new T.Mesh(out,material)
+ cluster.castShadow=cluster.receiveShadow=true
+ return cluster
 }
 
 export function highlandScenery(world,tiles,ultra,rand){
