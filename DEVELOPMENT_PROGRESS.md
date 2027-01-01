@@ -373,3 +373,9 @@ Sight: Worm 6, Gaggle 8, Anaconda 6, Moa 9. Longest path in The Hunt Is On 12 he
 - Three wolves together have 15 HP in total and bite three times.
 - Final Roar can throw a landing back several rounds.
 - In computer matches Tail Slap is rarely chosen, because amphibious vehicles seldom swim past a crocodile.
+
+## Miniature art update on v0.71 Wildlife
+
+- Audited the seven-faction build at `18a294e`. Checkpoints cover lighting and kits, mechanical and animal rigs, weather and scenery, animation and effects, builder framing, voxel batching, render cost and QA.
+- Local production build, syntax and game suites passed. Browser checks included all 48 model and wreck entries and 10 scenery views in both styles, plus two touch workflows. See [visual report](VISUAL_REPORT.md) and [inventory](VISUAL_INVENTORY.md) for reproduction, timings and limitations.
+- Follow-up work includes real Android GPU and thermal measurements, reducing the Retro shadow refresh draw count and adding individual reload or boarding poses where the shared timing currently applies. The gallery stays on loopback.
