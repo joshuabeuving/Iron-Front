@@ -11,6 +11,7 @@ import {raider,guardian,queen,lemur,poseMalagasy} from './malagasy-models.js'
 import {bake,paintKit} from './finish.js'
 import {look,groundMark} from './retro.js'
 import {soldierHead} from './heads.js'
+import {outfit} from './outfitter.js'
 import {vehicle} from './vehicles.js'
 
 const tau=2*Math.PI,black=0x202628,sole=0x181b1c,iron=0x424a4d,alloy=0x818682
@@ -123,6 +124,9 @@ function legs(g,kit,h){
   h.oval(knee,dark,0,-.006,.068,.058,.066,.029,'paint')
   const boot=group(knee,'boot',0,-.263,-.028)
   boot.rotation.y=s*.15
+  h.rod(boot,black,[0,.111,0],[0,.128,0],.073,'leather')
+  h.box(boot,sole,0,.044,.126,.091,.028,.041,'rubber').rotation.x=.33
+  for(const z of [-.04,.046])h.box(thigh,iron,s*.111,-.1,z+.02,.011,.078,.016,'rubber')
   h.loft(boot,sole,[[0,.001,.001],[0,.064,.115,.033],[.022,.066,.119,.034],[.031,.063,.116,.034],[.032,.001,.001]],'rubber',.53)
   h.loft(boot,dark,[[.019,.061,.114,.032],[.052,.061,.11,.031],[.066,.058,.102,.026],[.086,.058,.075,.005],[.118,.06,.073],[.139,.058,.07],[.14,.001,.001]],'leather',.62)
   if(ultra){
@@ -215,6 +219,7 @@ function armour(body,kit,a,h){
 
 function glove(p,h,x,y,z,grip){
  h.oval(p,black,x,y,z,.045,.052,.059,'leather')
+ h.box(p,0x4d5044,x-.014,y+.001,z+.036,.055,.067,.013,'rubber')
  if(grip)for(let k=0;k<4;k++)h.oval(p,iron,x-.013,y+.028-k*.017,z+.033,.031,.011,.021,'leather')
  h.oval(p,black,x+.025,y+.027,z-.019,.021,.021,.041,'leather')
 }
@@ -267,6 +272,17 @@ function weapon(p,kit,h){
   h.box(gun,0x343b2e,-.063,-.075,.103,.154,.132,.133,'paint')
   for(let n=0;n<8;n++)h.rod(gun,0xbd9545,[-.052-n*.013,.023,.05],[-.052-n*.013,.023,.14],.006,'brass')
   for(const s of [-1,1])h.rod(gun,iron,[s*.03,0,.32],[s*.049,-.042,.55],.009)
+ }
+ if(sniper){
+  for(const s of [-1,1])h.rod(gun,iron,[s*.021,0,.276],[s*.049,-.037,.507],.012)
+  h.rod(gun,0x686044,[0,0,.32],[0,0,.465],.04,'cloth')
+ }else if(!short){
+  h.box(gun,iron,.049,.004,.237,.048,.052,.096,'steel')
+  h.box(gun,0xa7efe4,.049,.004,.287,.033,.031,.009,'glass')
+ }
+ for(const s of [-1,1]){
+  h.box(gun,0x777361,s*.038,-.012,.063,.01,.018,.105,'steel')
+  for(let n=0;n<3;n++)h.box(gun,black,s*.024,-.089,.063+.021*n,.008,.087,.01,'rubber').rotation.x=-.16
  }
  const length=name==='Tavita'?.612:sniper?.615:short?.373:.468
  h.rod(gun,black,[0,0,.276],[0,0,length],.019)
@@ -553,6 +569,7 @@ export function miniature(i,s,faction,name,appearance,terrain,ultra){
   for(let j=0;j<10;j++)h.box(flag,0x107450,(j-4.5)*.01,-.026+.0026*j,.004,.01,.0052*j+.003,.004)
   h.rod(flag,gold,[-.05,-.026,.007],[.05,.026,.007],.003)
  }
+ outfit(g,kit,h)
  bake(g,kit)
  if(i===GHOST)g.traverse(m=>{if(m.isMesh&&!m.userData.isBase){
   m.material=new T.MeshBasicMaterial({color:0x61cbff,transparent:true,opacity:.39,depthWrite:false})

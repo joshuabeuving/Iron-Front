@@ -31,7 +31,7 @@ export function paintKit(i,s,name,faction,terrain,ultra) {
  const base=palettes[terrain]||palettes.studio
  const [fatigue,web,trim]=doctrines[faction]
  const mix=(a,b,t)=>new T.Color(a).lerp(new T.Color(b),t).getHex()
- let uniform=mix(base[0],fatigue,terrain==='studio'?.86:terrain==='snow'?.14:.33)
+ let uniform=mix(base[0],fatigue,terrain==='studio'?.86:terrain==='snow'?.19:.51)
  if(faction==='Nepal')uniform=mix(uniform,0x586637,.72)
  if(name==='Tom'||name==='Jackson')uniform=mix(uniform,0x1e3334,.69)
  const dark=mix(base[3],web,.55)
@@ -151,7 +151,8 @@ function material(kit){
    `:''}
   `).replace('#include <roughnessmap_fragment>',`
    #include <roughnessmap_fragment>
-   if(kind==2.)roughnessFactor=.64;
+   if(kind==2.)roughnessFactor=.71;
+   if(kind==1.||kind==4.)roughnessFactor=.94;
    if(kind==3.||kind==9.)roughnessFactor=.38;
    if(kind==5.)roughnessFactor=.17;
    if(kind==7.)roughnessFactor=.66;
@@ -163,6 +164,10 @@ function material(kit){
    metalnessFactor+=maskWear*.18;
   `).replace('#include <emissivemap_fragment>',`
    #include <emissivemap_fragment>
+   // Broad brush highlights along silhouettes, strongest on gunmetal and glass.
+   float edgePaint=1.-abs(dot(normal,normalize(vViewPosition)));
+   float burnish=kind==3.||kind==5.||kind==9.?.115:kind==2.?.059:.021;
+   totalEmissiveRadiance+=vec3(.86,.95,1.)*edgePaint*edgePaint*burnish;
    if(kind==6.)totalEmissiveRadiance+=diffuseColor.rgb*.76;
    if(kind==5.)totalEmissiveRadiance+=diffuseColor.rgb*.21;
   `)
@@ -213,10 +218,12 @@ export function bake(root,kit){
     finish[v*4+3]=kind
     normal.fromBufferAttribute(ns,j).applyMatrix3(normalMatrix).normalize().toArray(norm,v*3)
     // Keep fine near-black finishes out of the noise floor.
-    const light=kind===6?1:.87+.13*Math.min(1,point.y*4)
-    clr[v*3]=Math.round(255*light*c.r*(color?color.getX(j):1))
-    clr[v*3+1]=Math.round(255*light*c.g*(color?color.getY(j):1))
-    clr[v*3+2]=Math.round(255*light*c.b*(color?color.getZ(j):1))
+    // Bake contact shading into the bind pose, including overhangs.
+    const facing=normal.y
+    const light=kind===6?1:(.78+.22*T.MathUtils.clamp(point.y*4,0,1))*(1+.11*facing-.14*Math.max(0,-facing))
+    clr[v*3]=Math.min(255,Math.round(255*light*c.r*(color?color.getX(j):1)))
+    clr[v*3+1]=Math.min(255,Math.round(255*light*c.g*(color?color.getY(j):1)))
+    clr[v*3+2]=Math.min(255,Math.round(255*light*c.b*(color?color.getZ(j):1)))
    }
    const count=geo.index?.count??position.count
    const reversed=matrix.determinant()<0

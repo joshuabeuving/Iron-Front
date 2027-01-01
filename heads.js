@@ -14,6 +14,8 @@ const profile = [
 ];
 
 const portraits = {
+  'Temüjin':{jaw:1.13,nose:1.17,hair:0x271c1b,beard:2,brow:7},
+  Baatar:{jaw:1.03,nose:1.08,hair:0x261f20,beard:1,brow:5},
   Kaleo:{jaw:1.04,nose:1.22,hair:0x171415,beard:1,brow:6},
   Tavita:{jaw:1.14,nose:1.15,hair:0x241d1c,beard:2,brow:5},
   Birendra:{jaw:1.04,nose:1.12,hair:0x493733,beard:1,brow:6},
@@ -139,7 +141,7 @@ export function soldierHead(g, appearance, kit) {
         const socket=Math.max(0,1-Math.abs(y-10)/15);
         const cheek=Math.max(0,1-Math.abs(y+13)/31);
         const falloff=(at,width)=>Math.max(0,1-((dx-at)/width)**2);
-        z+=falloff(44,34)*(ridge*5-socket*6)+falloff(59,38)*cheek*9;
+        z+=falloff(44,34)*(ridge*7-socket*7)+falloff(59,38)*cheek*12;
         z+=Math.max(0,1-Math.abs(y+55)/52)*falloff(48,38)*5;
         // continuous nose bridge to the tip
         z+=Math.max(0,1-dx/(22*nose))*Math.max(0,Math.min(1,(40-y)/57,(y+35)/17))*25;
@@ -163,12 +165,16 @@ export function soldierHead(g, appearance, kit) {
           return [s*39+18*k,10+1.6*s*k+v*(1-k*k),98-7*s*k-3*k*k];
         };
         patch(1,6,(u,v)=>eye(u,v*12-5),0xd3c2a8);
-        oval(s*39,11,98,6.6,6,3,0x211c19);
+        oval(s*39,11,100,7.7,6.5,4,0x211c19);
         if(ultra)oval(s*39-2,13,101,1.7,1.7,1,0xe9e6d9);
         patch(1,6,(u,v)=>eye(u,v*4+7),tint(hair,.42));
         const eyebrow=oval(s*42,27,105,30,brow,6,tint(hair,.72));
         eyebrow.rotation.set(0,s*.38,s*.14);
       }
+    }
+    if(beard<2&&name!=='Oil Raider'){
+      oval(0,-51,103,23,3.8,4,tint(skin,.36),'skin')
+      oval(0,-57,101,17,4,4,tint(skin,.83),'skin')
     }
     if(beard===1||beard===2){
       for(const s of [-1,1]){
@@ -262,6 +268,12 @@ export function soldierHead(g, appearance, kit) {
       p.setY(j,p.getY(j)-(biker?54:33)*(1-Math.cos(tau*(j%n)/n)));
     }
     trim.geometry.computeVertexNormals();
+    for(const s of [-1,1]){
+      const rail=box(s*116,55,-16,24,29,127,dark,'rubber')
+      rail.rotation.x=-.22
+      for(let j=0;j<3;j++)box(s*129,51+j*5,-52+36*j,7,17,21,shellColor,'paint')
+      box(s*87,98,-65,39,22,42,kit.team,'plain').rotation.z=-s*.63
+    }
     if(biker){
       shell([[-106,76,89,0,23],[-79,115,142,0,15],[-25,122,149,0,5],[52,124,145,0,-4]],dark,'rubber');
       shell([[-37,126,151,0,5],[12,132,157,0,3],[37,127,154]],0x285660,'glass');
