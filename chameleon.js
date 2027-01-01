@@ -73,7 +73,9 @@ export function chameleon(g,kit,h,group){
    h.loft(head,ivory,[[-l,.001,.001],[0,.012,.013]],'plain',.9,5).position.set(x,-.028,z)
   }
  }
- const throat=h.oval(head,tip,0,-.06,.05,.1,.055,.08,'light');throat.name='glow'
+ const throat=group(head,'glow',0,-.06,.05,true)
+ h.oval(throat,tip,0,0,0,.1,.055,.08,'light')
+ for(let j=0;j<5;j++)h.oval(throat,j%2?0xd84717:0xffb32e,0,-.034,.029*j-.041,.098-.006*j,.045,.02,'light')
  h.oval(head,maw,0,-.03,.24,.105,.016,.2,'plain')
  const jaw=group(head,'jaw',0,-.05,.04,true)
  lengthwise(jaw,moss,[[-.06,.09,.04,.02],[.02,.155,.05,.035],[.16,.142,.046,.04],[.3,.108,.036,.034],[.39,.082,.028,.03],[.43,.045,.02,.028],[.445,.01,.01,.028]])
@@ -127,6 +129,8 @@ export function poseChameleon(g,{time=0,walk=0,swim=0,bite=0,spit=0,tongue=0,rea
  const head=at('head');head.position.y=.55+.12*swim;head.position.z=.4+.12*bite
  head.rotation.set(.22*swim-.24*spit+.3*bite,.12*s(time*.8)*(1-walk)*(1-tongue),0)
  for(const n of ['eyeL','eyeR']){const e=at(n);if(e)e.rotation.set(.35*s(time*1.3+(n==='eyeL'?0:2)),.4*s(time*.9+(n==='eyeL'?1:0)),0)}
+ const glow=at('glow')
+ if(glow)glow.scale.set(1+.48*spit,1+.11*s(time*2.7)+1.2*spit,1+.34*spit)
  at('jaw').rotation.x=.75*Math.max(bite,spit,tongue*.8)+.04*s(time*1.7)
  const t=at('tongue');t.visible=tongue>.01;t.scale.set(1+.6*(1-Math.min(1,tongue)),1+.6*(1-Math.min(1,tongue)),Math.max(.01,tongue*reach))
  for(let j=0;j<TAIL;j++){

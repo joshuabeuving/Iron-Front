@@ -24,7 +24,7 @@ import {defs,types,stats,skillsFor,legalTarget,seats,names,unitStats,unitCost,av
 import {miniature,wreckModel,gallop} from './miniatures.js'
 import * as T from 'three';
 import {look,lens,present,blocky,pixels,pictures} from './retro.js'
-import {fenceRails,fieldKit,windClock,joinery,waterways,surface,groundType,paintGround,plant,clearScenery,outskirts,keepTexture} from './environment.js'
+import {embrasures,fenceRails,fieldKit,windClock,joinery,waterways,surface,groundType,paintGround,plant,clearScenery,outskirts,keepTexture} from './environment.js'
 // Each server request gets its own rules instance. Rendering is optional.
 export function createGame(platform){
 const headless=!!platform
@@ -1565,6 +1565,7 @@ function makeStronghold(t,kind,stair){
   stairs.rotation.y=Math.atan2(stair.x-t.x,stair.z-t.z)
   for(let j=0;j<10;j++)box(.78,.18,.21,0xd7bc90,0,h*(1-j/10)-.09,.73+j*.14,stairs)
  }
+ if(!look.retro)embrasures(g,h,kind)
  g.traverse(o=>o.userData.tile=t)
 }
 var flowerBeds
@@ -4297,6 +4298,9 @@ function ger(t){
  cyl(.218,.762,.342,.82,0xdac6a0)
  cyl(.23,.24,.082,1.02,0xbc4e28)
  cyl(.045,.054,.4,1.2,0x39372e)
+ cyl(.074,.05,.058,1.381,0x53463b)
+ cyl(.713,.713,.026,.566,0x2d6877)
+ cyl(.714,.714,.018,.525,0x9d3723)
  for(const y of [.12,.42,.624])cyl(.706,.71,.041,y,0x754028)
  for(let j=0;j<20;j++){
   const a=j*Math.PI/10
@@ -5590,7 +5594,12 @@ function throwRope(uid,from,hit,end,victim){
    const v=hit&&units.find(v=>v.uid===victim);if(v?.g)tip.copy(v.g.position).add(new T.Vector3(0,.85,0))
    sag=hit?Math.max(0,.3*(1-(ms-hookTime.catch)/420)):.42
   }else{const k=Math.min(1,(ms-away)/(home-away));tip.lerpVectors(hit?end.clone().add(new T.Vector3(0,.85,0)):aim,hand,ease(k));sag=.3*(1-k);if(k>=1){rope.visible=false;return}}
-  const at=(k,o)=>{o.lerpVectors(hand,tip,k);o.y-=sag*Math.sin(Math.PI*k);return o}
+  const at=(k,o)=>{
+   o.lerpVectors(hand,tip,k)
+   const slack=sag*Math.sin(Math.PI*k)
+   o.y-=slack;o.x+=slack*.36*Math.sin(7*k-ms*.012);o.z+=slack*.26*Math.cos(8*k-ms*.012)
+   return o
+  }
   for(let j=0;j<links;j++){
    const m=rope.children[j];at(j/links,a);at((j+1)/links,b)
    m.position.lerpVectors(a,b,.5);b.sub(a);m.scale.y=Math.max(.001,b.length()*1.08);m.quaternion.setFromUnitVectors(up,b.normalize())
@@ -5779,14 +5788,17 @@ function fxRing(x,y,z,color,size,ms,delay=0){
 }
 // Jagged arcs, redrawn every frame.
 function fxArc(from,to,ms,delay=0){
- const m=new T.Line(new T.BufferGeometry(),new T.LineBasicMaterial({color:0x7fdcff,transparent:true,depthWrite:false}))
+ const points=new T.BufferAttribute(new Float32Array(45),3).setUsage(T.DynamicDrawUsage)
+ const geo=new T.BufferGeometry().setAttribute('position',points)
+ const m=new T.Line(geo,new T.LineBasicMaterial({color:0x7fdcff,transparent:true,depthWrite:false}))
+ m.frustumCulled=false
  fxShow(m,ms,(m,p)=>{
-  const a=from(),b=to(),points=[]
+  const a=from(),b=to(),phase=Math.floor(p*ms/47)
   for(let j=0;j<=14;j++){
-   const f=j/14,w=Math.sin(f*Math.PI)
-   points.push(new T.Vector3(a.x+(b.x-a.x)*f+(Math.random()-.5)*.5*w,a.y+(b.y-a.y)*f+w*.6+(Math.random()-.5)*.5*w,a.z+(b.z-a.z)*f+(Math.random()-.5)*.5*w))
+   const f=j/14,w=Math.sin(f*Math.PI),n=phase+j*6.86
+   points.setXYZ(j,a.x+(b.x-a.x)*f+Math.sin(n*17)*.23*w,a.y+(b.y-a.y)*f+w*(.6+.24*Math.cos(n*25)),a.z+(b.z-a.z)*f+Math.sin(n*37)*.24*w)
   }
-  m.geometry.setFromPoints(points);m.material.opacity=p>.8?(1-p)*5:1
+  points.needsUpdate=true;m.material.opacity=p>.8?(1-p)*5:1
  },delay)
 }
 function satellite(){
@@ -5816,7 +5828,14 @@ function navalFX(e){
   const dir=new T.Vector3(t.x-base.x,0,t.z-base.z).normalize()
   const end=new T.Vector3(t.x,.5+footing(t),t.z)
   if(e.hit==null)end.add(new T.Vector3(-dir.z*.55,-.35,dir.x*.55))
-  fxBeam(at(.66).addScaledVector(dir,.78),end,0x2aa8ff,.055,760,240)
+  const tip=at(.66).addScaledVector(dir,.78)
+  if(!quiet){
+   const charge=fxMesh(look.retro?new T.OctahedronGeometry(1):new T.SphereGeometry(1,10,7),0x92eaff)
+   fxLife(charge,350,(m,k)=>{m.position.copy(tip);m.scale.setScalar(.035+.131*Math.sin(k*Math.PI));m.material.opacity=1-k*k})
+   const flash=fxMesh(new T.IcosahedronGeometry(1,0),0xc7f6ff)
+   fxLife(flash,218,(m,k)=>{m.position.copy(end);m.scale.setScalar(.1+.32*k);m.material.opacity=(1-k)*.9},365)
+  }
+  fxBeam(tip,end,0x2aa8ff,.055,760,240)
   fxBurst(end.x,end.z,end.y,e.hit==null?.4:.75,e.hit==null?0x8fd8ff:0xffc46a,430)
   setTimeout(()=>soundFX('sniper'),240)
  }

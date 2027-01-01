@@ -45,6 +45,12 @@ export function greenstoneHook(size=1,mat){
  add(new T.TorusGeometry(.052,.021,7,14,Math.PI*1.16),0,-.012).rotation.z=Math.PI*.97
  add(new T.ConeGeometry(.02,.055,6),.054,.018).rotation.z=.35
  add(new T.SphereGeometry(.025,8,6),-.05,.1)
+ const band=new T.MeshStandardMaterial({color:0xc9a365,roughness:.89})
+ for(let n=0;n<3;n++){
+  const bind=new T.Mesh(new T.TorusGeometry(.021,.004,4,10),band)
+  bind.position.set(-.05,.061+n*.01,0);bind.rotation.x=Math.PI/2+.11*(n-1)
+  bind.userData.finish='leather';g.add(bind)
+ }
  g.scale.setScalar(size);return g
 }
 // A taiaha: carved head with its tongue as the point, a collar of feathers and dog hair,
@@ -53,6 +59,10 @@ function taiaha(p,h,ultra){
  h.rod(p,wood,[0,-.2,0],[0,.43,0],.0175,'leather')
  h.loft(p,wood,[[-.66,.001,.001],[-.652,.024,.007],[-.58,.049,.009],[-.42,.042,.012],[-.28,.022,.016],[-.18,.018,.018]],'leather')
  h.box(p,groove,0,-.5,.01,.006,.24,.006,'leather')
+ for(const s of [-1,1])for(let n=0;n<4;n++){
+  const y=-.585+n*.045
+  h.rod(p,n%2?groove:flax,[0,y,.011],[s*(.035-.002*n),y+.025,.011],.004,'leather')
+ }
  for(let j=0;j<(ultra?9:4);j++)h.rod(p,j%2?groove:0xa8652f,[0,-.12+j*.05,0],[0,-.108+j*.05,0],.0192,'leather')
  for(const y of [-.17,.4])h.rod(p,cord,[0,y,0],[0,y+.045,0],.0225,'leather')
  // Collar
@@ -219,7 +229,10 @@ export function poseToa(g,pose='idle',{lean=0,turn=0,crouch=0,rope=true,sway=0,f
  const w=part(g,'taiaha');V.set(...p.dir).normalize()
  w.quaternion.setFromUnitVectors(upright,V);w.position.set(...p.at).addScaledVector(V,p.grip)
  part(g,'cloak').rotation.set(-.04-sway*.34-flare*.12,0,0);part(g,'cloak').scale.x=1+flare*.35
- part(g,'coil').visible=part(g,'hookRest').visible=rope
+ const belt=part(g,'coil'),pendant=part(g,'hookRest')
+ belt.visible=pendant.visible=rope
+ pendant.rotation.x=-.15*sway-.31*flare
+ belt.rotation.z=.12*sway-.16*flare
  if(lean===null)return
  const t=part(g,'torso');t.rotation.set(lean,turn,0);t.position.y=.48-crouch
  part(g,'neck').rotation.set(-lean*.7,-turn*.7,0)

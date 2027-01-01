@@ -1,6 +1,6 @@
 import * as T from 'three'
 import {look,blocky} from './retro.js'
-import {surface} from './environment.js'
+import {surface,windClock} from './environment.js'
 export const PACIFIC='guadalcanal'
 export const crossings=[
  {id:'WA',r:5,start:10,end:13},{id:'EA',r:5,start:21,end:24},
@@ -77,8 +77,10 @@ export function lagoon(world,tiles,rand,ultra,map=PACIFIC,beyond=[]){
  function add(kind,t,c,a,b,w,d=w){
   const v=new T.Vector3(...b).sub(new T.Vector3(...a)),o=new T.Object3D()
   o.position.set(...a).addScaledVector(v,.5)
+  // Measure before normalising. Cylinder spans one local unit, octahedra span two.
+  o.scale.set(w,v.length()*(kind==='leaf'?.64:1.04),d)
   o.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),v.normalize())
-  o.scale.set(w,v.length(),d);o.updateMatrix()
+  o.updateMatrix()
   if(!groups.has(kind))groups.set(kind,[])
   groups.get(kind).push([o.matrix,t,c])
  }
@@ -88,7 +90,7 @@ export function lagoon(world,tiles,rand,ultra,map=PACIFIC,beyond=[]){
   const h=1.68+.72*rand(q,r,2),lean=.52*(rand(q,r,7)-.5)
   const trunk=j=>[x+lean*j*j/36,j*h/6,z+.14*Math.sin(j/2)]
   for(let j=0;j<6;j++)add('trunk',t,j%2?0x755338:0x9e774f,trunk(j),trunk(j+1),.115-j*.007)
-  for(let j=0;j<10;j++){
+  for(let j=0;j<(ultra?12:9);j++){
    const a=j*2.4+q,len=.79+.35*rand(j,r),rise=.36+.43*rand(q,j)
    const tip=k=>[x+lean+Math.sin(a)*k*len,h+rise*k-1.08*k*k,z+Math.cos(a)*k*len]
    for(let l=0;l<5;l++){
@@ -104,7 +106,15 @@ export function lagoon(world,tiles,rand,ultra,map=PACIFIC,beyond=[]){
  }
  for(const [kind,items] of groups){
   const geo=kind==='trunk'?new T.CylinderGeometry(.86,1,1,6):new T.OctahedronGeometry(1)
-  const batch=new T.InstancedMesh(geo,new T.MeshStandardMaterial(),items.length)
+  const material=new T.MeshStandardMaterial({roughness:.91})
+  if(kind==='leaf')material.onBeforeCompile=shader=>{
+   shader.uniforms.wind=windClock
+   shader.vertexShader='uniform float wind;\n'+shader.vertexShader.replace('#include <begin_vertex>',`
+    #include <begin_vertex>
+    transformed.x+=.17*position.y*sin(wind*1.3+instanceMatrix[3].x*.7+instanceMatrix[3].z*.56);
+   `)
+  }
+  const batch=new T.InstancedMesh(geo,material,items.length)
   items.forEach(([m,t,c],i)=>{batch.setMatrixAt(i,m);batch.setColorAt(i,new T.Color(c));(t.scenery??=[]).push([batch,i])})
   batch.castShadow=ultra;batch.receiveShadow=true;batch.raycast=()=>{};world.add(batch)
  }

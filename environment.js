@@ -394,10 +394,11 @@ export function fenceRails(world,t){
 function timberwork(world,x,z,draw,shadow=false){
  const template=new T.BoxGeometry().toNonIndexed(),p=template.attributes.position
  const vertices=[],colors=[]
- function beam(dx,y,dz,w,H,d,tint){
-  const c=new T.Color(tint)
+ function beam(dx,y,dz,w,H,d,tint,yaw=0){
+  const c=new T.Color(tint),s=Math.sin(yaw),a=Math.cos(yaw)
   for(let i=0;i<p.count;i++){
-   vertices.push(dx+p.getX(i)*w,y+p.getY(i)*H,dz+p.getZ(i)*d)
+   const x=p.getX(i)*w,z=p.getZ(i)*d
+   vertices.push(dx+x*a+z*s,y+p.getY(i)*H,dz+z*a-x*s)
    colors.push(c.r,c.g,c.b)
   }
  }
@@ -448,4 +449,26 @@ export function fieldKit(g,kind,mesh){
    box(x,y+.06,.23,.124,.018,.02,metal)
   }
  }
+}
+
+// Recesses just proud of the six flat faces. Bound to the destructible parent.
+export function embrasures(g,h,kind){
+ const mill=kind==='Windmill'
+ timberwork(g,0,0,beam=>{
+  for(let i=0;i<6;i++){
+   const yaw=(i+.5)*Math.PI/3
+   const slab=(r,y,w,height,d,c)=>beam(Math.sin(yaw)*r,y,Math.cos(yaw)*r,w,height,d,c,yaw)
+   if(mill){
+    slab(.734,.66,.23,.23,.057,0x293f40)
+    slab(.784,.53,.27,.04,.12,0xe7dcb2)
+    slab(.767,.66,.025,.24,.036,0xe7dcb2)
+   }else{
+    slab(.86,.21,.97,.15,.062,0xa29580)
+    slab(.851,h*.5,.089,.42,.041,0x372f28)
+    slab(.852,h*.53,.22,.07,.041,0x372f28)
+    slab(.875,h*.5-.231,.26,.055,.106,0xc0ad90)
+    slab(.86,h-.19,.99,.058,.097,0x938472)
+   }
+  }
+ })
 }
