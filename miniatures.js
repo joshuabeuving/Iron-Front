@@ -366,7 +366,12 @@ function serpent(g,h){
   const size=.052*(.37+.63*Math.sin(.28+p*2.39))
   h.oval(joint,hide,0,0,0,size,size,.112)
   h.oval(joint,0x231e14,0,size*.93,0,.7*size,.21*size,.052)
+  if(j%2===0)for(const s of [-1,1])h.rod(joint,0xb88a42,[s*size*.86,0,-.032],[s*size*.45,size*.88,.013],size*.14,'plain',5)
   if(j===19){
+   for(const s of [-1,1]){
+    h.loft(joint,0x54411f,[[-.024,.027,.059],[0,.044,.082],[.027,.007,.041]],'plain',.7,6).position.set(s*.061,-.003,.045)
+    h.oval(joint,0x151811,s*.087,.028,.102,.008,.017,.007)
+   }
    h.oval(joint,hide,0,0,.07,.092,.054,.107)
    for(let s of [-1,1]){
     h.oval(joint,0xffb637,.071*s,.026,.097,.019,.016,.018)
@@ -852,6 +857,11 @@ function beast(g,kit,h){
  h.oval(skull,0x281f2a,0,-.083,.252,.098,.053,.036)
  h.oval(skull,0x322c34,0,.009,.251,.075,.039,.037)
  for(const s of [-1,1]){
+  for(let j=0;j<6;j++){
+   const tuft=h.loft(skull,j%2?white:blue,[[-.16,.003,.006],[0,.036,.035],[.068,.012,.007]],'plain',.8,5)
+   tuft.position.set(s*(.164+j*.012),.12-j*.031,.144-j*.015)
+   tuft.rotation.z=s*.55
+  }
   h.oval(skull,black,s*.036,.005,.282,.017,.011,.01)
   h.oval(skull,0x221f29,s*.084,.066,.218,.065,.044,.029)
   h.oval(skull,0xfcb642,s*.082,.066,.243,.027,.02,.012,'light')
@@ -882,6 +892,11 @@ function oceanAnimal(g,i,kit,h){
    h.oval(body,gold,s*.091,.113,.39,.021,.022,.023)
    h.oval(body,black,s*.103,.114,.4,.014,.015,.013)
    const wing=group(body,s<0?'port':'starboard',s*.095,.038,.093,true)
+   for(let j=0;j<9;j++){
+    const feather=h.loft(wing,j%3?0x362a28:0x553b2e,[[-.232,.008,.005],[-.13,.052,.014],[.014,.045,.015],[.062,.009,.009]],'plain',.73,6)
+    feather.position.set(s*(.277+j*.062),.025,-.092+.015*j)
+    feather.rotation.set(1.37,-s*(.22+j*.094),0,'YXZ')
+   }
    h.oval(wing,umber,s*.275,0,0,.354,.065,.187)
    for(let j=0;j<13;j++){
     const f=j/12
@@ -904,6 +919,12 @@ function oceanAnimal(g,i,kit,h){
   }
   h.oval(body,black,0,-.068,.546,.116,.014,.047)
   for(const s of [-1,1]){
+   for(let j=0;j<7;j++){
+    const t=j/6
+    h.oval(body,0xe5e8d8,s*(.095+.056*t),-.063,.555-.158*t,.017,.008,.061).rotation.y=-s*.29
+    h.oval(body,0x50687b,s*(.106+.035*Math.sin(t*3)),.112,.235-.45*t,.044,.02,.058)
+   }
+   h.oval(body,0xcac89d,s*.139,.046,.493,.012,.012,.01)
    h.oval(body,color,s*.267,-.056,.02,.262,.024,.09).rotation.y=s*.54
    h.oval(body,0x222836,s*.47,-.056,-.103,.057,.021,.045).rotation.y=s*.54
    h.oval(body,black,s*.128,.041,.478,.023,.022,.027)

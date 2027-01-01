@@ -62,6 +62,16 @@ export function leviathan(g,kit){
  for(const s of sides){
   const f=joint(s<0?'floatL':'floatR',s*.335,.31,-.02)
   f.userData.s=s
+  for(let j=0;j<5;j++)slab(f,.085,.044,.109,s*.176,.036,-.465+.214*j,dark,'paint')
+  bar(f,[s*.25,.087,-.49],[s*.25,.087,.47],.011,steel,'steel',6)
+  for(let j=-2;j<=2;j++)bar(f,[s*.25,0,j*.235],[s*.25,.088,j*.235],.012,iron,'steel',6)
+  // Retractable lock shoes on the wing roots.
+  const lock=nested(f,'lock',s*.06,.035,0)
+  lock.userData.s=s
+  for(const d of sides){
+   slab(lock,.082,.038,.19,0,0,d*.265,iron,'steel')
+   slab(lock,.046,.042,.052,0,.005,d*.265,energy,'light')
+  }
   slab(f,.25,.055,1.2,s*.14,0,0,uniform,'paint')
   slab(f,.2,.03,1.08,s*.14,-.035,0,dark,'paint')
   bar(f,[s*.275,-.015,-.6],[s*.275,-.015,.55],.06,dark,'paint',8)
@@ -95,6 +105,10 @@ export function leviathan(g,kit){
  bar(gun,[0,0,.67],[0,0,.73],.07,black,'steel',8)
  bar(gun,[0,0,.725],[0,0,.738],.044,core,'light',8)
 
+ for(const s of sides){
+  bar(gun,[s*.089,-.04,.132],[s*.089,-.04,.521],.02,iron,'steel',8)
+  for(let n=0;n<6;n++)slab(gun,.032,.104,.033,s*.097,.012,.21+n*.062,n%2?energy:steel,n%2?'light':'steel')
+ }
  // Two pods with three missiles each.
  for(const s of sides){
   const p=joint('pod',s*.255,.55,-.27)
@@ -162,7 +176,9 @@ export function poseLeviathan(g,{wet=0,deploy=0,spin=0,yaw=0,kick=0}={}){
    j.position.x=s*mix(.35,.17,wheels);j.position.y=mix(y,.37,wheels)
    j.scale.setScalar(mix(1,.66,wheels));break
   }
-  case 'floatL':case 'floatR':j.rotation.z=j.userData.s*mix(FLOAT,-.05,floats);break
+  case 'floatL':case 'floatR':
+   j.getObjectByName('lock').position.x=j.userData.s*(.06+.084*part01(deploy,.79,1))
+   j.rotation.z=j.userData.s*mix(FLOAT,-.05,floats);break
   case 'brace':j.scale.set(mix(.5,1,legs),mix(.5,1,legs),mix(.16,1,legs));j.position.y=mix(.33,.27,legs);break
   case 'cannon':
    j.position.set(0,mix(.43,.62,guns),mix(-.12,.02,guns));j.scale.setScalar(mix(.62,1.08,guns));j.rotation.y=yaw*guns

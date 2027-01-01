@@ -29,7 +29,15 @@ export function wildModel(g,i,kit,h,group){
   along(root,guard,[[-.4,.06,.03,-.63],[-.2,.095,.04,-.665],[.04,.105,.05,-.675],[.24,.12,.05,-.73],[.34,.05,.03,-.74]])
   h.oval(root,cream,0,.46,.2,.115,.12,.17)
   for(let j=0;j<(fine?26:14);j++){const a=j*2.4,z=.08+.26*((j*7)%10)/10,x=.155*sin(a),y=.57+.16*cos(a);tuft(root,[guard,hide,cream][j%3],x,y,z,.12,.045,-.9,0,-x*2.6)}
+  // Two overlapping winter coats, with a warmer saddle and a light ruff.
+  for(const s of sides)for(let j=0;j<9;j++){
+   tuft(root,j%3===0?cream:guard,s*(.082+.052*Math.sin(j*.37)),.661,.23-.071*j,.118+.053*Math.sin(j*.82),.046,.76,0,s*.29)
+  }
   const head=group(root,'head',0,.7,.34,true)
+  for(const s of sides){
+   tuft(head,cream,s*.057,.063,.151,.02,.025,.42,0,-s*.75)
+   tuft(head,guard,s*.066,.127,0,.114,.021,-2.91,0,s*.3)
+  }
   along(head,hide,[[-.1,.09,.09,0],[.02,.125,.115,-.025],[.12,.1,.085,-.02],[.2,.055,.052,.005],[.32,.042,.036,.012],[.35,.02,.018,.01]])
   h.oval(head,cream,0,-.035,.14,.075,.05,.12);h.oval(head,black,0,.018,.345,.026,.02,.02)
   for(const s of sides){eye(head,0xf3c04a,s*.064,.055,.13,.019);const ear=h.loft(head,guard,[[0,.045,.022],[.09,.03,.014],[.16,.002,.002]],'plain',.9,6);ear.position.set(s*.075,.09,0);ear.rotation.set(-.12,0,-s*.2);tuft(head,cream,s*.1,-.01,.02,.11,.04,-.7,0,s*.5)}
@@ -44,7 +52,15 @@ export function wildModel(g,i,kit,h,group){
   P(hips,fur,[[-.62,.06,.06,-.6],[-.55,.21,.21,-.58],[-.36,.275,.27,-.6],[-.1,.275,.265,-.6],[.14,.27,.275,-.625],[.34,.225,.235,-.655],[.48,.15,.16,-.7],[.54,.06,.07,-.71]])
   P(hips,shade,[[-.5,.15,.08,-.42],[-.1,.21,.09,-.39],[.3,.17,.08,-.45]])
   for(let j=0;j<(fine?40:20);j++){const z=-.5+.95*((j*13)%20)/20,a=(j*2.4)%PI-PI/2,w=.27-.25*(z-.02)**2;tuft(hips,j%4?fur:shade,w*sin(a),.08+w*cos(a),z+.36,.13,.06,-1.25,0,-sin(a)*1.1)}
+  for(let n=0;n<26;n++){
+   const a=n*2.4
+   tuft(hips,n%3?fur:0xbfcacf,.19*sin(a),.106+.153*cos(a),.55+(n%4)*.06,.144,.069,-.65,a,sin(a)*.35)
+  }
   const head=group(hips,'head',0,.23,.86,true)
+  for(const s of sides){
+   h.oval(head,shade,s*.083,.079,.151,.069,.025,.065).rotation.z=s*.21
+   for(let j=0;j<4;j++)tuft(head,j%2?fur:under,s*.12,.008,.025+.032*j,.085,.044,-.45,0,s*.47)
+  }
   along(head,fur,[[-.16,.13,.14,.02],[-.02,.15,.145,0],[.1,.14,.125,.005],[.2,.095,.085,.03],[.32,.078,.066,.04],[.38,.055,.045,.04],[.395,.01,.01,.04]])
   h.oval(head,shade,0,-.075,.24,.066,.035,.12);h.oval(head,skin,0,-.012,.39,.042,.03,.026)
   for(const s of sides){eye(head,0x5a3f28,s*.075,.04,.185,.017);h.oval(head,fur,s*.105,.135,-.02,.045,.05,.03);h.oval(head,under,s*.105,.135,.004,.026,.03,.012)}
@@ -68,7 +84,12 @@ export function wildModel(g,i,kit,h,group){
    for(let k=0;k<(fine?8:4)&&j<3;k++)tuft(p,[brown,dark,sand][k%3],r*.8*sin(k*1.6),l*(.3+.1*(k%3)),r*.8*cos(k*1.6),.12,.04,-.25,k*1.6)
    y=l;z=0
   }
+  for(let n=0;n<16;n++){
+   const a=n*2.4
+   tuft(body,n%3?0xba8554:0x54402a,.214*sin(a),.136+.084*cos(a),.18+.064*cos(a),.203,.053,-.54,a,sin(a)*.6)
+  }
   const head=group(p,'head',0,.24,.01,true)
+  for(let n=-2;n<=2;n++)tuft(head,dark,n*.022,.06,-.019,.103-.02*abs(n),.014,2.38,0,n*.09)
   along(head,sand,[[-.1,.04,.04,-.02],[-.02,.075,.07,-.025],[.08,.065,.06,-.02],[.14,.04,.035,-.01]])
   h.oval(head,0x8c3b2a,0,.08,.03,.032,.028,.05)
   along(head,0x51483a,[[.09,.048,.032,-.012],[.2,.04,.028,0],[.28,.026,.022,.025],[.32,.004,.006,.05]])
@@ -86,7 +107,16 @@ export function wildModel(g,i,kit,h,group){
   const hide=0x55663c,dark=0x36452b,belly=0xb0a878
   along(root,hide,[[-.42,.1,.09,0],[-.25,.19,.13,0],[0,.225,.15,0],[.2,.19,.135,0],[.33,.13,.11,-.01],[.4,.09,.08,-.01]]);along(root,belly,[[-.36,.1,.04,.07],[0,.17,.05,.1],[.3,.1,.04,.075]])
   for(let j=-2;j<=2;j++)for(let k=0;k<9;k++)h.oval(root,k%2?dark:0x7a8a55,j*.062,.148-.012*j*j,.3-.082*k,.026,.034+(abs(j)===1?.012:0),.04)
+  for(const s of sides)for(let j=0;j<9;j++){
+   const z=.31-j*.082,w=.2-.071*(z/.38)**2
+   const plate=h.loft(root,j%3===0?0x89995b:dark,[[0,.039,.041],[.023,.047,.048],[.068,.011,.014,-.027]],'plain',.7,5)
+   plate.position.set(s*w*.71,.091,z);plate.rotation.z=-s*.49
+  }
   const head=group(root,'head',0,.02,.36,true)
+  for(const s of sides)for(let j=0;j<7;j++){
+   const fang=h.loft(head,ivory,[[-(j%3?.031:.053),.001,.001],[0,.012,.013]],'plain',.9,5)
+   fang.position.set(s*(.087-j*.006),-.021,.222+j*.043)
+  }
   along(head,hide,[[-.05,.1,.075,0],[.05,.145,.085,-.01],[.17,.12,.062,-.005],[.32,.075,.04,.005],[.5,.07,.034,.008],[.56,.045,.026,.005],[.575,.01,.01,.005]])
   for(const s of sides){h.oval(head,hide,s*.085,.085,.09,.042,.045,.055);eye(head,0xf2c53a,s*.1,.1,.115,.022);h.oval(head,dark,s*.032,.05,.51,.022,.02,.028);for(let k=0;k<9;k++){const t=h.loft(head,ivory,[[-.042,.001,.001],[0,.011,.011]],'plain',.9,5);t.position.set(s*(.105-.0055*k),-.03,.17+.042*k)}}
   const jaw=group(head,'jaw',0,-.03,.02,true);along(jaw,belly,[[0,.12,.03,.02],[.14,.115,.028,.022],[.32,.07,.022,.02],[.5,.06,.018,.018],[.54,.01,.008,.016]]);h.oval(jaw,maw,0,.004,.24,.07,.01,.22)
@@ -102,6 +132,7 @@ export function wildModel(g,i,kit,h,group){
   const olive=0x5d6b2c,light=0x8b9448,spot=0x1c2214,under=0xc0b46a
   for(let j=0;j<COILS;j++){
    const f=j/(COILS-1),r=.028+.092*sin(PI*min(1,.1+f*.86))**.7,s=group(root,'coil'+j,0,0,0,true)
+   for(const a of [-1,1])h.loft(s,j%3?spot:light,[[0,.36*r,.04],[r*.24,.08*r,.013]],'plain',.9,5).position.set(a*r*.27,.91*r,0)
    along(s,j%2?olive:0x65742f,[[-.115,r*.8,r*.8],[-.06,r,r],[.06,r,r],[.115,r*.82,r*.82]],'plain')
    h.oval(s,under,0,-r*.42,0,r*.75,r*.62,.105)
    for(const q of sides){h.oval(s,spot,q*r*.5,r*.72,(j%2?1:-1)*.02,r*.46,r*.32,.052);h.oval(s,light,q*r*.93,-r*.05,.03,r*.14,r*.26,.034)}
@@ -125,6 +156,11 @@ export function wildModel(g,i,kit,h,group){
    const m=h.loft(petal,ring,[[0,.085,.05],[.1,.095,.045],[.2,.055,.03],[.26,.004,.004]],'plain',.9,8);m.rotation.set(PI/2,0,0);m.rotation.order='ZYX';m.rotation.z=-a
    for(let n=0;n<3;n++){const t=h.loft(petal,ivory,[[0,.014,.014],[.07,.001,.001]],'plain',.9,5);t.position.set(-.045*sin(a),-.045*cos(a),.07+.06*n);t.rotation.set(-PI/2*0,0,PI-a)}
   }
+  for(let j=0;j<12;j++){
+   const a=j*PI/6
+   h.rod(head,j%2?ring:pale,[.17*sin(a),.17*cos(a),.049],[.21*sin(a),.21*cos(a),.168],.022,'plain',5)
+   h.rod(head,0x310f16,[.09*sin(a),.09*cos(a),.202],[.036*sin(a),.036*cos(a),.203],.021,'plain',5)
+  }
   for(let ringNo=0;ringNo<2;ringNo++)for(let k=0;k<8;k++){const a=k*PI/4+ringNo*.4,t=h.loft(head,ivory,[[0,.014,.014],[.08,.001,.001]],'plain',.9,5);t.position.set((.11-.03*ringNo)*sin(a),(.11-.03*ringNo)*cos(a),.19);t.rotation.set(PI/2-.5*cos(a),0,.5*sin(a))}
  }else if(i===GAGGLE){
   const spots=[[0,.36],[-.36,.1],[.36,.12],[-.2,-.36],[.24,-.36]]
@@ -136,6 +172,10 @@ export function wildModel(g,i,kit,h,group){
    const neck=group(body,'neck',0,.04,.14,true);h.sleeve(neck,white,[0,-.02,-.01],[0,.2,.05],.05,'plain')
    const head=group(neck,'head',0,.215,.055,true);h.oval(head,white,0,.012,.01,.05,.052,.065);h.oval(head,orange,0,.004,.095,.026,.018,.05)
    for(const s of sides)h.oval(head,black,s*.044,.026,.03,.009,.011,.011)
+   // Characterful flock, from a grey saddle to a white crested leader.
+   h.oval(head,[0xfff9df,0x615846,white,0x78766e,0xfffcf5][j],0,.053,-.013,.044,.024+j*.004,.048)
+   for(let d=0;d<3;d++)h.oval(body,wing,(d-1)*.059,.101,-.112,.045,.025,.1).rotation.x=.32
+   for(const side of sides)h.oval(head,0x48291b,side*.038,.041,.046,.023,.009,.009).rotation.z=side*(.21+j*.04)
    const jaw=group(head,'jaw',0,-.012,.05,true);h.oval(jaw,0xd87418,0,-.004,.04,.022,.01,.044)
    for(const s of sides){
     const w=group(body,s<0?'wingL':'wingR',s*.09,.05,.05,true);h.oval(w,wing,s*.035,-.02,-.07,.032,.075,.16)

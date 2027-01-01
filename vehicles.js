@@ -69,12 +69,13 @@ export function workshop(g,kit){
   geo.computeVertexNormals()
   return part(geo,color,finish)
  }
- return {box,rod,part,joint,shell,ball}
+ return {box,rod,part,joint,shell,ball,root:g}
 }
 
 function tank(shop,kit){
  const {uniform,dark,trim,team,faction,ultra}=kit
  const {box,rod,shell}=shop
+ const hull=shop.root, tread=shop.joint('traction',0,0,0)
  const cast=faction==='Russia',island=faction==='New Zealand'
  const sight=cast?0xcc7041:glass
  // Lower glacis, inset seam, upper slab and engine deck.
@@ -91,8 +92,8 @@ function tank(shop,kit){
   for(const end of [-1,1]){
    for(let j=0;j<straightCount;j++){
     const z=length*((j+.5)/straightCount-.5)
-    box(.213,.044,length/straightCount+.001,x,axis+end*radius,z,iron,'steel')
-    if(end<0)box(.219,.017,.024,x,axis-radius-.014,z,black,'rubber')
+    box(.213,.044,length/straightCount+.001,x,axis+end*radius,z,iron,'steel',end<0?tread:hull)
+    if(end<0)box(.219,.017,.024,x,axis-radius-.014,z,black,'rubber',tread)
    }
    for(let j=0;j<turnCount;j++){
     const a=Math.PI*(j+.5)/turnCount
@@ -101,6 +102,14 @@ function tank(shop,kit){
     box(.219,.016,.027,x,axis+(radius+.025)*Math.cos(a),
         end*(length/2+(radius+.025)*Math.sin(a)),rubber,'rubber').rotation.x=end*a
    }
+  }
+  for(let n=0;n<straightCount;n++){
+   const z=.92*((n+.5)/straightCount-.5)
+   box(.021,.049,.04,s*.552,.052,z,n%3?iron:steel,'steel',tread)
+  }
+  for(let n=0;n<5;n++){
+   const z=(n-2)*.188
+   rod([s*.53,.147,z-.085],[s*.54,.266,z+.065],.015,iron)
   }
   // Forged road wheels and drive sprockets, outer rims and hub bolts.
   box(.095,.185,.97,x,.176,0,black,'steel')
@@ -139,6 +148,10 @@ function tank(shop,kit){
   for(let j=0;j<3;j++)box(.102,.009,.017,s*.26,.249+j*.03,-.671,iron,'steel')
  }
  rod([0,.42,-.036],[0,.471,-.036],.302,iron,'steel',undefined,20)
+ const turret=shop.joint('turretRing',0,0,0),guns=shop.joint('twinSlide',0,0,0)
+ turret.add(guns)
+ // Build both assemblies in hull coordinates and keep their moving axes separate.
+ const low=hull.children.length
  const roof=cast?.658:.69
  shell([[.46,.298,-.396,.274,.098],[.522,.338,-.414,.338,.11],
         [roof-.068,.31,-.409,.275,.117],[roof,cast?.227:.264,-.369,.207,.084]],uniform)
@@ -156,7 +169,7 @@ function tank(shop,kit){
   }
   // Twin cannon recoil sleeves, thermal jackets and vented muzzle brakes.
   const px=s*.092,y=.561
-  const gun=(z1,z2,r,c,f='steel')=>rod([px,y,z1],[px,y,z2],r,c,f,undefined,ultra?16:10)
+  const gun=(z1,z2,r,c,f='steel')=>rod([px,y,z1],[px,y,z2],r,c,f,guns,ultra?16:10)
   gun(.265,.398,.081,dark,'paint')
   gun(.365,.456,.067,iron)
   gun(.456,.832,.042,uniform,'paint')
@@ -164,7 +177,14 @@ function tank(shop,kit){
   gun(.832,.944,.036,steel)
   gun(.937,1.056,.054,iron)
   gun(1.056,1.059,.036,black,'rubber')
-  for(let k=0;k<3;k++)box(.108,.025,.014,px,y,.957+k*.034,black,'rubber')
+  for(let k=0;k<3;k++)box(.108,.025,.014,px,y,.957+k*.034,black,'rubber',guns)
+ }
+ for(const s of [-1,1]){
+  rod([s*.228,.642,-.302],[s*.36,.67,-.372],.015,steel)
+  rod([s*.36,.67,-.372],[s*.356,.55,-.372],.015,iron)
+  box(.145,.076,.166,s*.317,.613,-.27,0x765937,'leather')
+  for(let d of [-1,1])box(.152,.078,.017,s*.317,.619,-.27+d*.053,black,'rubber')
+  box(.026,.068,.106,s*.367,.558,.054,kit.trim,'plain')
  }
  // Commander hatch, deck periscopes, thermal optic, radio and remote gun.
  rod([-.115,roof,-.154],[-.115,roof+.046,-.154],.119,dark,'paint',undefined,16)
@@ -191,11 +211,24 @@ function tank(shop,kit){
   rod([-.195,roof+.017,-.346],[.195,roof+.017,-.346],.046,island?0x60533e:0x665c45,'cloth')
   for(let x of [-.134,.134])rod([x-.013,roof+.017,-.346],[x+.013,roof+.017,-.346],.049,black,'leather')
  }
+ turret.add(...hull.children.slice(low))
 }
 
 function motorcycle(shop,kit){
  const {part,rod,box,shell,joint,ball}=shop
  const {uniform,dark,trim,team,ultra}=kit
+ // Saddlebags, roll straps and reinforced fork guards.
+ for(const s of [-1,1]){
+  box(.132,.184,.266,s*.168,.461,-.392,0x66513b,'leather')
+  box(.149,.046,.279,s*.168,.549,-.392,dark)
+  for(const z of [-.47,-.334]){
+   box(.151,.177,.019,s*.168,.489,z,black,'rubber')
+   box(.021,.034,.04,s*.243,.508,z,steel,'steel')
+  }
+  rod([s*.106,.258,.4],[s*.103,.443,.329],.024,trim,'paint')
+  rod([s*.12,.663,.287],[s*.211,.771,.305],.009,steel)
+  ball(s*.221,.779,.303,.058,.031,.019,glass,'glass')
+ }
  // Wheels rotate independently of the fork, brake calipers and swingarm.
  for(const s of [-1,1]){
   const z=s*.42, wheel=joint('wheel',0,.234,z)
@@ -259,6 +292,12 @@ function drone(shop,kit){
  shell([[1.224,.106,-.173,.16,.05],[1.274,.183,-.217,.211,.075],[1.378,.121,-.164,.153,.045]],uniform)
  box(.147,.038,.187,0,1.382,-.014,iron,'steel')
  box(.032,.01,.182,0,1.406,-.014,team,'plain')
+ for(const s of [-1,1]){
+  box(.071,.061,.14,s*.144,1.297,-.072,dark,'rubber')
+  for(let j=0;j<4;j++)box(.013,.044,.014,s*.181,1.302,-.12+j*.027,steel,'steel').rotation.x=-.31
+  rod([s*.083,1.36,-.141],[s*.125,1.469,-.216],.009,iron)
+  box(.032,.024,.042,s*.121,1.468,-.216,s===1?red:0x7dffe3,'light')
+ }
  ball(0,1.179,.122,.091,.092,.093,dark,'paint')
  rod([0,1.183,.154],[0,1.183,.228],.067,black)
  rod([0,1.183,.221],[0,1.183,.232],.049,glass,'glass')
@@ -300,6 +339,12 @@ function carrier({box,rod,shell,joint,ball},kit){
  box(.62,.026,.87,0,.604,-.13,edge)
  box(.61,.021,.854,0,.621,-.13,olive)
  for(const s of [-1,1]){
+  // Armoured waterjet guards, rescue rails and rear vision slits.
+  rod([s*.297,.269,-.611],[s*.297,.269,-.752],.07,iron)
+  rod([s*.297,.269,-.75],[s*.297,.269,-.757],.056,black)
+  for(let j=-1;j<=1;j++)box(.109,.011,.018,s*.297,.269+j*.029,-.756,steel,'steel')
+  rod([s*.283,.692,-.28],[s*.283,.692,.063],.014,iron)
+  for(const z of [-.28,.063])rod([s*.283,.608,z],[s*.283,.692,z],.014,iron)
   const x=s*.375
   box(.162,.039,1.31,x,.4,-.014,edge)
   for(const z of [-.451,0,.451]){

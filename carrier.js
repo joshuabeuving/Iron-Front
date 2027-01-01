@@ -51,6 +51,14 @@ export function assaultCarrier(g,kit){
    rod([0,0,0],[s*.045,0,0],.112,iron,'steel',w,ultra?16:10);rod([s*.04,0,0],[s*.055,0,0],.05,wreck?black:trim,'paint',w,6)
    for(let n=0;n<4;n++)slab(w,.012,.17,.028,s*.047,0,0,edge).rotation.x=n*Math.PI/4
   }
+  // Handholds over each side hatch, stern water jets, vented deck cheeks.
+  for(let k=0;k<3;k++){
+   const z=-.51+.24*k
+   rod([s*.341,.831,z-.076],[s*.341,.831,z+.076],.013,iron)
+   for(const a of [-1,1])rod([s*.341,.744,z+.076*a],[s*.341,.831,z+.076*a],.011,iron)
+  }
+  for(let k=-2;k<=2;k++)slab(g,.128,.012,.02,s*.2,.42+.024*k,-.878,iron,'steel')
+  for(let k=0;k<7;k++)slab(g,.056,.031,.022,s*.326,.795,.12+k*.03,iron,'steel')
   // Passenger compartment: vision blocks, side hatches, lashed kit
   for(let j=0;j<3;j++){slab(g,.03,.055,.13,s*.392,.7,-.5+j*.24,black,'steel');slab(g,.02,.032,.1,s*.404,.7,-.5+j*.24,wreck?black:0x3d97a8,'glass')}
   slab(g,.09,.07,.26,s*.35,.8,-.52,wreck?black:0x7b6a48,'leather')
@@ -65,6 +73,8 @@ export function assaultCarrier(g,kit){
  for(const s of sides){slab(ramp,.05,.44,.07,s*.32,.2,.035,wreck?black:trim,'plain');slab(ramp,.1,.1,.02,s*.18,.3,.077,wreck?black:amber,'plain').rotation.z=Math.PI/4}
  // Turret ring, autocannon and coaxial gun
  rod([0,.77,-.05],[0,.81,-.05],.26,edge,'paint',g,ultra?20:12)
+ for(let j=-3;j<=3;j++)slab(ramp,.042,.28,.033,j*.057,.18,.025,j%2?edge:iron,'steel')
+ for(const s of [-1,1])slab(ramp,.029,.35,.048,s*.244,.19,0,wreck?iron:0xd19d3a,'plain')
  const turret=joint('mount',0,.81,-.05)
  rod([0,0,0],[0,.05,0],.22,iron,'steel',turret)
  slab(turret,.36,.16,.36,0,.12,-.02,hullC);slab(turret,.27,.07,.28,0,.23,-.04,edge)

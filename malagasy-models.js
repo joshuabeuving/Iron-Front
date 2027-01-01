@@ -275,6 +275,10 @@ function lemurBody(g,h,group,ultra){
  const coarse=look.retro
  h.oval(head,mask,0,.0,coarse?.1:.115,coarse?.017:.027,coarse?.014:.024,.05,'plain');h.oval(head,0x0c0c0c,0,.008,.16,.016,.013,.012,'plain');h.oval(head,furDark,0,.105,.0,.052,.028,.058,'plain')
  for(const s of [-1,1]){
+  for(let j=0;j<4;j++){
+   const fringe=h.loft(head,j%2?white:fur,[[-.057,.001,.003],[0,.02,.022],[.024,.009,.008]],'plain',.83,5)
+   fringe.position.set(s*.058,.028,.069-.02*j);fringe.rotation.z=s*.64
+  }
   h.oval(head,mask,s*.034,.042,.08,.027,.03,.025,'plain')
   if(coarse)h.oval(head,0xffa21a,s*.05,.046,.112,.017,.016,.016,'light');h.oval(head,0xffa21a,s*.036,.044,.098,.017,.018,.013,'light');h.oval(head,0x120d06,s*.037,.044,.11,.007,.009,.005,'plain')
   const ear=h.oval(head,white,s*.07,.108,-.012,.032,.05,.017,'plain');ear.rotation.z=-s*.5;const inner=h.oval(head,furDark,s*.07,.105,.002,.018,.032,.012,'plain');inner.rotation.z=-s*.5

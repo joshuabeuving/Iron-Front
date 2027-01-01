@@ -60,6 +60,7 @@ export function chameleon(g,kit,h,group){
  const ridge=lengthwise(head,deep,[[-.17,.03,.02,-.13],[-.08,.09,.045,-.125],[.05,.085,.04,-.15],[.14,.02,.015,-.15]]);ridge.name='ridge'
  for(let j=0;j<3;j++)spine(head,.17-.005*j,.05-.085*j,.085+.02*j,.7)
  for(const s of sides){
+  for(let n=0;n<7;n++)h.oval(head,n%2?0x27ad67:0xf59834,s*(.16-.006*n),-.023+.012*Math.sin(n),.126+.029*n,.016,.018,.024)
   const brow=h.oval(head,deep,s*.125,.145,.135,.05,.028,.095,'scales');brow.rotation.set(.12,-s*.22,-s*.35)
   h.oval(head,deep,s*.05,.052,.42,.02,.016,.026,'plain');h.oval(head,ink,s*.056,.058,.437,.009,.008,.011,'plain')
   h.oval(head,moss,s*.15,-.02,.07,.055,.075,.09,'scales')
