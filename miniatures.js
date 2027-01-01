@@ -559,7 +559,7 @@ export function miniature(i,s,faction,name,appearance,terrain,ultra){
  else if(mounted(kit))cavalry(g,kit,appearance,h)
  else if(foot({i}))infantry(g,kit,appearance,h)
  else{
-  const model=i===7||i===11||i===LEVIATHAN||i===CARRIER?group(g,'chassis',0,0,0,true):g
+  const model=i===6||i===7||i===11||i===LEVIATHAN||i===CARRIER?group(g,'chassis',0,0,0,true):g
   if(i===LEVIATHAN)leviathan(model,kit)
   else if(i===CARRIER)assaultCarrier(model,kit)
   else vehicle(model,i,kit)
@@ -598,6 +598,10 @@ export function miniature(i,s,faction,name,appearance,terrain,ultra){
    const foam=new T.Mesh(new T.RingGeometry(.58+n*.074,.61+n*.074,20,1,-1,.99),new T.MeshBasicMaterial({color:0xe4faf7,transparent:true,opacity:.66-.18*n,depthWrite:false,side:T.DoubleSide}))
    foam.rotation.x=Math.PI/2;foam.scale.set(s,1.9,1);wake.add(foam)
   }
+  const bow=new T.Mesh(new T.RingGeometry(.53,.587,24,1,Math.PI*1.08,Math.PI*.84),
+   new T.MeshBasicMaterial({color:0xc0fbff,transparent:true,opacity:.5,depthWrite:false,side:T.DoubleSide}))
+  bow.rotation.x=-Math.PI/2;bow.position.z=.83;bow.scale.x=i===11?1:1.26;bow.raycast=()=>{}
+  wake.add(bow)
   wake.visible=false
  }
  return g
