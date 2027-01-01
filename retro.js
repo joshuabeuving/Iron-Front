@@ -65,12 +65,31 @@ class Voxels{
  }
  geometry(speckle=.09){
   const s=this.size,pos=[],norm=[],color=[],index=[],open=this.outside()||((x,y,z)=>!this.cells.has(keyOf(x,y,z)))
-  for(const [x,y,z,r,g,b] of this.cells.values()){
-   const f=1-speckle/2+speckle*hash(x+y*3.1,z,y)
-   for(const [a,h,c,corners] of sides){
-    if(!open(x+a,y+h,z+c))continue
-    const first=pos.length/3
-    for(const p of corners){pos.push((x+p[0])*s,(y+p[1])*s,(z+p[2])*s);norm.push(a,h,c);color.push(r*f,g*f,b*f)}
+  // Merge rectangles only on the same exposed plane with identical paint.
+  // Never simplify silhouettes, holes, seams between joints or isolated details.
+  for(const [a,h,c,corners] of sides){
+   const u=corners[1].map((v,i)=>v-corners[0][i]),v=corners[3].map((v,i)=>v-corners[0][i])
+   const step=([x,y,z])=>x*ROW*ROW+y*ROW+z
+   const du=step(u),dv=step(v),seen=new Set()
+   for(const [key,[x,y,z,r,g,b]] of this.cells){
+    if(seen.has(key)||!open(x+a,y+h,z+c))continue
+    const compatible=k=>{
+     const cell=this.cells.get(k)
+     return cell&&cell[3]===r&&cell[4]===g&&cell[5]===b&&!seen.has(k)&&open(cell[0]+a,cell[1]+h,cell[2]+c)
+    }
+    let w=1,d=1
+    while(compatible(key+w*du))w++
+    rows:while(true){
+     for(let i=0;i<w;i++)if(!compatible(key+i*du+d*dv))break rows
+     d++
+    }
+    for(let i=0;i<w;i++)for(let j=0;j<d;j++)seen.add(key+i*du+j*dv)
+    const f=1-speckle/2+speckle*hash(x+y*3.1,z,y),first=pos.length/3
+    for(let i=0;i<4;i++){
+     const p=corners[i],W=i===1||i===2?w-1:0,D=i>=2?d-1:0
+     pos.push((x+p[0]+u[0]*W+v[0]*D)*s,(y+p[1]+u[1]*W+v[1]*D)*s,(z+p[2]+u[2]*W+v[2]*D)*s)
+     norm.push(a,h,c);color.push(r*f,g*f,b*f)
+    }
     index.push(first,first+1,first+2,first,first+2,first+3)
    }
   }
@@ -100,7 +119,7 @@ export function voxelUnit(root,kit){
  const joints=[root],paint=new T.MeshLambertMaterial({vertexColors:true})
  root.traverse(o=>{if(o.userData.joint)joints.push(o)})
  const size=[6,7,11,23,25].includes(kit.i)?.044:kit.i===29?.024:.037
- const id=[kit.i,kit.s,kit.name,kit.faction,kit.terrain,!!kit.wreck,JSON.stringify(kit.look||'')].join()
+ const id=[kit.i,kit.ultra,kit.s,kit.name,kit.faction,kit.terrain,!!kit.wreck,JSON.stringify(kit.look||'')].join()
  const team=new T.Color(kit.s?0xd8160f:0x1557e8),c=new T.Color(),painted=!wild.has(kit.i)&&kit.s<2
  joints.forEach((joint,n)=>{
   const parts=[]
@@ -127,7 +146,19 @@ export function voxelUnit(root,kit){
     if(vox.mottled=f==='scales')c.multiply(new T.Color(.55,1.5,.5))
     trace(vox,p.geometry,m.multiplyMatrices(inverse,p.matrixWorld),near(c.r,.012,1),near(c.g,.012,1),near(c.b,.014,1))
    }
-   geo=vox.geometry(.14)
+   // Ink eyes on the frontmost existing skin cells. Thin face details can be
+   // sub-pixel in this style. Keep goggles and opaque visors intact.
+   if(joint.name==='neck'&&joint.getObjectByName('head')){
+    for(const x of [-2,1]){
+     for(let z=4;z>=1;z--){
+      const pixel=vox.cells.get(keyOf(x,0,z))
+      if(!pixel)continue
+      if(pixel[3]>pixel[4]&&pixel[4]>pixel[5])vox.set(x,0,z,.022,.015,.013,-1)
+      break
+     }
+    }
+   }
+   geo=vox.geometry(.105)
    // Random kit makes many variants. Forget the oldest in a long session.
    if(kitbag.size>700)kitbag.delete(kitbag.keys().next().value)
    kitbag.set(key,geo)
@@ -164,7 +195,8 @@ export function blocky(root,size=.075){
   const key=[geo.parameters?geo.type+JSON.stringify(geo.parameters):geo.uuid,...s.toArray().map(v=>v.toFixed(3)),smallest].join()
   if(!blocks.has(key)){
    const v=new Voxels(smallest);trace(v,geo,new T.Matrix4().makeScale(s.x,s.y,s.z),1,1,1)
-   const g=v.geometry(.2);g.scale(1/s.x,1/s.y,1/s.z);blocks.set(key,g)
+   const g=v.geometry(.2);g.scale(1/s.x,1/s.y,1/s.z);if(blocks.size>=400)blocks.delete(blocks.keys().next().value)
+   blocks.set(key,g)
   }
   o.geometry=blocks.get(key);o.userData.voxel=true
   Object.assign(mat,{vertexColors:true,map:null,normalMap:null,bumpMap:null,roughness:1,metalness:0,needsUpdate:true})

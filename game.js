@@ -46,7 +46,7 @@ let element=null,blaze=null,whip=null
 let auraMarks=null,auraKey=''
 let splitTargets=[], unloading=null, deploying=null, aiNaval=false
 const graphics=document.getElementById('graphics')
-if(!headless)try{graphics.value=localStorage.getItem('ironFront.quality')==='balanced'?'balanced':'ultra'}catch{}
+if(!headless)try{const detail=localStorage.getItem('ironFront.quality');graphics.value=['balanced','low'].includes(detail)?detail:'ultra'}catch{}
 const styleToggle=headless?null:document.getElementById('styleToggle')
 function setStyle(retro){
  if(headless)return
@@ -143,7 +143,13 @@ function build(){
  ultra=graphics.value==='ultra'
  const mobile=innerWidth<800
  const retro=!headless&&look.retro
- renderer.setPixelRatio(retro?(mobile?(ultra?1:.75):ultra?.75:.5):Math.min(devicePixelRatio,ultra?(mobile?1.4:1.75):1))
+ const low=graphics.value==='low'
+ if(!headless){
+  renderer.shadowMap.enabled=!low
+  renderer.shadowMap.autoUpdate=false
+  renderer.shadowMap.needsUpdate=true
+ }
+ renderer.setPixelRatio(low?(retro?.5:.8):retro?(mobile?(ultra?1:.75):ultra?.75:.5):Math.min(devicePixelRatio,ultra?(mobile?1.4:1.75):1))
  if(!headless)renderer.domElement.style.imageRendering=retro?'pixelated':''
  const shadowResolution=ultra?(mobile?1024:2048):512
  if(sun.shadow.mapSize.x!==shadowResolution){
@@ -379,8 +385,20 @@ $('compass').onclick=()=>{angle=panX=panY=panZ=0;zoom=1.5;cam()};function cam(){
  tickCloud(world,tm);windClock.value=quiet?0:tm;if(flowTexture)flowTexture.offset.set(tm*.008,tm*.045);for(let j=0;j<(fallStreams||[]).length;j++)fallStreams[j].material.opacity=.48+.22*Math.sin(tm*7+j*1.7);for(const e of effects)if(e.kind==='radiation')e.g.children[0].material.opacity=.48+.22*Math.sin(performance.now()/250);renderHealthBars();renderCombatFeedback();if(setup||finished)return;for(const u of units)if(u.i===8&&u.g.visible){
   for(const part of u.g.children)if(part.name==='rotor')part.rotation.y=tm*31
  }
- if(rotor)rotor.rotation.z=performance.now()*.00045;draw()});
-function draw(){look.retro?present(renderer,scene,camera):renderer.render(scene,camera)}
+ if(rotor)rotor.rotation.z=performance.now()*.00045
+ if(!quiet&&Math.floor(tm*4)!==lastShadowTick){lastShadowTick=Math.floor(tm*4);shadowsDue=true}
+ draw()});
+// The sun stays in world space. Camera motion alone never requires a shadow pass.
+var shadowsDue,lastCasters,lastShadowTick
+function draw(){
+ if(renderer.shadowMap.enabled){
+  const casters=units.map(u=>u.g.visible?u.uid+'@'+u.g.position.x+','+u.g.position.z:'-').join('|')
+  if(lastCasters!==casters||shadowsDue){
+   renderer.shadowMap.needsUpdate=true
+   lastCasters=casters;shadowsDue=false
+  }
+ }
+ look.retro?present(renderer,scene,camera):renderer.render(scene,camera)}
 function scheduleAI(){clearTimeout(aiTimer);if(mode!=='solo'||setup||finished||phase===2||side!==1)return;choosePosture();let pending=units.filter(u=>u.s===1&&u.hp>0&&!u.carrier&&!u.used).sort((a,b)=>aiOrder(a)-aiOrder(b));function step(){if(mode!=='solo'||setup||finished||phase===2||side!==1)return;if(units.some(u=>u.travel)){aiTimer=setTimeout(step,100);return}if(phase===0)for(const a of aiFriends())if(a.deployOnArrival){
   a.deployOnArrival=false;aiUnload(a,pending)
  }
@@ -694,7 +712,7 @@ if(pacificPanel(selected)||mountainPanel(selected)||expansionPanel(selected)){
  }
  abilityButtons(selected)
  if(selected.i===2&&phase===1&&!selected.used){let b=document.createElement('button');b.textContent='Clear nearby obstacle';b.onclick=()=>{if(requesting())return requestOrder('clear',selected);clearObstacle(selected);update();sync()};panel.append(b)}};
-const boardUpdate=update;update=function(){boardUpdate();if(headless)return;lemurColours();islandPanel();malagasyPanel()}
+const boardUpdate=update;update=function(){boardUpdate();if(headless)return;shadowsDue=true;lemurColours();islandPanel();malagasyPanel()}
 update();
 
 let diceHold=0
