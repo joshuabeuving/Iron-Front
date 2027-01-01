@@ -1,5 +1,5 @@
 import {burst as flecks,tickCloud} from './field-effects.js'
-import {trainHull,impulse,breathe,quiet} from './performance-art.js'
+import {studioFrame,trainHull,impulse,breathe,quiet} from './performance-art.js'
 import {daylight} from './art-direction.js'
 import {YETI,SHARK,CROC,GAGGLE,BEAR,ANACONDA,MOA,wild,wildBeat,wildBriefs,strikeDamage,habitats,nativeText,natives,beat,fauna,wildlifeSetting,savedFauna,isAnaconda,landReach,waterReach} from './wildlife.js'
 import {steppeHex,gobi,MN,RIDER,GHOST,SNAKE,WOLF,WORM,STEPPE,acceptsBuff,mounted,warlord,hunter,balance as mb} from './steppe.js'
@@ -1144,7 +1144,7 @@ function interactivePreview(i,side,faction,name){
  previewAngles??=new Map()
  const key=[i,side,faction].join(':')
  const wrap=document.createElement('div'),canvas=document.createElement('canvas'),hint=document.createElement('div')
- wrap.style.cssText='background:radial-gradient(ellipse at 50% 42%,#48544c,#17201d 81%);border-radius:8px;margin:8px 0;overflow:hidden'
+ wrap.style.cssText='background:radial-gradient(ellipse 32% 5% at 50% 78%,#090f13a8,transparent),radial-gradient(ellipse at 50% 45%,#627479,#283639 67%,#152024);border-radius:8px;margin:8px 0;overflow:hidden'
  canvas.width=480;canvas.height=400
  canvas.style.cssText='display:block;width:100%;height:174px;object-fit:contain;touch-action:pan-y;cursor:grab'
  canvas.setAttribute('aria-label',name+' — drag horizontally to rotate');canvas.tabIndex=0
@@ -1164,19 +1164,33 @@ function interactivePreview(i,side,faction,name){
  const keyLight=new T.DirectionalLight(0xffead1,3.35),rim=new T.DirectionalLight(0xbadfff,3.1)
  keyLight.position.set(-2.5,4,3.7);rim.position.set(1,2,-3)
  studio.add(keyLight,rim)
- const bounds=new T.Box3().setFromObject(u.g),center=bounds.getCenter(new T.Vector3())
- const radius=ship({i})||i===CARRIER?1.2:i===11?1.18:i===6?.934:i===7?.785:i===8?.98:Math.max(.705,center.y*1.14)
- center.x=center.z=0
+ const elevation=i===6||i===11||ship({i})?2.36:i===7?1.49:1.04
+ const {radius,center}=studioFrame(T,u.g,elevation)
  const cam=new T.OrthographicCamera(-radius*1.2,radius*1.2,radius,-radius,.01,50)
- cam.position.copy(center).add(new T.Vector3(0,i===6||i===11||ship({i})?2.36:i===7?1.49:1.04,4.6));cam.lookAt(center)
+ cam.position.copy(center).add(new T.Vector3(0,elevation,4.6));cam.lookAt(center)
  function draw(){
   frame=0;u.g.rotation.y=-angle
+  breathe(u,performance.now()/1000)
   previewRenderer.render(studio,cam)
   ctx.clearRect(0,0,480,400);ctx.imageSmoothingEnabled=!look.retro;ctx.drawImage(previewRenderer.domElement,0,0,480,400)
  }
+ // Animate just the inspected card. The shared renderer stays idle off screen.
+ let idle
+ function stopIdle(){clearInterval(idle);idle=undefined}
+ function inspect(){
+  if(quiet||idle||!u.g.getObjectByName('torso'))return
+  idle=setInterval(()=>{
+   if(!wrap.isConnected||document.hidden||$('builder').hidden)return stopIdle()
+   if(!frame)frame=requestAnimationFrame(draw)
+  },80)
+ }
+ canvas.addEventListener('pointerenter',inspect)
+ canvas.addEventListener('pointerleave',stopIdle)
+ canvas.addEventListener('focus',inspect)
+ canvas.addEventListener('blur',stopIdle)
  const release=new MutationObserver(()=>{
   if(wrap.isConnected&&!$('builder').hidden)return
-  release.disconnect();cancelAnimationFrame(frame)
+  stopIdle();release.disconnect();cancelAnimationFrame(frame)
   u.g.traverse(o=>{o.geometry?.dispose();o.material?.dispose()})
  })
  release.observe($('builder'),{attributes:true,attributeFilter:['hidden'],childList:true,subtree:true})

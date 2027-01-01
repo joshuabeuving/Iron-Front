@@ -53,3 +53,25 @@ export function breathe(u,time){
  }
  if(r.slide)r.slide.position.z=-.17*recoil
 }
+
+// A swept cylinder covers every yaw, including protruding barrels and wings.
+// Work once per card, never per drag event.
+export function studioFrame(T,root,elevation){
+ root.updateMatrixWorld(true)
+ const point=new T.Vector3(),transform=new T.Matrix4(),inverse=root.matrixWorld.clone().invert()
+ const sin=elevation/Math.hypot(elevation,4.6),cos=4.6/Math.hypot(elevation,4.6)
+ let width=0,lo=Infinity,hi=-Infinity
+ root.traverseVisible(o=>{
+  const vertices=o.geometry?.attributes.position
+  if(!vertices)return
+  transform.multiplyMatrices(inverse,o.matrixWorld)
+  for(let n=0;n<vertices.count;n++){
+   point.fromBufferAttribute(vertices,n).applyMatrix4(transform)
+   const r=Math.hypot(point.x,point.z)
+   width=Math.max(width,r)
+   hi=Math.max(hi,point.y*cos+r*sin)
+   lo=Math.min(lo,point.y*cos-r*sin)
+  }
+ })
+ return {radius:Math.max(width/1.2,(hi-lo)/2,.28)*1.085,center:new T.Vector3(0,(lo+hi)/(2*cos),0)}
+}
