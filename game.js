@@ -22,7 +22,7 @@ import {defs,types,stats,skillsFor,legalTarget,seats,names,unitStats,unitCost,av
 import {miniature,wreckModel,gallop} from './miniatures.js'
 import * as T from 'three';
 import {look,lens,present,blocky,pixels,pictures} from './retro.js'
-import {waterways,surface,groundType,paintGround,plant,clearScenery,outskirts,keepTexture} from './environment.js'
+import {windClock,joinery,waterways,surface,groundType,paintGround,plant,clearScenery,outskirts,keepTexture} from './environment.js'
 // Each server request gets its own rules instance. Rendering is optional.
 export function createGame(platform){
 const headless=!!platform
@@ -373,7 +373,7 @@ $('compass').onclick=()=>{angle=panX=panY=panZ=0;zoom=1.5;cam()};function cam(){
   camera.fov=42;camera.near=.1;camera.far=150
   camera.position.set(panX+Math.sin(angle)*24*zoom,panY+25*zoom,panZ+Math.cos(angle)*24*zoom)
  }
- camera.updateProjectionMatrix();camera.lookAt(panX,panY,panZ)}$('rotate').onclick=()=>{angle+=Math.PI/3;cam()};$('next').onclick=()=>{if(mode==='solo'&&side===1)return;if(mode==='online'&&(!conn?.open||side!==role))return;next()};$('start').onclick=reset;$('map').onchange=reset;$('f1').onchange=reset;$('f2').onchange=reset;window.addEventListener('resize',resize);if(!headless){resize();reset()}renderer.setAnimationLoop(()=>{let tm=performance.now()*.001;animateExpansion(tm);animatePacific(tm);animateNaval(tm);animateMadagascar(tm);animateToa(tm);animateMalagasy(tm);if(flowTexture)flowTexture.offset.set(tm*.008,tm*.045);for(let j=0;j<(fallStreams||[]).length;j++)fallStreams[j].material.opacity=.48+.22*Math.sin(tm*7+j*1.7);for(const e of effects)if(e.kind==='radiation')e.g.children[0].material.opacity=.48+.22*Math.sin(performance.now()/250);renderHealthBars();renderCombatFeedback();if(setup||finished)return;for(const u of units)if(u.i===8&&u.g.visible){
+ camera.updateProjectionMatrix();camera.lookAt(panX,panY,panZ)}$('rotate').onclick=()=>{angle+=Math.PI/3;cam()};$('next').onclick=()=>{if(mode==='solo'&&side===1)return;if(mode==='online'&&(!conn?.open||side!==role))return;next()};$('start').onclick=reset;$('map').onchange=reset;$('f1').onchange=reset;$('f2').onchange=reset;window.addEventListener('resize',resize);if(!headless){resize();reset()}renderer.setAnimationLoop(()=>{let tm=performance.now()*.001;animateExpansion(tm);animatePacific(tm);animateNaval(tm);animateMadagascar(tm);animateToa(tm);animateMalagasy(tm);windClock.value=tm;if(flowTexture)flowTexture.offset.set(tm*.008,tm*.045);for(let j=0;j<(fallStreams||[]).length;j++)fallStreams[j].material.opacity=.48+.22*Math.sin(tm*7+j*1.7);for(const e of effects)if(e.kind==='radiation')e.g.children[0].material.opacity=.48+.22*Math.sin(performance.now()/250);renderHealthBars();renderCombatFeedback();if(setup||finished)return;for(const u of units)if(u.i===8&&u.g.visible){
   for(const part of u.g.children)if(part.name==='rotor')part.rotation.y=tm*31
  }
  if(rotor)rotor.rotation.z=performance.now()*.00045;draw()});
@@ -941,6 +941,7 @@ function amazonHouse(t,barn=false){let start=world.children.length;t.houseHP=2;l
   }
  }
 }
+if(!headless&&!look.retro)joinery(world,x,z,h,barn)
 t.houseMeshes=world.children.slice(start);for(const m of t.houseMeshes)m.userData.tile=t;t.houseBars=[];for(let j=0;j<2;j++){let b=mesh(new T.BoxGeometry(.37,.08,.13),0x73bd65,x+(j-.5)*.4,h+.65,z);b.userData.tile=t;t.houseBars.push(b)}let ring=mesh(new T.TorusGeometry(.78,.045,8,32),0x3979bd,x,.045,z);ring.rotation.x=Math.PI/2;ring.visible=false;ring.userData.tile=t;t.houseRing=ring;fortifyHouse(t,h,roof);}
 function amazonFalls(t){let {x,z}=t;for(let j=0;j<4;j++){let a=mesh(new T.IcosahedronGeometry(.85,1),0x59645b,x+(j-1.5)*.43,1.05,z-.7);a.scale.set(.7,1.7,.7)}let water=mesh(new T.BoxGeometry(1.45,2.1,.10),0x9bded9,x,1.05,z-.13);water.material.transparent=true;water.material.opacity=.8;for(let j=0;j<7;j++){let stream=mesh(new T.BoxGeometry(.08,1.95,.035),0xd6f4ed,x+(j-3)*.2,1.02,z-.06);stream.material.transparent=true;stream.material.opacity=.65;fallStreams.push(stream)}for(let j=0;j<8;j++){let foam=mesh(new T.SphereGeometry(.19,8,6),0xd9f4e9,x+(rand(j,t.q)-.5)*1.5,.12,z+rand(j,5)*.55);foam.scale.set(1.5,.4,1)}}
 

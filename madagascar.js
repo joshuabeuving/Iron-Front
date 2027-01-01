@@ -111,6 +111,10 @@ const equipment={
   rod([0,0,0],[0,.08,0],.86,0x8c8577)
   rod([0,.08,0],[0,1.12-low*.15,0],.74,cream);rod([0,1.12-low*.15,0],[0,1.26-low*.15,0],.74,0xb9b29c,undefined,.12)
   for(const y of [.34,.68,1.02-low*.1])rod([0,y,0],[0,y+.03,0],.755,rust)
+  const top=1.28-low*.15
+  rod([0,top-.09,0],[0,top+.043,0],.18,steelC)
+  rod([0,top+.036,0],[0,top+.06,0],.21,yellow)
+  rod([0,top,.09],[0,top,.62],.036,rust)
   // Spiral stair and level gauge
   for(let j=0;j<11;j++){const a=j*.24;box(.17,.025,.09,.8*Math.cos(a),.14+j*.085,.8*Math.sin(a),yellow).rotation.y=-a}
   box(.34,.2,.03,.02,.66,.74,redC);box(.05,.8,.05,-.45,.5,.6,steelC)
@@ -191,6 +195,7 @@ export function barrelModel(t,rand){
   const d=new T.Group();d.position.set(x,y,z);d.rotation.z=tilt;d.rotation.y=rand(t.q,t.r,Math.round(x*50))*3;g.add(d)
   rod([0,0,0],[0,.5,0],.17,c,d)
   for(const h of [.02,.17,.33,.48])rod([0,h-.012,0],[0,h+.012,0],.183,h===.02||h===.48?darkC:c,d)
+  rod([0,.414,0],[0,.451,0],.176,yellow,d)
   rod([.07,.5,0],[.07,.52,0],.03,darkC,d)
   for(const s of [-1,1]){const m=put(new T.CircleGeometry(.075,3),yellow,0,.25,s*.176,d);m.rotation.y=s>0?0:Math.PI;m.rotation.z=Math.PI/2}
  }
@@ -220,6 +225,13 @@ export function tankerModel(cells){
  const z=-L*.36
  box(1.02,.5,.62,0,.78,z,white);box(.86,.3,.5,0,1.18,z,white);box(1.24,.08,.34,0,1.38,z+.08,white);box(.88,.12,.03,0,1.2,z+.26,0x20383f);box(1,.1,.03,0,.86,z+.32,0x20383f)
  rod([.2,1.35,z-.34],[.2,1.86,z-.34],.13,redC);rod([.2,1.74,z-.34],[.2,1.8,z-.34],.135,darkC);rod([-.2,1.4,z],[-.2,1.95,z],.02,steelC);box(.3,.03,.03,-.2,1.85,z,steelC)
+ for(const s of [-1,1]){
+  rod([s*.591,.72,-L*.31],[s*.591,.72,L*.29],.018,cream)
+  for(let j=0;j<6;j++){
+   const h=L*(-.31+j*.12)
+   rod([s*.591,.52,h],[s*.591,.72,h],.016,yellow)
+  }
+ }
  // Cargo deck: tank domes, pipe run and loading crane
  for(let j=0;j<4;j++){const at=z+.78+j*L*.145;for(const s of [-1,1])rod([s*.36,.52,at],[s*.36,.6,at],.2,j%2?cream:steelC);box(1.2,.03,.05,0,.57,at+.2,yellow)}
  for(const x of [-.07,.07])rod([x,.62,z+.4],[x,.62,L*.38],.035,x<0?rust:cream)

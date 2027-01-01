@@ -172,17 +172,23 @@ export function clearScenery(t){
 }
 export function plant(world,tiles,map,ultra,rand,width){
  if(look.retro)return retroPlant(world,tiles,map,rand)
- const trunks=[],crowns=[],branches=[],shrubs=[],blades=[],stones=[],pine=map==='snow'||map==='highlands',tropical=map==='amazon'||map==='madagascar',dry=map==='fort'||map==='steppe'
+ weather(world,map,ultra,rand)
+ const shade=[],trunks=[],crowns=[],branches=[],shrubs=[],blades=[],stones=[],pine=map==='snow'||map==='highlands',tropical=map==='amazon'||map==='madagascar',dry=map==='fort'||map==='steppe'
  for(const t of tiles){
   const {q,r,x,z}=t
   const rng=i=>rand(q,r,200+i)
+  if(!t.water&&(t.rock||t.tree||t.bush)){
+   const size=t.bush?1.54:2.26
+   shade.push([t,x,.009,z,size,size,1,-Math.PI/2,0,0,0x302a22])
+  }
   if(t.tree){
    const h=(pine?2.45:tropical?2.22:1.9)*(.84+.35*rng(0))
    trunks.push([t,x,h*.43,z,.108,h*.86,.108,0,0,0,0x64503b])
    if(!pine){
-    for(let i=0;i<9;i++){
-     let a=2.4*i,radius=.18+.29*rng(i+44),w=.33+.22*rng(i+70)
-     crowns.push([t,x+radius*Math.sin(a),h*(.62+.31*rng(i+8)),z+radius*Math.cos(a),w,w*.94,w,.12,a,.33,
+    for(let i=0;i<(ultra?7:5);i++){
+     let a=2.4*i+rng(6)*6,radius=.16+.32*rng(i+44),w=.32+.2*rng(i+70)
+     if(i<3)trunks.push([t,x+.16*Math.sin(a),h*.51,z+.16*Math.cos(a),.045,h*.43,.045,.47,a,0,0x735237])
+     crowns.push([t,x+radius*Math.sin(a),h*(.62+.31*rng(i+8)),z+radius*Math.cos(a),w,w*(dry?.62:.87),w,.12,a,.33,
       tropical?[0x416f33,0x598d3a,0x275437][i%3]:[0x4a702f,0x728a34,0x5a7825][i%3]])
     }
    }
@@ -216,6 +222,11 @@ export function plant(world,tiles,map,ultra,rand,width){
    if(map!=='snow'&&(bank||rng(i+34)>.48))blades.push([null,x+dx,.045,z+dz,.17,bank?.36:.145,.17,.22,i,.06,dry?0xcfaa5c:i%2?0x829e3f:0x496432])
   }
  }
+ scatter(world,new T.PlaneGeometry(),new T.ShaderMaterial({
+  transparent:true,depthWrite:false,
+  vertexShader:`varying vec2 v;void main(){v=uv-.5;gl_Position=projectionMatrix*modelViewMatrix*instanceMatrix*vec4(position,1.);}`,
+  fragmentShader:`varying vec2 v;void main(){gl_FragColor=vec4(.04,.029,.012,.39*(1.-smoothstep(.05,.5,length(v))));}`
+ }),shade,false)
  const crown=new T.IcosahedronGeometry(1,1),p=crown.attributes.position
  for(let k=0;k<p.count;k++){
   const f=.85+.29*rand(Math.round(100*p.getX(k)),Math.round(100*p.getY(k)))
@@ -226,6 +237,11 @@ export function plant(world,tiles,map,ultra,rand,width){
  const leaves=()=>{
   const mat=new T.MeshStandardMaterial({side:T.DoubleSide,map:foliageMap(pine),alphaTest:.39,roughness:.89})
   mat.onBeforeCompile=shader=>{
+   shader.uniforms.wind=windClock
+   shader.vertexShader='uniform float wind;\n'+shader.vertexShader.replace('#include <begin_vertex>',`
+    #include <begin_vertex>
+    transformed.x+=.028*uv.y*sin(wind*1.6+instanceMatrix[3].x*.7+instanceMatrix[3].z*.56);
+   `)
    shader.fragmentShader=shader.fragmentShader.replace('#include <normal_fragment_begin>',`
     #include <normal_fragment_begin>
     normal=normalize(normal*.36+mat3(viewMatrix)*vec3(0.,.85,0.));
@@ -234,8 +250,8 @@ export function plant(world,tiles,map,ultra,rand,width){
   return mat
  }
  scatter(world,new T.CylinderGeometry(.46,1,1,7),new T.MeshStandardMaterial(),trunks)
- scatter(world,new T.PlaneGeometry(),leaves(),branches)
- scatter(world,new T.PlaneGeometry(),leaves(),shrubs)
+ scatter(world,new T.PlaneGeometry(),leaves(),branches,pine||ultra)
+ scatter(world,new T.PlaneGeometry(),leaves(),shrubs,false)
  scatter(world,new T.DodecahedronGeometry(1),new T.MeshStandardMaterial(),stones,false)
  const tuft=new T.BufferGeometry(),vertices=[]
  for(let i=0;i<7;i++){
@@ -301,4 +317,65 @@ export function waterways(world,tiles,map,flow,rand,width){
   const river=new T.Mesh(geo,mat)
   river.receiveShadow=true;river.raycast=()=>{};world.add(river)
  }
+}
+
+// One clock for all instances. Motion stays on the GPU and never moves a tile.
+export const windClock={value:0}
+function weather(world,map,ultra,rand){
+ const snow=map==='snow'
+ if(!snow&&map!=='steppe')return
+ const positions=[]
+ for(let j=0;j<(ultra?950:380);j++)positions.push((rand(j,7)-.5)*64,rand(j,11)*8,(rand(j,17)-.5)*44)
+ const geo=new T.BufferGeometry()
+ geo.setAttribute('position',new T.Float32BufferAttribute(positions,3))
+ const m=new T.ShaderMaterial({
+  transparent:true,depthWrite:false,uniforms:{clock:windClock,snow:{value:snow}},
+  vertexShader:`uniform float clock; uniform bool snow;
+   void main(){
+    vec3 p=position;
+    p.x=mod(p.x+32.+clock*(snow?.3:1.75),64.)-32.;
+    p.y=snow?mod(p.y-clock*.82,8.):.1+p.y*.19;
+    p.z+=.52*sin(clock+position.x);
+    vec4 q=modelViewMatrix*vec4(p,1.);
+    gl_Position=projectionMatrix*q;
+    gl_PointSize=clamp((snow?30.:90.)/-q.z,1.,7.);
+   }`,
+  fragmentShader:`uniform bool snow;
+   void main(){
+    float fade=1.-smoothstep(.0,.5,length(gl_PointCoord-.5));
+    gl_FragColor=snow?vec4(.94,.98,1.,fade*.78):vec4(1.,.84,.56,fade*.25);
+   }`
+ })
+ const specks=new T.Points(geo,m);specks.raycast=()=>{};world.add(specks)
+}
+
+// One vertex-coloured draw per destructible house, including the back facade.
+export function joinery(world,x,z,h,barn){
+ const template=new T.BoxGeometry().toNonIndexed(),p=template.attributes.position
+ const vertices=[],colors=[]
+ function beam(dx,y,dz,w,H,d,tint){
+  const c=new T.Color(tint)
+  for(let i=0;i<p.count;i++){
+   vertices.push(dx+p.getX(i)*w,y+p.getY(i)*H,dz+p.getZ(i)*d)
+   colors.push(c.r,c.g,c.b)
+  }
+ }
+ const timber=barn?0xe5cc98:0x684627
+ beam(0,.073,0,1.43,.144,1.43,0x645c4c)
+ for(const s of [-1,1]){
+  beam(s*.635,h/2,-.68,.083,h,.06,timber)
+  beam(s*.36,h*.56,-.68,.33,.31,.05,0x25383f)
+  beam(s*.36,h*.56,-.72,.035,.33,.045,0xe3cd9c)
+  beam(s*.36,h*.56-.18,-.71,.42,.048,.12,timber)
+  beam(s*.36,h*.56+.18,-.71,.42,.045,.12,timber)
+  if(!barn)beam(s*.42,h*.66,.719,.023,.26,.025,0xf2dda4)
+ }
+ beam(0,h,-.7,1.55,.09,.13,timber)
+ beam(0,.53,.74,.39,.066,.26,timber)
+ if(!barn)beam(0,.06,.795,.43,.12,.19,0xa38b6c)
+ const geo=new T.BufferGeometry()
+ for(const [key,data] of [['position',vertices],['color',colors]])geo.setAttribute(key,new T.Float32BufferAttribute(data,3))
+ template.dispose();geo.computeVertexNormals()
+ const part=new T.Mesh(geo,new T.MeshStandardMaterial({vertexColors:true,roughness:.92}))
+ part.position.set(x,0,z);part.receiveShadow=true;world.add(part)
 }

@@ -64,6 +64,8 @@ export function lagoon(world,tiles,rand,ultra,map=PACIFIC,beyond=[]){
    vec3 col=mix(vec3(.004,.064,.125),vec3(.008,.42,.415),clamp(k*1.72+.115*reef+.11,0.,1.));
    col+=vec3(.33,.31,.23)*smoothstep(.31,.9,k+.04*rip);
    col+=.008*rip+.125*smoothstep(1.27,1.63,rip);
+   float crest=k+.032*rip+.018*sin(t*3.);
+   col+=vec3(.33,.45,.43)*(1.-smoothstep(.0,.075,abs(crest-.56)))*(.6+.22*rip);
    col+=.21*smoothstep(.57,.84,k+.14*rip+.08*sin(t*4.));
    gl_FragColor=vec4(col,1.);
    #include <tonemapping_fragment>
@@ -127,6 +129,10 @@ export function bunkerModel(t,entry,ultra){
   box(s*.31,.42,.65,.062,.61,.082,0x463727)
   for(let j=0;j<4;j++)box(s*(.19+j*.15),.902,-.37,.13,.083,.32,0x7d7756).rotation.y=.04*j
  }
+ box(-.34,.919,.15,.44,.038,.34,0x343a34)
+ for(let i=0;i<5;i++)box(-.5+i*.08,.944,.15,.036,.034,.32,0x727963)
+ box(.35,.934,.2,.29,.06,.32,0x524e3f)
+ box(.35,.98,.2,.16,.038,.05,0xb7af8e)
  box(0,.19,.59,.56,.14,.12,0x181a18)
  box(0,.697,.65,.67,.061,.05,0xffcf53)
  for(let j=0;j<3;j++)box(0,.036,.75+.124*j,.6-.09*j,.04,.109,j%2?0xefbc43:0x393e35)
@@ -142,6 +148,12 @@ export function sandModel(from,to,flat=false,ghost=false){
  g.position.set((from.x+to.x)/2,0,(from.z+to.z)/2)
  g.rotation.y=Math.atan2(to.x-from.x,to.z-from.z)
  const bag=new T.SphereGeometry(1,10,6)
+ const p=bag.attributes.position
+ for(let i=0;i<p.count;i++){
+  const x=p.getX(i),y=p.getY(i),z=p.getZ(i)
+  p.setXYZ(i,x,y*(1.17-.24*y*y)+.07*x,z*(1.08+.11*x))
+ }
+ bag.computeVertexNormals()
  const mat=new T.MeshStandardMaterial({color:ghost?0xeabc43:flat?0x89704a:0xb89c6d,roughness:.96})
  const seam=new T.MeshStandardMaterial({color:0x685338})
  const thread=new T.TorusGeometry(1,.027,4,16)

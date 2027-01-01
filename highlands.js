@@ -31,6 +31,14 @@ export function rockCluster(t,map,ultra,rand){
    p.setXYZ(n,x*f+y*.23,Math.min(y*f,.33+.17*x),z*f)
   }
   g.computeVertexNormals()
+  const colors=[]
+  for(let i=0;i<p.count;i++){
+   const y=p.getY(i),ridge=y+.04*Math.sin(16*y+p.getZ(i)*2)
+   const f=snow&&ridge>.14?1.75:.84+.29*y+.08*Math.cos(23*ridge)
+   colors.push(f,f,f)
+  }
+  material.vertexColors=true
+  g.setAttribute('color',new T.Float32BufferAttribute(colors,3))
   const m=new T.Mesh(g,material)
   m.castShadow=m.receiveShadow=true
   m.position.set((j-1.5)*.24,.24,(rand(q,r,j+8)-.5)*.45)
