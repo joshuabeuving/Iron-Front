@@ -30,6 +30,8 @@ export function surface(id,ultra){
  return {map:photo(id),normalMap:ultra?photo(id,true):null}
 }
 export function groundType(map,t){
+ if(map==='greece'&&t.water)return null
+ if(map==='greece'&&t.street)return 'cobblestone_floor_05'
  if(map==='steppe'&&gobi(t.q,t.r))return 'aerial_ground_rock'
  if(map==='madagascar'){
   if(t.water)return 'grass'

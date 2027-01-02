@@ -9,7 +9,7 @@ import {make} from './strategy.js'
 import {campaignAction,options,unique} from '../campaign.js'
 import {copy,at,fixed,stage,unit,send} from './ability-kit.js'
 
-const L='Leviathan',nations=['Russia','USA','New Zealand','Nepal','Mongolia','Solomon Islands','Madagascar']
+const L='Leviathan',nations=['Russia','USA','New Zealand','Nepal','Mongolia','Solomon Islands','Madagascar','Greece']
 // The Dutch canals run north to south at columns 9 and 25.
 const W=at(9,14)
 const move=(b,k,p,seat)=>send(b,{order:'move',id:unit(b,k).uid,at:at(p.q,p.r)},seat)
@@ -209,7 +209,7 @@ const tests={
   assert.equal(w.battle.units.filter(u=>u.i===LEVIATHAN&&u.campaignId===w.players[0].army[0].id).length,1)
  }
 },
-'all six factions share one rule set'(){
+'all factions share one rule set'(){
  const results=nations.map(f=>{
   const b=armed([['Tank',1,13,14]],[f,'Russia'])
   return JSON.stringify([unit(fixed(6,()=>shoot(b,1)),1).hp,unit(fixed(6,()=>cast(b,1,at(13))),1).hp,unit(cast(b,0,at(13)),1).frozen,unit(fixed(6,()=>cast(b,2,at(13))),1).hp,unit(b,0).max])

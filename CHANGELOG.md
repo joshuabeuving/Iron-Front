@@ -1,3 +1,10 @@
+# Iron Front v0.72 — Wrath of the Gods
+
+- Greece joins tactical play and World Dominance. Fight on Greek Island with Hoplite Commandos, Leonidas and Alexandra. Medusa guards the temple when neutral wildlife is enabled.
+- Units can move through flames and escape burning pockets. Select Kitana by tapping her burning hex. Fire still damages vulnerable units. Spartan Fury grants protection and increased basic damage.
+- New battlefield effects include permanent spear barriers, shield interception, combat sprints, kicks, EMP stuns, bleeding and petrification. Nearby medics can prevent blood loss.
+- See [release notes and balancing results](GREECE.md).
+
 # Iron Front v0.71 — Wildlife
 
 - One option on the battlefield screen, Wildlife ON or OFF, replaces the separate switches for the Yeti, crocodiles, Chameleon and Mongolia. It is on by default. Animals called by heroes are always available.

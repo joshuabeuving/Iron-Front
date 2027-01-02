@@ -10,7 +10,7 @@ const sql=await readFile('migrations/061_battles.sql','utf8')
 await db.exec(sql);await db.exec(sql)
 const call=service(cb=>db.transaction(cb))
 const tokens=[0,1,2].map(()=>randomBytes(32).toString('hex'))
-for(const pin of ['000','999']){
+for(const pin of ['000','999','072']){
  const request=(s,op,body={})=>call({pin,token:tokens[s],op,...body},pin)
  const seats=await Promise.all([0,1].map(s=>request(s,'join')))
  assert.deepEqual(seats.map(r=>r.seat).sort(),[0,1])
@@ -21,9 +21,11 @@ for(const pin of ['000','999']){
  assert.equal(row.seat,0)
  const id=row.id
  const submit=(s,op,extra={})=>request(s,op,{id,action:randomUUID(),revision:row.revision,...extra})
- row=await submit(blue,'configure',{config:{mode:'domination',map:pin==='000'?'highlands':'guadalcanal',wildlife:true,attacker:0}})
+ row=await submit(blue,'configure',{config:{mode:'domination',map:pin==='072'?'greece':pin==='000'?'highlands':'guadalcanal',wildlife:true,attacker:0}})
  for(const s of [blue,red]){
-  const army={faction:s===blue?'USA':'Nepal',picks:defs.map(d=>+(d.i<4))}
+  const army=pin==='072'
+   ? {faction:s===blue?'Greece':'Madagascar',picks:defs.map(d=>+(d.i<4||s===blue&&[4,5,33].includes(d.i)))}
+   : {faction:s===blue?'USA':'Nepal',picks:defs.map(d=>+(d.i<4))}
   row=await submit(s,'draft',{army})
   assert.equal((await request(s,'resume')).army.picks[0],1)
   row=await submit(s,'ready',{army})
@@ -33,7 +35,7 @@ for(const pin of ['000','999']){
  const m=play('next')
  await assert.rejects(submit(1-active(),'order',m),{status:403})
  const u=row.battle.units.find(v=>v.s===row.turn)
- const move={action:randomUUID(),revision:row.revision,...play('move',{id:u.uid,at:{q:row.turn?33:1,r:12}})}
+ const move={action:randomUUID(),revision:row.revision,...play('move',{id:u.uid,at:{q:pin==='072'?(row.turn?30:4):row.turn?33:1,r:12}})}
  row=await submit(active(),'order',move)
  const retry=await submit(active(),'order',move)
  assert.equal(row.revision,retry.revision)
@@ -51,6 +53,11 @@ for(const pin of ['000','999']){
  await db.close();db=new PGlite(path)
  const restored=await request(blue,'resume')
  assert.equal(restored.round,4)
+ if(pin==='072'){
+  assert.deepEqual(restored.battle.units,row.battle.units)
+  assert.equal(restored.battle.f1,'Greece')
+  for(const i of [4,5,33,34])assert(restored.battle.units.some(u=>u.i===i&&u.s===(i===34?2:0)),String(i))
+ }
  assert.deepEqual(restored.battle.diceHistory,row.battle.diceHistory)
  assert(restored.battle.units.filter(u=>u.s===2).every(u=>u.lastActivation===3))
  row=await submit(red,'delete')

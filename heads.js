@@ -26,6 +26,9 @@ const portraits = {
   Jack:    {jaw:.99,  nose:.94,  hair:0x92613c, beard:0, brow:3},
   'Oil Raider':{jaw:1.02,nose:1.1,hair:0x1d1714,beard:0,brow:5},
   'Baobab Guardian':{jaw:1.14,nose:1.22,hair:0x1a1411,beard:2,brow:7},
+  Leonidas:{jaw:1.16,nose:1.12,hair:0x36200f,beard:2,brow:7},
+  Alexandra:{jaw:.89,nose:.92,hair:0x422616,beard:0,brow:4},
+  Medusa:{jaw:.95,nose:1,hair:0x155435,beard:0,brow:7},
   Kitana:  {jaw:.86, nose:.88, hair:0x1b1310, beard:0, brow:3},
   Toa:     {jaw:1.16, nose:1.24, hair:0x16110f, beard:2, brow:8},
   Manaia:  {jaw:1.09, nose:1.2,  hair:0x201e1c, beard:2, brow:6},
@@ -247,6 +250,7 @@ export function soldierHead(g, appearance, kit) {
     oval(0,64,122,11,13,8,0xf2a81d,'brass');
     oval(0,46,-124,44,42,36,hair,'plain');oval(0,12,-138,24,20,22,0x1fb5a8,'plain');
   }
+  if(['Hoplite Commando','Leonidas','Medusa','Alexandra'].includes(name))return;
   if(name==='Toa')warriorHead();
   else if(name==='Oil Raider')raiderHead();
   else if(name==='Baobab Guardian')guardianHead();

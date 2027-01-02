@@ -2,6 +2,7 @@ import * as T from 'three'
 
 // Sky, reflected light, sun, haze, sun intensity, exposure. Never change tactical visibility.
 const skies={
+ greece:[0xc3ebff,0xd7bd90,0xffe6bd,0x97c7d4,3.04,1.08],
  snow:[0xe2f3ff,0x829ab4,0xfff1de,0xc3d6e0,2.52,1.04],
  highlands:[0xd0eaff,0x718078,0xffedce,0x9ebbc9,3.04,1.14],
  grass:[0xddefff,0x837b58,0xffedcb,0xaac7bb,3.2,1.16],

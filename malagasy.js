@@ -83,7 +83,8 @@ export const malagasyIcons={
 // ------------------------------------------------------------------ fuel dumps
 // Oil barrels on every battlefield. Each entry mirrors its partner, so both armies have
 // the same number at the same distance. Madagascar keeps the ones at its refineries.
-export const dumps={
+import {barrels} from './greece.js'
+export const dumps={greece:barrels,
  snow:[[13,3],[21,3],[11,8],[23,8],[12,22],[22,22]],
  grass:[[10,3],[24,3],[13,7],[21,7],[14,20],[20,20]],
  amazon:[[13,3],[21,3],[12,8],[22,8],[12,16],[22,16]],

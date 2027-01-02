@@ -2,6 +2,7 @@
 // decides whether it is there, and every balance value of the animals is here.
 // Network slots are append-only. Existing ones keep their number.
 export const YETI=13,SHARK=15,CROC=17,WOLF=21,WORM=22,GAGGLE=29,BEAR=30,ANACONDA=31,MOA=32
+import {MEDUSA} from './greece.js'
 const CHAMELEON=24
 
 // Initial balancing defaults where the design left a number open are marked with *.
@@ -105,6 +106,7 @@ export const habitats={
  steppe:{text:'Steppe Wolf pack and Mongolian Death Worm',natives:[
   {i:WOLF,home:[[[16,14],[17,14],[17,15]],[[16,9],[17,9],[17,10]]],beat:[[17,4],[17,20]]},
   {i:WORM,home:[[[17,9]],[[17,14]]],beat:[[17,20],[17,4]]}]},
+ greece:{text:'Medusa guards the temple. Divine Will prevents conversion',natives:[{i:MEDUSA,home:[[[17,5]]]}]},
  madagascar:{text:'Inferno Chameleon. The side that defeats it unlocks Invisibility for its infantry',natives:[{i:CHAMELEON,home:[]}]},
  dutch:{text:'Angry Gaggle',natives:[{i:GAGGLE,home:[[[17,9]],[[17,15]]],beat:[[17,6],[21,12],[17,18],[13,12]]}]},
  snow:{text:'Polar Bear',natives:[{i:BEAR,home:[[[17,9]],[[17,15]]],beat:[[17,5],[22,12],[17,19],[14,14]]}]},

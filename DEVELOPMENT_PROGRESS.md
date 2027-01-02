@@ -379,3 +379,10 @@ Sight: Worm 6, Gaggle 8, Anaconda 6, Moa 9. Longest path in The Hunt Is On 12 he
 - Audited the seven-faction build at `18a294e`. Checkpoints cover lighting and kits, mechanical and animal rigs, weather and scenery, animation and effects, builder framing, voxel batching, render cost and QA.
 - Local production build, syntax and game suites passed. Browser checks included all 48 model and wreck entries and 10 scenery views in both styles, plus two touch workflows. See [visual report](VISUAL_REPORT.md) and [inventory](VISUAL_INVENTORY.md) for reproduction, timings and limitations.
 - Follow-up work includes real Android GPU and thermal measurements, reducing the Retro shadow refresh draw count and adding individual reload or boarding poses where the shared timing currently applies. The gallery stays on loopback.
+
+## v0.72 — Wrath of the Gods
+
+- Fire movement checkpoint bde4cb3 removes the AI fire path veto, retains hazard costs and improves friendly selection in flames. The escape case failed on the old build and passed after the change.
+- Registered Greece, Greek Island, Hoplite Commando, Leonidas, Alexandra and Medusa. Integrated persistent orders, campaign recruitment, AI, visuals and status effects. Gorgon's Curse and Gaze now have separate damage timing. A completed elimination always receives result text.
+- Build, syntax, npm regression, 143 ability checks, 96 ground roster cases, touch, Modern and Retro checks, campaign recruitment and local database restart passed. Repeated 324 Medusa encounters and 16 complete AI matches. See [settings and findings](GREECE.md).
+- Follow up with physical Android play and longer mixed-army trials. Watch Medusa survival and long-running elimination games. No database changes required.

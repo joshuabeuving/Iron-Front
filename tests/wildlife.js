@@ -20,7 +20,7 @@ const field=(map,q,r)=>{const g=rules();g.load(board(map,false));return g.terrai
 suite('Wildlife',{
 // ---------------------------------------------------------------- one switch
 'Wildlife ON puts the natives of every map on the board, OFF none, and ON is the default'(){
- const expected={highlands:[13],guadalcanal:[17,17],steppe:[21,21,21,22],madagascar:[24],dutch:[29],snow:[30],amazon:[31],grass:[32]}
+ const expected={greece:[34],highlands:[13],guadalcanal:[17,17],steppe:[21,21,21,22],madagascar:[24],dutch:[29],snow:[30],amazon:[31],grass:[32]}
  assert.deepEqual(Object.keys(habitats).sort(),Object.keys(expected).sort())
  for(const [map,list] of Object.entries(expected))for(const mode of ['annihilation','domination']){
   const on=board(map,true,mode);assert.deepEqual(beasts(on),list,map);assert.deepEqual(beasts(board(map,null,mode)),list,map+' default')

@@ -1,3 +1,4 @@
+import {greekBriefs,portraits} from './greece.js'
 import {skillsFor,cooldown,skillKey,islandBriefs,mountainSkills,briefs} from './definitions.js'
 import {steppeBriefs} from './steppe.js'
 import {wild,wildBriefs,wildIcons,strikes} from './wildlife.js'
@@ -20,11 +21,11 @@ const categories={
  Offensive:['✹','#983e36'],Defensive:['⬟','#24588d'],Support:['✚','#216344'],Movement:['➜','#785613'],Summoning:['✦','#6c438f'],Passive:['◇','#49525b']
 }
 const groups={
- Passive:['baptism','evade','reflexes','chameleon','aps','wind','indirect','spectral','scout','snakeHide',11,21,'Silent Hunter','Kiwi Endurance','Ghost Operative','duck','swim','tree','climb','disguise','I Am Groot','Toughen Up','One With the Earth','hopper','pack','tinder','jungleghost'],
+ Passive:['revenge','lastSpartan','stoneCold','divine','baptism','evade','reflexes','chameleon','aps','wind','indirect','spectral','scout','snakeHide',11,21,'Silent Hunter','Kiwi Endurance','Ghost Operative','duck','swim','tree','climb','disguise','I Am Groot','Toughen Up','One With the Earth','hopper','pack','tinder','jungleghost'],
  Summoning:['callwild','party','spirit','garden','Recon Drone','summonShark','summonEagle'],
  Movement:['enraged','feeding','mole','taxi','transport',22],
- Defensive:['grow','roots','challenge',1,4,7,10,19,'Sandbag Deployment','Cloaking Aura','bunker'],
- Support:['gaia',3,8,9,20,'Last Stand','Fire Squad','Let Them Bleed','Timber Clearance','Medic Transfer','Māori Rage','Enemy Eyes']
+ Defensive:['wallGuard','grow','roots','challenge',1,4,7,10,19,'Sandbag Deployment','Cloaking Aura','bunker'],
+ Support:['rally','fury','gaia',3,8,9,20,'Last Stand','Fire Squad','Let Them Bleed','Timber Clearance','Medic Transfer','Māori Rage','Enemy Eyes']
 }
 const {yeti,wolf,worm,gaggle,bear,moa,shark}=wild
 const ranges={rockon:yeti.rock.range,finalroar:yeti.roar.radius,deathroll:1,tailslap:1,callwild:wolf.call.range,thehunt:wolf.hunt.range,dinner:worm.dinner.dash+1,spitter:worm.spit.range,
@@ -42,14 +43,14 @@ export function info(u,a){
  const name=skillsFor(u.name,u.i)[a], key=skillKey(u,a)
  const category=Object.keys(groups).find(c=>groups[c].includes(key))||'Offensive'
  const [symbol,color]=categories[category],icon=emblems[key]||symbol,passive=category==='Passive'
- const list=wildBriefs[u.i]||malagasyBriefs[u.name]||malagasyBriefs[u.i]||steppeBriefs[u.name]||islandBriefs[u.name]||mountainSkills[u.name]||(isLeviathan(u)?navalBriefs:briefs[u.i])
+ const list=greekBriefs[u.name]||wildBriefs[u.i]||malagasyBriefs[u.name]||malagasyBriefs[u.i]||steppeBriefs[u.name]||islandBriefs[u.name]||mountainSkills[u.name]||(isLeviathan(u)?navalBriefs:briefs[u.i])
  const text=list?.[a+1]||descriptions[u.name]?.[a]
- const self=['finalroar','enraged','feeding','honk','stunroar','grow','challenge',9,10,19,20,'Let Them Bleed','Cloaking Aura','Māori Rage'].includes(key)
+ const self=['wallGuard','fury','rally','athens','finalroar','enraged','feeding','honk','stunroar','grow','challenge',9,10,19,20,'Let Them Bleed','Cloaking Aura','Māori Rage'].includes(key)
  const rotate=['spitter','poop','stampede','extract','firebomb','freeze',4,18,'Sandbag Deployment','suppress','bunker'].includes(key)
  const construct=[1,3,5,7,8,'Sandbag Deployment','Anti-Personnel Mine','bunker'].includes(key)
- const area=['spitter','poop','extract','firebomb','roots','freeze',0,2,4,18,'detonate','suppress','Kukris Tornado','Minigun Barrage','Russian Nuke','Airstrike','molotov'].includes(key)
+ const area=['spears','athens','curse','spitter','poop','extract','firebomb','roots','freeze',0,2,4,18,'detonate','suppress','Kukris Tornado','Minigun Barrage','Russian Nuke','Airstrike','molotov'].includes(key)
  const partner=['transport','taxi'].includes(key)
- const action=key==='extract'?'Select barrel':key==='grow'?'Grow a baobab':key==='stampede'?'Select direction':key==='mole'?(u.buried?'Select exit':'Dig'):self?'Activate':partner?'Select Partner':construct||category==='Summoning'?'Select Location':area?'Select Area':'Select Target'
+ const action=key==='sprint'?'Choose sprint hex':key==='extract'?'Select barrel':key==='grow'?'Grow a baobab':key==='stampede'?'Select direction':key==='mole'?(u.buried?'Select exit':'Dig'):self?'Activate':partner?'Select Partner':construct||category==='Summoning'?'Select Location':area?'Select Area':'Select Target'
  const cost=u.i===LEMUR&&!passive?'1 combat action · up to '+malagasy.lemur.dash+' more hexes first':key==='grow'?'1 combat action to grow a tree · hiding is passive':key==='mole'?'No combat action · movement or combat':passive?'Passive':partner?'Movement phase · no combat action':key==='Fire Squad'?'Separate command action':'1 combat action'
  const confirm=key==='extract'?'Burn':key==='rockon'?'Throw':key==='thehunt'?'Hunt':key==='stampede'?'Charge':key==='firebomb'?'Throw':key==='roots'?'Raise roots':construct?'Build':category==='Summoning'?'Summon':'Confirm'
  const cd=cooldown(u,a)
@@ -58,7 +59,7 @@ export function info(u,a){
 }
 export const emblem=art=>art?'<i class="emblem" style="display:inline-block;width:1.5em;height:1.5em;vertical-align:-.4em;margin-right:.35em">'+art+'</i>':''
 export function armyDescription(n,i){
- const intro=(wildBriefs[i]||malagasyBriefs[n]||malagasyBriefs[i]||steppeBriefs[n]||islandBriefs[n]||mountainSkills[n]||(isLeviathan({i})?navalBriefs:briefs[i]))?.[0]||roles[n]||''
+ const intro=(greekBriefs[n]||wildBriefs[i]||malagasyBriefs[n]||malagasyBriefs[i]||steppeBriefs[n]||islandBriefs[n]||mountainSkills[n]||(isLeviathan({i})?navalBriefs:briefs[i]))?.[0]||roles[n]||''
  return intro+skillsFor(n,i).map((skill,a)=>'<span style="display:block;margin:6px 0;font-size:.88em">'+emblem(info({i,name:n},a).art)+'<strong>'+skill+'</strong> — '+info({i,name:n},a).description+'</span>').join('')
 }
 export function inspectAbility(u,a,restriction,run){
@@ -67,6 +68,7 @@ export function inspectAbility(u,a,restriction,run){
  function item(tag,text){const el=document.createElement(tag);el.textContent=text;d.append(el);return el}
  const title=item('h2',data.icon+' '+data.name)
  title.style.background=data.color
+ if(portraits[u.name]){const p=item('img','');p.src=portraits[u.name];p.style.cssText='width:100%;height:13vh;object-fit:cover;object-position:center 32%'}
  if(data.art)title.innerHTML=emblem(data.art)+data.name
  item('strong',u.name+' · '+data.category+(data.passive?'':' · Active'))
  item('div',data.description).className='summary'

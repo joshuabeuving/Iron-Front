@@ -39,6 +39,12 @@ with sync_playwright() as pw:
     # STYLE=retro runs any suite in the second graphics mode.
     page.add_init_script(f"localStorage.setItem('ironFront.style','{os.environ.get('STYLE', 'modern')}')")
     page.goto('http://localhost/')
+    if '--fire-touch' in sys.argv:
+        from fire_touch import exercise
+        exercise(page)
+        assert not errors, errors
+        browser.close()
+        sys.exit(0)
     if '--touch' in sys.argv or '--pacific-touch' in sys.argv:
         from touch import exercise
         exercise(page, '--pacific-touch' in sys.argv)
@@ -57,7 +63,7 @@ with sync_playwright() as pw:
         assert not errors, errors
         browser.close()
         sys.exit(0)
-    suite = next((name for name in ('fire-ui', 'model-art', 'steppe-ui', 'cards', 'knife', 'balance', 'miniatures', 'expansion', 'nepal', 'pacific', 'naval', 'invasion', 'toa-ui', 'malagasy-ui', 'wildlife-ui') if '--' + name in sys.argv), 'rules')
+    suite = next((name for name in ('greece-ui','fire-ui', 'model-art', 'steppe-ui', 'cards', 'knife', 'balance', 'miniatures', 'expansion', 'nepal', 'pacific', 'naval', 'invasion', 'toa-ui', 'malagasy-ui', 'wildlife-ui') if '--' + name in sys.argv), 'rules')
     page.evaluate('([shard, fleet, only]) => { window.SHARD = shard; window.FLEET = fleet; window.ONLY = only }', [os.environ.get('SHARD', ''), os.environ.get('FLEET', ''), os.environ.get('ONLY', '')])
     checks = page.evaluate('code => run(code)', Path(f'tests/{suite}.js').read_text())
     page.wait_for_timeout(800)

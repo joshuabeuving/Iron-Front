@@ -51,7 +51,8 @@ function active(a,b,target,{extra={},dice=6,invalid=[],used=true,cd}={}){
 const nameOf=(b,u)=>u.i===4||u.i===5?names[u.s===1?b.f2:b.f1][u.i-4]:defs[u.i].name
 const has=(b,k,expected)=>{const u=unit(b,k);for(const [key,v] of Object.entries(expected))assert.deepEqual(u[key],v,key+' of '+defs[u.i].name)}
 
-const cases={
+import {cases as greekCases} from './greek-cases.js'
+const cases={...greekCases,
 'Assault/Grenade Throw'(){
  const b=stage('Russia','USA',[['Assault',0,11,14],['Assault',1,14,14],['Medic',1,15,14],['Medic',0,14,15]])
  const out=active(0,b,at(14),{invalid:[[at(16)],[at(11)]]})

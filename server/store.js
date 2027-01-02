@@ -38,7 +38,7 @@ function tactical(state,seat,msg){
   check(seat===0&&!config,403)
   const {mode,map,attacker,wildlife}=msg.config||{}
   check(['annihilation','ctf','domination','siege'].includes(mode)&&[0,1].includes(attacker)&&typeof wildlife==='boolean')
-  check(mode==='siege'?map==='fort':['grass','snow','amazon','dutch','highlands','guadalcanal',STEPPE,MADAGASCAR].includes(map))
+  check(mode==='siege'?map==='fort':['grass','snow','amazon','dutch','highlands','guadalcanal',STEPPE,MADAGASCAR,'greece'].includes(map))
   // Only a siege or a landing has an attacking side.
   state.config={mode,map,attacker:mode==='siege'||invasion(map)?attacker:0,wildlife}
   // Pages opened before the single setting still send the old steppe choice.

@@ -65,3 +65,21 @@ assert.equal(make(false,[...countries,'XY']).countries.length,countries.length+1
 assert(!c.countries.includes('XY'))
 delete territories.XY
 console.log('Strategic distribution, native unlocks, treasury, AI, mobilisation, skip limits and dynamic registry passed')
+
+{
+ const g=make(false,['GR','MG','US','NZ'])
+ g.turn=0
+ const hoplite=territories.GR.specialist
+ assert.equal(territories.GR.map,'greece')
+ assert.deepEqual(options(g,0).filter(d=>[4,5].includes(d.i)).map(d=>d.name),['Leonidas','Alexandra'])
+ strategic(g,0,{op:'buy',i:hoplite})
+ assert.equal(g.players[0].money,1385)
+ g.owners.GR=1
+ assert.throws(()=>strategic(g,0,{op:'buy',i:hoplite}))
+ assert(options(g,0).some(d=>d.name==='Alexandra'))
+ assert(!options(g,1).some(d=>d.name==='Leonidas'))
+ g.turn=1
+ strategic(g,1,{op:'buy',i:hoplite})
+ for(const player of g.players)assert.equal(player.army[0].nation,'Greece')
+ console.log('Greek homeland, native heroes and conquest recruitment passed')
+}

@@ -1,3 +1,5 @@
+import {sculpt} from './greek-art.js'
+import {divine,greek} from './greece.js'
 import {LEVIATHAN} from './naval.js'
 import {wildModel,poseWild,drawn,discs} from './wildlife-models.js'
 import {CHAMELEON,chameleon,poseChameleon} from './chameleon.js'
@@ -543,6 +545,7 @@ export function miniature(i,s,faction,name,appearance,terrain,ultra){
  const g=new T.Group(),kit=paintKit(i,s,name,faction,terrain,ultra&&!look.retro)
  kit.look=appearance;if(i===LEMUR)kit.team=0xd6ac60
  const h=tools(kit)
+ if(greek(kit)||divine(kit)){if(divine(kit))kit.team=0xd6ac60;plinth(g,kit,h);sculpt(g,kit,appearance,h,group,soldierHead,legs);bake(g,kit);return g}
  if(drawn(i)){kit.team=0xd6ac60;if(discs[i])plinth(g,kit,h);wildModel(g,i,kit,h,group);bake(g,kit);poseWild(g,i);return g}
  if([SHARK,EAGLE].includes(i)){
   oceanAnimal(g,i,kit,h);bake(g,kit);return g
