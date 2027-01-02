@@ -17,16 +17,20 @@ CASES=[
  ('Rocket Barrage','Russia','USA',[(23,0,9,14,'{deployed:3}'),A(6,13)],1,[(13,14)],'units[1].hp===5'),
  ('Magnetic Pull','Russia','USA',[(23,0,9,14,'{deployed:3}'),A(6,13)],2,[(13,14)],'!units[1].hp&&units[1].q===9'),
  ('Grenade','Russia','USA',[(0,0,12,14,'{}'),A(0)],0,[(14,14)],'units[1].hp===1'),
- ('Sandbag','Russia','USA',[(0,0,12,14,'{}'),A(0,20)],1,[(13,14)],"effects.some(e=>e.kind==='sand')"),
- ('Shotgun','Russia','USA',[(0,0,12,14,'{}'),A(0,13)],2,[(13,14)],'units[1].hp===2'),
- ('Hospital','Russia','USA',[(1,0,12,14,'{}'),A(0,20)],0,[(13,14)],"effects.some(e=>e.kind==='heal')"),
+ ('Barbed Wire','Russia','USA',[(0,0,12,14,'{}'),A(0,20)],1,[(13,14)],"effects.filter(e=>e.kind==='wire').length===1"),
+ ('Shotgun','Russia','USA',[(0,0,12,14,'{}'),A(0,15),A(6,16,14)],2,[(15,14)],'units[1].hp===2&&lastRoll.shots.length===3'),
+ ('Healing Aura','Russia','USA',[(1,0,12,14,'{}'),(0,0,14,14,'{hp:1}'),(0,0,12,16,'{hp:1}'),A(0,20)],0,[(14,14)],"units[1].hp===2&&units[2].hp===1"),
  ('Smoke','Russia','USA',[(1,0,12,14,'{}'),A(0,20)],1,[(14,14)],"effects.filter(e=>e.kind==='smoke').length===3"),
- ('Trap','Russia','USA',[(1,0,12,14,'{}'),A(0,20)],2,[(13,14)],"effects.some(e=>e.kind==='trap')"),
+ ('Trap','Russia','USA',[(1,0,12,14,'{}'),A(0,20)],2,[],"effects.filter(e=>e.kind==='trap').length===3"),
+ ('Trap turned','Russia','USA',[(1,0,12,14,'{}'),A(0,20)],2,[(13,14)],"effects.filter(e=>e.kind==='trap').length===3&&effects.some(e=>e.q===13&&e.r===14)"),
  ('Bazooka','Russia','USA',[(2,0,12,14,'{}'),A(6,16)],0,[(16,14)],'units[1].hp===5'),
- ('Barricade','Russia','USA',[(2,0,12,14,'{}'),A(0,20)],1,[(13,14)],"effects.some(e=>e.kind==='barrier')"),
- ('Ammo','Russia','USA',[(2,0,12,14,'{}'),A(0,20)],2,[(13,14)],"effects.some(e=>e.kind==='ammo')"),
- ('Laser','Russia','USA',[(3,0,12,14,'{}'),A(0,20)],0,[],'units[0].aim===8'),
- ('Ghillie','Russia','USA',[(3,0,12,14,'{}'),A(0,20)],1,[],'units[0].cloak===10&&!visibleUnit(units[0],1)'),
+ ('Barricade','Russia','USA',[(2,0,12,14,'{}'),A(0,20)],1,[],"effects.filter(e=>e.kind==='barrier').length===3"),
+ ('Barricade turned','Russia','USA',[(2,0,12,14,'{}'),A(0,20)],1,[(11,14)],"effects.filter(e=>e.kind==='barrier').length===3&&effects.some(e=>e.q===11&&e.r===14)"),
+ ('Repair Aura','Russia','USA',[(2,0,12,14,'{}'),(6,0,14,14,'{hp:3}'),A(0,20)],2,[(14,14)],"units[1].hp===4"),
+ ('Laser','Russia','USA',[(3,0,12,14,'{}'),A(6,16)],0,[(16,14)],'units[1].hp===6&&lastRoll.summary.includes("Direct hit")'),
+ ('Invisibility','Russia','USA',[(3,0,12,14,'{}'),(0,0,13,14,'{}'),(0,0,11,14,'{}'),A(0,20)],1,[(13,14)],'units[0].cloak===10&&!visibleUnit(units[0],1)&&!visibleUnit(units[1],1)&&visibleUnit(units[2],1)'),
+ ('Invisibility suggested','Russia','USA',[(3,0,12,14,'{}'),(0,0,13,14,'{}'),A(0,20)],1,[],'units[0].cloak===10&&!visibleUnit(units[1],1)'),
+ ('Tripwire','Russia','USA',[(3,0,12,14,'{}'),A(0,20)],2,[(13,14)],"effects.filter(e=>e.kind==='tripwire').length===1"),
  ('Dual Shell','Russia','USA',[(6,0,11,14,'{}'),A(0,15),A(1,16)],0,[(15,14)],'units[1].hp===1&&units[2].hp===1'),
  ('Armour','Russia','USA',[(6,0,11,14,'{hp:6}'),A(0,20)],1,[],'units[0].hp===7&&units[0].def===7'),
  ('Scan','Russia','USA',[(6,0,12,14,'{}'),A(3,20,x='{cloak:12}')],2,[],'visibleUnit(units[1],0)'),
@@ -165,9 +169,9 @@ with sync_playwright() as pw:
    assert before==run("JSON.stringify([units.map(u=>[u.hp,u.used,u.cool]),effects.length])"),'opening the card changed the battle'
    press('#abilityCard button')
    for spot in taps:tap(*fix(*spot))
-   if key not in [9,10,19,20,'Let Them Bleed','grow','Cloaking Aura','Māori Rage','enraged','feeding']:
+   if key not in [19,20,'Let Them Bleed','grow','Cloaking Aura','Māori Rage','enraged','feeding']:
     if taps:assert before==run("JSON.stringify([units.map(u=>[u.hp,u.used,u.cool]),effects.length])"),'aiming spent a resource'
-    press(f'button:text-matches("^{partner}")' if partner else 'button:text-matches("^(Confirm|Build|Summon|Fire|Burn|Throw|Raise|Hunt|Charge|Attack)")')
+    press(f'button:text-matches("^{partner}")' if partner else 'button:text-matches("^(Confirm|Deploy$|Heal|Repair|Hide|Call|Build|Summon|Fire|Burn|Throw|Raise|Hunt|Charge|Attack)")')
    assert run(want),'no effect: '+run("JSON.stringify([units.map(u=>[u.name,u.hp,u.q,u.r,u.used,u.cool]),$('log').textContent])")
    assert not errors,errors
   except Exception as e:

@@ -41,17 +41,17 @@ for(const s of [0,1])row=await submit(s,'ready',{army:{faction:'Russia',picks:de
 const turn=o=>({order:{revision:row.revision,round:row.round,phase:row.phase,rot:0,...o}})
 while(row.phase!==1)row=await submit(row.turn,'order',turn({order:'next'}))
 const s=row.turn;row=await ask(s,'resume')
-const medic=row.battle.units.find(u=>u.s===s&&u.i===1),q=s?33:1
-const order={...turn({order:'ability',id:medic.uid,a:0,at:{q,r:medic.r}}),action:randomUUID(),revision:row.revision,id:row.id}
-await assert.rejects(submit(s,'order',turn({order:'ability',id:medic.uid,a:0,at:{q:17,r:2}})),{status:422})
+const trooper=row.battle.units.find(u=>u.s===s&&u.i===0),q=s?33:1
+const order={...turn({order:'ability',id:trooper.uid,a:1,at:{q,r:trooper.r}}),action:randomUUID(),revision:row.revision,id:row.id}
+await assert.rejects(submit(s,'order',turn({order:'ability',id:trooper.uid,a:1,at:{q:17,r:2}})),{status:422})
 assert.equal((await ask(s,'resume')).revision,row.revision,'refused order changed the save')
 const [first,again]=await Promise.all([ask(s,'order',order),ask(s,'order',order)])
 assert.equal(first.revision,again.revision)
 row=await ask(s,'recover')
-assert.equal(row.battle.effects.filter(e=>e.kind==='heal').length,1)
-assert.equal(row.battle.units.find(u=>u.uid===medic.uid).cool[0],row.round+4)
+assert.equal(row.battle.effects.filter(e=>e.kind==='wire').length,1)
+assert.equal(row.battle.units.find(u=>u.uid===trooper.uid).cool[1],row.round+3)
 await assert.rejects(ask(s,'order',{...order,action:randomUUID()}),{status:409})
 row=await ask(1-s,'resume')
-assert.equal(row.battle.effects.filter(e=>e.kind==='heal').length,1,'opponent did not receive the station')
+assert.equal(row.battle.effects.filter(e=>e.kind==='wire').length,1,'opponent did not receive the wire')
 await db.close()
 console.log('Wildlife endings, stacked bonuses, ability retry, double submission and reconnection passed')

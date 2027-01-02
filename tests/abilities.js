@@ -60,42 +60,47 @@ const cases={...greekCases,
  const miss=fixed(2,()=>cast(b,0,at(14)));has(miss,1,{hp:3});assert(unit(miss,0).cool[0])
  return '2 HP centre, 1 HP ring, friendly fire, miss on 1–2 spends the throw'
 },
-'Assault/Sandbag Barricade'(){
- const b=stage('Russia','USA',[['Assault',0,12,14],['Assault',1,20,14],['Medic',0,12,15]])
+'Assault/Barbed Wire'(){
+ const b=stage('Russia','USA',[['Assault',0,12,14],['Assault',1,14,14],['Medic',0,12,15],['Tank',1,13,13]])
  const out=active(1,b,at(13),{invalid:[[at(14)],[at(12,15)]]})
- assert.deepEqual(fx(out,'sand').map(e=>[e.q,e.r,e.from.q,e.from.r]),[[13,14,12,14]])
- const walk=turn(out,0,{phase:0});has(move(walk,0,at(13)),0,{spent:2})
- return 'Edge wall built, crossing costs +1 MP'
+ assert.equal(fx(out,'wire').length,1)
+ const foe=move(turn(out,1,{phase:0}),1,at(13));has(foe,1,{hp:2,q:13});assert.equal(fx(foe,'wire').length,1)
+ const own=move(turn(out,0,{phase:0}),0,at(13));has(own,0,{hp:2,q:13});assert.equal(fx(own,'wire').length,1)
+ const tank=move(turn(out,1,{phase:0}),3,at(13));has(tank,3,{hp:8,q:13,spent:3});assert(!fx(tank,'wire').length)
+ return 'Troops of both sides lose 1 HP, a tank pays +2 MP and crushes it'
 },
 'Assault/Shotgun Spree'(){
- const b=stage('Russia','USA',[['Assault',0,12,14],['Assault',1,13,14],['Medic',1,12,13],['Medic',1,12,15],['Engineer',1,11,14]])
- const out=active(2,b,at(13),{invalid:[[at(14)]]})
- has(out,1,{hp:2});assert.equal(6-unit(out,2).hp-unit(out,3).hp,2);has(out,4,{hp:3})
- return 'Aim hex and both flanks take 1 HP, rear untouched'
+ const b=stage('Russia','USA',[['Assault',0,12,14],['Assault',1,15,14],['Tank',1,16,14],['Medic',0,15,15],['Engineer',1,14,14]])
+ const c=copy(b);c.who=b.who
+ const out=active(2,b,at(15),{invalid:[[at(17)],[at(12)]]})
+ const hit=[1,2,3,4].filter(k=>unit(out,k).hp<unit(c,k).hp)
+ assert(hit.includes(1)&&hit.length<=3);for(const k of hit)assert.equal(unit(c,k).hp-unit(out,k).hp,1)
+ return 'Three hexes within 4, 1 HP per hit for troops, allies and vehicles'
 },
-'Medic/Field Hospital'(){
- let b=stage('Russia','USA',[['Medic',0,12,14],['Assault',0,14,14,{hp:1}],['Assault',1,20,14]])
- b=active(0,b,at(13),{invalid:[[at(14)],[at(15)]]})
- assert.equal(fx(b,'heal')[0].until,10)
- b=next(b);has(b,1,{hp:2})
- return 'Station built, adjacent troop healed 1 HP after the combat phase'
+'Medic/Healing Aura'(){
+ const b=stage('Russia','USA',[['Medic',0,12,14],['Assault',0,15,14,{hp:1}],['Boris',0,12,16,{hp:3}],['Tank',0,13,14,{hp:4}],['Assault',0,16,14,{hp:1}],['Assault',1,20,14,{hp:1}]])
+ const out=active(0,b,at(15),{invalid:[[at(13)],[at(16)],[at(12)],[at(20)]]})
+ has(out,1,{hp:2});has(out,2,{hp:3});has(out,4,{hp:1});assert(!fx(out,'heal').length)
+ has(cast(b,0,at(12,16)),2,{hp:4})
+ return 'Exactly one wounded ally on foot within 3 gains 1 HP, nothing is built'
 },
-'Medic/Smoke Grenade'(){
- const b=stage('Russia','USA',[['Medic',0,12,14],['Assault',1,15,14]])
+'Medic/Smoke Screen'(){
+ const b=stage('Russia','USA',[['Medic',0,12,14],['Assault',1,15,14],['Assault',0,12,15]])
  const out=active(1,b,at(14),{invalid:[[at(17)],[at(12)]]})
  assert.equal(fx(out,'smoke').length,3)
  assert(fx(out,'smoke').every(e=>e.until===9))
- const fire=turn(out,1);has(fixed([5,1,6],()=>shoot(fire,1,0)),0,{hp:3})
- has(fixed([5,1,6],()=>shoot(turn(b,1),1,0)),0,{hp:2})
- return 'Three smoke hexes, a roll of 5 that hits in the open now misses'
+ refused(()=>fixed(6,()=>shoot(turn(out,1),1,0)),'shot into the smoke');refused(()=>fixed(6,()=>shoot(turn(out,0),2,1)),'shot out of the smoke')
+ has(fixed(6,()=>shoot(turn(b,1),1,0)),0,{hp:2})
+ return 'Three smoke hexes, no shot passes in either direction'
 },
 'Medic/Bear Trap'(){
  let b=stage('Russia','USA',[['Medic',0,12,14],['Assault',1,14,14]])
- b=active(2,b,at(13),{invalid:[[at(14)],[at(15)]]})
+ b=active(2,b,at(12),{invalid:[[at(14)],[at(15)]]});assert.equal(fx(b,'trap').length,3)
  const g=rules();g.load(copy(b));assert(!g.view(1).effects.some(e=>e.kind==='trap'),'trap leaked')
- b=move(turn(b,1,{phase:0}),1,at(13));has(b,1,{hp:2,stun:8,q:13});assert(!fx(b,'trap').length)
+ const t=fx(b,'trap').find(e=>e.q===13);assert(t)
+ b=move(turn(b,1,{phase:0}),1,at(13));has(b,1,{hp:2,stun:8,q:13});assert.equal(fx(b,'trap').length,2)
  refused(()=>move(turn(b,1,{phase:0,round:8}),1,at(14)),'trapped troop moved')
- return 'Hidden trap, 1 HP, immobile through the next movement'
+ return 'Three hidden traps, 1 HP, immobile through the next movement'
 },
 'Engineer/Bazooka'(){
  const b=stage('Russia','USA',[['Engineer',0,12,14],['Tank',1,18,14],['Assault',1,16,15],['Tank',0,12,15]])
@@ -106,36 +111,41 @@ const cases={...greekCases,
 },
 'Engineer/Vehicle Barricade'(){
  let b=stage('Russia','USA',[['Engineer',0,12,14],['Tank',1,14,14],['Assault',1,14,15]])
- b=active(1,b,at(13),{invalid:[[at(14)]]})
+ b=active(1,b,at(13),{invalid:[[at(14)]]});assert.equal(fx(b,'barrier').length,3)
  const t=turn(b,1,{phase:0});refused(()=>move(t,1,at(13)),'tank crossed');has(move(t,2,at(13)),2,{q:13})
- return 'Blocks vehicles, troops pass'
+ return 'Three hexes block vehicles, troops pass'
 },
-'Engineer/Ammo Station'(){
- let b=stage('USA','Russia',[['Engineer',0,12,14],['Assault',0,14,14],['Gunslinger',0,13,15],['Assault',1,16,14,{hp:3}]])
- b=active(2,b,at(13),{invalid:[[at(14)]]})
- has(fixed([4,1,6],()=>shoot(turn(b,0),1,3)),3,{hp:1})
- has(fixed([4,6,1,1],()=>shoot(turn(b,0),2,3)),3,{hp:1})
- return 'Adjacent rifle and pistol shooters deal +1 damage'
+'Engineer/Repair Aura'(){
+ const b=stage('Russia','USA',[['Engineer',0,12,14],['Tank',0,15,14,{hp:4}],['Motorcycle',0,12,16,{hp:1}],['Assault',0,13,14,{hp:1}],['Tank',0,16,14,{hp:4}],['Tank',1,20,14]])
+ const out=active(2,b,at(15),{invalid:[[at(13)],[at(16)],[at(12)]]})
+ has(out,1,{hp:5});has(out,2,{hp:1});has(out,4,{hp:4})
+ has(cast(b,2,at(12,16)),2,{hp:2})
+ return 'Exactly one damaged vehicle within 3 gains 1 HP, troops refused'
 },
 'Recon/Laser Pointer'(){
- let b=stage('Russia','USA',[['Recon',0,12,14],['Assault',1,18,14]])
- const plain=copy(b);plain.who=b.who;plain.round=8;has(fixed([2,1,6],()=>shoot(plain,0,1)),1,{hp:3})
- b=active(0,b,at(12));b=turn(b,0,{round:8})
- has(fixed([2,1,6],()=>shoot(b,0,1)),1,{hp:2})
- return 'A roll of 2 misses normally and hits on the following round'
+ const b=stage('Russia','USA',[['Recon',0,12,14],['Assault',1,18,14],['Tank',1,19,14],['Assault',1,23,14]])
+ const out=active(0,b,at(18),{invalid:[[at(23)],[at(12)],[at(17)]]});has(out,1,{hp:1});has(out,2,{hp:8});has(out,0,{hp:3})
+ has(fixed(4,()=>cast(b,0,at(18))),1,{hp:2})
+ has(fixed(2,()=>cast(b,0,at(18))),1,{hp:3})
+ return 'One hex within 10: 5–6 deals 2 HP, 3–4 deals 1 HP, 1–2 lands beside it'
 },
-'Recon/Ghillie Suit'(){
- let b=stage('Russia','USA',[['Recon',0,12,14],['Assault',1,20,14]])
- assert(seen(b,1,0));b=active(1,b,at(12));assert(!seen(b,1,0))
- assert(!seen({...b,round:9},1,0));assert(seen({...b,round:10},1,0))
+'Recon/Invisibility Aura'(){
+ let b=stage('Russia','USA',[['Recon',0,12,14],['Assault',1,20,14],['Boris',0,12,15],['Tank',0,11,14],['Assault',0,13,14]])
+ assert(seen(b,1,0)&&seen(b,1,2));b=active(1,b,at(12,15),{invalid:[[at(11)],[at(15)]]})
+ assert(!seen(b,1,0)&&!seen(b,1,2)&&seen(b,1,4))
+ assert(!seen({...b,round:9},1,2));assert(seen({...b,round:10},1,0)&&seen({...b,round:10},1,2))
  refused(()=>move(turn(b,0,{phase:0,round:8}),0,at(16)),'cloaked move over 3')
- b=fixed(6,()=>shoot(turn(b,0),0,1));assert(seen(b,1,0))
- return 'Hidden for three rounds, move 3, firing reveals'
+ const shot=fixed(6,()=>shoot(turn(b,0),0,1));assert(seen(shot,1,0)&&seen(shot,1,2))
+ return 'Scout and one companion hidden for three rounds, move 3, firing reveals both'
 },
-'Recon/Swimming'(){
- const b=stage('Russia','USA',[['Recon',0,8,14],['Assault',0,8,15],['Assault',1,20,14]],{phase:0})
- has(move(b,0,at(9)),0,{q:9,spent:2});refused(()=>move(b,1,at(9,15)))
- return 'Enters water for 2 MP, other infantry cannot'
+'Recon/Explosive Tripwire'(){
+ let b=stage('Russia','USA',[['Recon',0,12,14],['Assault',1,15,14],['Tank',1,15,13],['Engineer',1,16,14]])
+ b=active(2,b,at(13),{invalid:[[at(14)]]});assert.equal(fx(b,'tripwire').length,1)
+ const spots=x=>{const g=rules();g.load(copy(x));return g.view(1).effects.some(e=>e.kind==='tripwire')}
+ assert(spots(b));const far=copy(b);far.who=b.who;unit(far,3).q=17;assert(!spots(far),'tripwire leaked')
+ const boom=move(turn(b,1,{phase:0}),1,at(13));has(boom,1,{hp:0});assert(!fx(boom,'tripwire').length)
+ const tank=move(turn(b,1,{phase:0}),2,at(13));has(tank,2,{hp:7});assert(!fx(tank,'tripwire').length)
+ return 'Hidden, 3 HP to troops, 1 HP to vehicles, used once'
 },
 'Tank/Dual Shell Strike'(){
  const b=stage('Russia','USA',[['Tank',0,11,14],['Assault',1,15,14],['Medic',1,16,14],['Engineer',1,14,14]])
@@ -267,7 +277,8 @@ const cases={...greekCases,
  b=active(1,b,t,{invalid:[[at(t.q-2,t.r)]]});assert.equal(fx(b,'cleared').length,1)
  b=turn(b,0,{phase:0});b=move(b,0,t);has(b,0,{q:t.q})
  const site=turn(b,0,{phase:1});Object.assign(unit(site,1),{q:t.q-1});Object.assign(unit(site,0),{q:2,r:2})
- assert.equal(fx(send(site,{order:'ability',id:site.who[1],a:0,at:at(t.q,t.r)}),'heal').length,1)
+ Object.assign(unit(site,1),{i:0,def:defs[0].stats[2]})
+ assert.equal(fx(send(site,{order:'ability',id:site.who[1],a:1,at:at(t.q,t.r)}),'wire').length,1)
  return 'Tree removed for good, hex can be entered and built on'
 },
 'Boris/Russian Nuke'(){

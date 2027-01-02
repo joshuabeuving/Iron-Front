@@ -163,17 +163,17 @@ for(let [f,i,a,target] of [
  ['USA',4,1,'vehicle'],['USA',5,1,'empty'],['USA',5,2,'friend'],
  ['New Zealand',4,2,'enemy'],['New Zealand',5,2,'empty'],
  ['USA',0,0,'enemy'],['USA',0,1,'empty'],['USA',0,2,'enemy'],
- ['USA',1,0,'empty'],['USA',1,1,'empty'],['USA',1,2,'empty'],
- ['USA',2,0,'vehicle'],['USA',2,1,'empty'],['USA',2,2,'empty'],
- ['USA',3,0,'self'],['USA',3,1,'self'],['USA',6,0,'enemy'],['USA',6,2,'self'],
+ ['USA',1,0,'friend'],['USA',1,1,'empty'],['USA',1,2,'self'],
+ ['USA',2,0,'vehicle'],['USA',2,1,'self'],['USA',2,2,'truck'],
+ ['USA',3,0,'enemy'],['USA',3,1,'self'],['USA',3,2,'empty'],['USA',6,0,'enemy'],['USA',6,2,'self'],
  ['USA',7,1,'enemy'],['USA',7,2,'enemy'],['USA',8,0,'enemy']
 ]){
  units=[];effects=[];finished=false;phase=1;side=0;round=1;ability=a;$('f1').value=f
  spawn(i,0,12,12);spawn(target==='vehicle'?6:0,1,13,12);spawn(0,0,11,12)
- let [u,v,w]=units;w.hp=1
+ let [u,v,w]=units;w.hp=1;if(target==='truck'){spawn(6,0,12,13);units[3].hp=2}
  let empty=tile(12,11)
  if(target==='tree')empty.tree=true
- castAbility(u,{vehicle:v,enemy:v,self:u,empty,tree:empty,friend:w}[target])
+ castAbility(u,{vehicle:v,enemy:v,truck:units[3],self:u,empty,tree:empty,friend:w}[target])
  ok(u.used,u.name+' '+skillsFor(u.name,i)[a])
 }
 // Hero movement is specific to Boris, including after an online state rebuild.
@@ -188,36 +188,37 @@ for(let [f,i,a,target] of [
  boris.stun=round
  ok(moveLimit(boris)===0,'Boris still respects stun')
  boris.stun=0
- spawn(0,0,12,12);spawn(0,1,13,12);spawn(1,1,12,11);spawn(2,0,12,13)
+ const [hub,flank,rear]=triangle(tile(14,12),0)
+ spawn(0,0,12,12);spawn(0,1,hub.q,hub.r);spawn(1,1,flank.q,flank.r);spawn(2,0,rear.q,rear.r)
  const [,,assault,aim,left,right]=units
- phase=1;selected=assault;ability=2;update()
- ok($('detail').textContent.includes('Aim 2+ · Sides 3+'),'shotgun aim hint')
- castAbility(assault,tile(14,12))
- ok(!assault.used&&ability===2,'shotgun rejects non-adjacent aim')
+ phase=1;selected=assault;ability=2;placement={u:assault,a:2,t:hub,rot:0};update();corePreview(placement,2)
+ ok(/Aim 2\+, Hex 2 3\+, Hex 3 3\+/.test($('detail').textContent),'shotgun aim hint')
+ castAbility(assault,tile(17,12))
+ ok(!assault.used&&ability===2,'shotgun rejects aim beyond four hexes')
  const savedDie=die
  try{
   for(let roll=1;roll<=6;roll++){
    die=()=>roll
    for(const v of [aim,left,right])v.hp=v.max
-   assault.used=false;assault.cool={};ability=2
+   assault.used=false;assault.cool={};ability=2;placement={u:assault,a:2,t:hub,rot:0}
    castAbility(assault,aim)
    ok(aim.max-aim.hp===Number(roll>=2)&&[left,right].every(v=>v.max-v.hp===Number(roll>=3)),'shotgun hit thresholds on '+roll)
   }
   for(const v of [aim,left,right])v.hp=v.max
   const dice=[2,1,4]
   die=()=>dice.shift()
-  assault.used=false;assault.cool={};ability=2
-  castAbility(assault,tile(13,12))
-  ok(assault.used&&assault.cool[2]===round+2&&aim.hp===2&&left.hp===3&&right.hp===2,'independent aimed and flank damage')
+  assault.used=false;assault.cool={};ability=2;placement={u:assault,a:2,t:hub,rot:0}
+  castAbility(assault,hub)
+  ok(assault.used&&assault.cool[2]===round+2&&aim.hp===2&&left.hp===3&&right.hp===2,'independent damage per hex')
   ok(diceOverlay.querySelectorAll('.rollDie').length===3&&$('log').textContent.includes('Aim 2 −1 HP')
-     &&$('log').textContent.includes('Left 1 Miss')&&$('log').textContent.includes('Right 4 Ally −1 HP'),'shotgun dice feedback')
-  ok(shotgunArc(tile(0,0),tile(1,0)).length===2,'spread stops at map edge')
+     &&$('log').textContent.includes('Hex 2 1 Miss')&&$('log').textContent.includes('Hex 3 4 Ally −1 HP'),'shotgun dice feedback')
+  ok([0,1,2,3,4,5].some(k=>!spreeFits({q:2,r:12},tile(0,12),k))&&[0,1,2,3,4,5].some(k=>spreeFits({q:2,r:12},tile(0,12),k)),'the triangle must fit on the map')
   const state=JSON.parse(JSON.stringify(snapshot()))
   lastRoll=null;receive(state)
   ok(units[0].move===6&&units[3].hp===2&&lastRoll.shots[0].roll===2&&diceOverlay.textContent.includes('Aim · 2+'),'shotgun and Boris state restored')
   const u=units[2]
-  die=()=>6;u.used=false;u.cool={};ability=2
-  castAbility(u,tile(11,12))
+  die=()=>6;u.used=false;u.cool={};ability=2;placement={u,a:2,t:tile(10,12),rot:0}
+  castAbility(u,tile(10,12))
   ok(lastRoll.shots.every(s=>s.amount===0)&&$('log').textContent.includes('No contact'),'empty shotgun spread reports no damage')
  }finally{die=savedDie}
 }

@@ -41,17 +41,17 @@ The highlighted hexes, the tap handler and the rule that ran the ability each de
 | Unit | Faction | Ability | Type | Cooldown | Confirmed effect | Rules | Touch and mouse |
 |---|---|---|---|---|---|---|---|
 | Assault | All | Grenade Throw | Offensive | 3 | 2 HP centre, 1 HP ring, friendly fire, miss on 1–2 spends the throw | PASS | PASS |
-| Assault | All | Sandbag Barricade | Defensive | 3 | Edge wall built, crossing costs +1 MP | PASS | PASS |
-| Assault | All | Shotgun Spree | Offensive | 2 | Aim hex and both flanks take 1 HP, rear untouched | PASS | PASS |
-| Medic | All | Field Hospital | Support | 4 | Station built, adjacent troop healed 1 HP after the combat phase | PASS | PASS |
-| Medic | All | Smoke Grenade | Defensive | 3 | Three smoke hexes, a roll of 5 that hits in the open now misses | PASS | PASS |
-| Medic | All | Bear Trap | Offensive | 3 | Hidden trap, 1 HP, immobile through the next movement | PASS | PASS |
+| Assault | All | Barbed Wire | Defensive | 3 | Troops of both sides lose 1 HP, a tank pays +2 MP and crushes it | PASS | PASS |
+| Assault | All | Shotgun Spree | Offensive | 2 | Three hexes within 4, 1 HP per hit for troops, allies and vehicles | PASS | PASS |
+| Medic | All | Healing Aura | Support | 2 | Exactly one wounded ally on foot within 3 gains 1 HP, nothing is built | PASS | PASS |
+| Medic | All | Smoke Screen | Defensive | 3 | Three smoke hexes, no shot passes in either direction | PASS | PASS |
+| Medic | All | Bear Trap | Defensive | 3 | Three hidden traps with three gaps, 1 HP, immobile through the next movement | PASS | PASS |
 | Engineer | All | Bazooka | Offensive | 2 | 3 HP to vehicles, 2 HP to troops, empty ground refused | PASS | PASS |
-| Engineer | All | Vehicle Barricade | Defensive | 3 | Blocks vehicles, troops pass | PASS | PASS |
-| Engineer | All | Ammo Station | Support | 4 | Adjacent rifle and pistol shooters deal +1 damage | PASS | PASS |
-| Recon | All | Laser Pointer | Support | 3 | A roll of 2 misses normally and hits on the following round | PASS | PASS |
-| Recon | All | Ghillie Suit | Defensive | 7 | Hidden for three rounds, move 3, firing reveals | PASS | PASS |
-| Recon | All | Swimming | Passive | — | Enters water for 2 MP, other infantry cannot | PASS | Automatic |
+| Engineer | All | Vehicle Barricade | Defensive | 3 | Three hexes block vehicles, troops pass | PASS | PASS |
+| Engineer | All | Repair Aura | Support | 2 | Exactly one damaged vehicle within 3 gains 1 HP, troops refused | PASS | PASS |
+| Recon | All | Laser Pointer | Offensive | 4 | One hex within 10: 5–6 deals 2 HP, 3–4 deals 1 HP, 1–2 lands beside it | PASS | PASS |
+| Recon | All | Invisibility Aura | Defensive | 7 | Scout and one companion hidden for three rounds, firing reveals both | PASS | PASS |
+| Recon | All | Explosive Tripwire | Defensive | 4 | Hidden, 3 HP to troops, 1 HP to vehicles, used once | PASS | PASS |
 | Boris | Russia | Minigun Barrage | Offensive | 3 | Three connected hexes, independent rolls | PASS | PASS |
 | Boris | Russia | Timber Clearance | Support | — | Tree removed for good, hex can be entered and built on | PASS | PASS |
 | Boris | Russia | Russian Nuke | Offensive | 3 | Five irradiated hexes, infantry eliminated, vehicles −2, once per battle | PASS | PASS |

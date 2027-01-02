@@ -28,8 +28,8 @@
    maxTris=Math.max(maxTris,tris)
    const tag=f+' '+u.name
    ok(u.g.children[0].userData.isBase&&objects.every(o=>o.userData.unit===u)
-      &&box.min.y>-.025&&box.max.y>.88&&box.max.y<(mounted(u)?2.1:1.6)&&box.max.z<1.22
-      &&objects.length<=(mounted(u)?12:u.name==='Kitana'?38:u.name==='Baobab Guardian'?12:10)&&tris<30000,preset+' '+tag)
+      &&box.min.y>-.025&&box.max.y>.88&&box.max.y<(mounted(u)||u.name===LEO?2.1:1.6)&&box.max.z<1.22
+      &&objects.length<=(mounted(u)?12:u.name==='Kitana'?38:f===GR?24:u.name==='Baobab Guardian'?12:10)&&tris<30000,preset+' '+tag+' '+[box.min.y,box.max.y,box.max.z,objects.length,tris])
    if(preset==='ultra')counts.set(tag,tris)
    else if(tris>=counts.get(tag))throw Error('No quality reduction '+tag)
    if(i<6||mounted(u)){

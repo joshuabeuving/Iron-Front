@@ -386,3 +386,10 @@ Sight: Worm 6, Gaggle 8, Anaconda 6, Moa 9. Longest path in The Hunt Is On 12 he
 - Registered Greece, Greek Island, Hoplite Commando, Leonidas, Alexandra and Medusa. Integrated persistent orders, campaign recruitment, AI, visuals and status effects. Gorgon's Curse and Gaze now have separate damage timing. A completed elimination always receives result text.
 - Build, syntax, npm regression, 143 ability checks, 96 ground roster cases, touch, Modern and Retro checks, campaign recruitment and local database restart passed. Repeated 324 Medusa encounters and 16 complete AI matches. See [settings and findings](GREECE.md).
 - Follow up with physical Android play and longer mixed-army trials. Watch Medusa survival and long-running elimination games. No database changes required.
+
+## v0.73 — Boots on the Ground
+
+- Rules, icons and texts in `infantry.js`, models in `infantry-art.js`, board code in the section Core infantry of `game.js`. See [INFANTRY.md](INFANTRY.md).
+- Ability keys are append-only. 1, 3, 8 and 11 belong to retired abilities and stay reserved. Old effects `heal`, `ammo`, `sand` and the field `aim` still load and run out.
+- Smoke is a blocker in `shotPath`. The former +2 on the die near smoke is gone for direct fire and remains for arcing missiles.
+- Follow up: balance of three traps per three rounds, and of laser strikes against heroes, with real players. No database changes required.

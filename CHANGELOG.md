@@ -1,3 +1,14 @@
+# Iron Front v0.73 — Boots on the Ground
+
+- Assault, Medic, Engineer and Recon have new ability sets in every army. Costs, HP, movement and basic attacks are unchanged, and so are the Grenade and the Bazooka.
+- Assault. Barbed Wire replaces the sandbags: everyone on foot loses 1 HP when entering, vehicles pay +2 MP and crush it. Shotgun Spree now covers a rotating triangle of three hexes within 4 and also deals 1 HP to vehicles.
+- Medic. Healing Aura replaces the hospital tent: one wounded soldier or hero of your choice within 3 gains 1 HP, and the aura moves with the Medic. Bear Trap places three traps on every other hex. Smoke now blocks aimed fire completely, for both sides, and costs 2 MP to enter.
+- Engineer. Repair Aura replaces the Ammo Station: one vehicle or ship within 3 gains 1 HP. Vehicle Barricade covers three hexes. Engineers spot tripwires within 3 hexes.
+- Recon. Laser Pointer calls in a bomb at range 10 with a die for shaky hands: 1–2 lands next to the target, 3–4 deals 1 HP, 5–6 deals 2 HP. Invisibility Aura also hides one adjacent ally on foot. Explosive Tripwire is new: 3 HP to troops, 1 HP to vehicles. Swimming is now a passive trait.
+- New models, effects, previews, range rings and symbols in Modern and Retro RTS. The computer uses every new ability and does not know where your hidden devices are.
+- Battles and campaigns already under way carry on. Hospitals, ammo stations and sandbags already built there stay until they expire. No database migration is required.
+- See [rules, provisional values and open questions](INFANTRY.md).
+
 # Iron Front v0.72 — Wrath of the Gods
 
 - Greece joins tactical play and World Dominance. Fight on Greek Island with Hoplite Commandos, Leonidas and Alexandra. Medusa guards the temple when neutral wildlife is enabled.

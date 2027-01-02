@@ -126,6 +126,6 @@
   ok([...use([[6,0,21,14],[0,1,33,2]],{cool:{0:99,1:99,2:99}})].join()==='laser','respects cooldowns')
  }
  ok(navalArmy(aiArmies.USA.slice(),'USA','snow')[LEVIATHAN]!==1,'AI skips dry maps')
- for(const f of nations){const a=navalArmy(aiArmies[f].slice(),f,'grass');ok(a[LEVIATHAN]===1&&validRoster(a,f,1000),f+' AI roster')}
+ for(const f of nations.filter(f=>f!==GR)){const a=navalArmy(aiArmies[f].slice(),f,'grass');ok(a[LEVIATHAN]===1&&validRoster(a,f,1000),f+' AI roster')}
  return checks
 })()

@@ -1,6 +1,8 @@
 import {burst as flecks,tickCloud,exhaust} from './field-effects.js'
 import {studioFrame,trainHull,impulse,breathe,quiet} from './performance-art.js'
 import {daylight} from './art-direction.js'
+import {core,standard,concealed,secretKeys,traits as passives,shaky,ASSAULT,MEDIC,ENGINEER,RECON} from './infantry.js'
+import {wireModel,tripwireModel,smokeModel,bombModel,drift} from './infantry-art.js'
 import {YETI,SHARK,CROC,GAGGLE,BEAR,ANACONDA,MOA,wild,wildBeat,wildBriefs,strikeDamage,habitats,nativeText,natives,beat,fauna,wildlifeSetting,savedFauna,isAnaconda,landReach,waterReach} from './wildlife.js'
 import {steppeHex,gobi,MN,RIDER,GHOST,SNAKE,WOLF,WORM,STEPPE,acceptsBuff,mounted,warlord,hunter,balance as mb} from './steppe.js'
 import {command} from './command.js'
@@ -37,6 +39,7 @@ let species=[]
 // What an animal is doing on screen right now, and who stays visible until a blow lands.
 const deeds=new Map(),lingers=new Map()
 let wildBusy=0
+const coreRing={key:'',g:null}
 let wildlifeEnabled=true,tide,ghostWall,course,revision=0,remoteAction=false
 let neutralTicket=0
 // Madagascar: faction rewards, the attack being resolved, exploding barrels and the aimed structure.
@@ -70,12 +73,12 @@ if(!headless)document.getElementById('styleSwitch').onclick=()=>restyle()
 graphics.onchange=()=>{try{localStorage.setItem('ironFront.quality',graphics.value)}catch{}}
 let ultra=true
 const $=id=>document.getElementById(id), scene=new T.Scene(), camera=new T.PerspectiveCamera(42,1,.1,150), renderer=platform?.renderer||new T.WebGLRenderer({antialias:true}); renderer.setPixelRatio(Math.min(devicePixelRatio,innerWidth<800?1.15:1.5));renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.15;renderer.shadowMap.enabled=true; renderer.shadowMap.type=T.PCFSoftShadowMap; $('view').appendChild(renderer.domElement);scene.add(new T.HemisphereLight(0xdceaff,0x59604b,1.55));const sun=new T.DirectionalLight(0xffefd4,2.4);sun.position.set(-12,22,10);sun.castShadow=true;sun.shadow.mapSize.setScalar(innerWidth<800?1024:2048);Object.assign(sun.shadow.camera,{left:-38,right:38,top:32,bottom:-32});scene.add(sun);let world=new T.Group();scene.add(world);let tiles=[],units=[],selected=null,side=0,phase=0,round=1,angle=.65,finished=false;const N=35, M=25, phases=['Movement','Combat','Wildlife'];let picks=[0,1].map(()=>defs.map(d=>[2,1,1,1,1,0,1,1][d.i]||0));let effects=[],ability=null,combatStyle='shoot',lastRoll=null,rollSerial=0;const surfaceCache=new Map();let attacker=0,held=false,rotor=null;let victoryMode='annihilation',priority=0,vp=[0,0],objectives=[],winnerText='';let setup=true;let mode='local', conn=null, role=0, applying=false, aiTimer=null;
-function mesh(g,c,x,y,z,parent=world){let m=new T.Mesh(g,new T.MeshStandardMaterial({color:c,roughness:.85}));m.position.set(x,y,z);m.castShadow=true;m.receiveShadow=true;parent.add(m);return m}function pos(q,r){return [Math.sqrt(3)*(q+(r%2)/2-N/2),1.5*(r-M/2)]}function dist(a,b){if(typeof a.carrier==='string'||typeof b.carrier==='string')return Infinity;let ax=a.q-(a.r-(a.r&1))/2,bx=b.q-(b.r-(b.r&1))/2;return (Math.abs(ax-bx)+Math.abs(a.r-b.r)+Math.abs(ax+a.r-bx-b.r))/2}function tile(q,r){return q>=0&&q<N?tiles[r*N+q]:undefined}function rand(q,r,k=0){return ((Math.sin(q*127.1+r*311.7+k*74.7)*43758.5453)%1+1)%1}function say(s){$('log').textContent=s;if(headless&&!applying)savedLog=[...savedLog,{round,phase,side,text:s}].slice(-60)}function update(){ $('status').textContent=finished?(winnerText||'Battle complete'):setup?'Army selection • 1,000 points per side':`Round ${round} • ${side?'Red':'Blue'} • ${phases[phase]}${victoryMode==='domination'?' • VP '+vp.join(' : '):victoryMode==='ctf'?' • Captures '+vp.join(' : ')+' / 2':''}`;let active=!setup&&!finished&&selected&&selected.s===side&&selected.hp>0&&(phase===0&&(!selected.used||partner(selected))||phase===1&&selected.retreat===round);let limit=active&&!unloading&&!units.some(v=>v.travel)?allowance(selected):0;const field=limit?movementField(selected):null,range=field?.costs;for(const t of tiles){let near=!!range&&dist(selected,t)<=limit;let green=near&&range.has(t)&&formationPlan(selected,t)!==null;let red=near&&!green&&(blocked(selected,t)||t.rock||units.some(v=>v!==selected&&flying(v)===flying(selected)&&v.hp>0&&visibleUnit(v,side)&&dist(v,t)===0));t.mesh.material.emissive.setHex(units.some(u=>u.name==='Maxim'&&u.hp>0&&u.aura>round&&dist(u,t)===1)?0x555000:units.some(u=>u.name==='Manaia'&&u.s===(mode==='online'?role:mode==='solo'?0:side)&&u.hp>0&&u.rage>round&&dist(u,t)===1)?0x663300:eyesReveal(t,mode==='online'?role:mode==='solo'?0:side)?0x331155:0);if(t.batch){t.batch.setColorAt(t.index,t.mesh.material.color.clone().add(t.mesh.material.emissive));t.batch.instanceColor.needsUpdate=true}if((green||red)&&!t.moveMark){let g=new T.Group();world.add(g);g.position.set(t.x,.09,t.z);let fill=new T.Mesh(new T.CircleGeometry(.94,6),new T.MeshBasicMaterial({color:0x9cff92,transparent:true,opacity:.43,depthWrite:false,side:T.DoubleSide}));fill.rotation.x=-Math.PI/2;g.add(fill);let cross=new T.Group();g.add(cross);cross.position.y=.12;for(let angle of [-Math.PI/4,Math.PI/4]){let bar=new T.Mesh(new T.BoxGeometry(.6,.026,.097),new T.MeshBasicMaterial({color:0xec5950,depthTest:true,depthWrite:false}));bar.rotation.y=angle;bar.renderOrder=90;cross.add(bar)}t.moveMark={g,fill,cross}}if(t.moveMark){t.moveMark.g.position.y=.09+footing(t);t.moveMark.g.visible=!!(green||red);t.moveMark.fill.visible=!!green;if(green)t.moveMark.fill.material.color.setHex(routeTint(selected,t,field));t.moveMark.cross.visible=!!red}}$('next').disabled=setup||finished;}
+function mesh(g,c,x,y,z,parent=world){let m=new T.Mesh(g,new T.MeshStandardMaterial({color:c,roughness:.85}));m.position.set(x,y,z);m.castShadow=true;m.receiveShadow=true;parent.add(m);return m}function pos(q,r){return [Math.sqrt(3)*(q+(r%2)/2-N/2),1.5*(r-M/2)]}function dist(a,b){if(typeof a.carrier==='string'||typeof b.carrier==='string')return Infinity;let ax=a.q-(a.r-(a.r&1))/2,bx=b.q-(b.r-(b.r&1))/2;return (Math.abs(ax-bx)+Math.abs(a.r-b.r)+Math.abs(ax+a.r-bx-b.r))/2}function tile(q,r){return q>=0&&q<N?tiles[r*N+q]:undefined}function rand(q,r,k=0){return ((Math.sin(q*127.1+r*311.7+k*74.7)*43758.5453)%1+1)%1}function say(s,secret){if(secret!=null&&!headless&&!applying&&secret!==feedbackViewer())s='The enemy finished an order';$('log').textContent=s;if(headless&&!applying)savedLog=[...savedLog,{round,phase,side,text:s,...secret!=null&&{secret}}].slice(-60)}function update(){ $('status').textContent=finished?(winnerText||'Battle complete'):setup?'Army selection • 1,000 points per side':`Round ${round} • ${side?'Red':'Blue'} • ${phases[phase]}${victoryMode==='domination'?' • VP '+vp.join(' : '):victoryMode==='ctf'?' • Captures '+vp.join(' : ')+' / 2':''}`;let active=!setup&&!finished&&selected&&selected.s===side&&selected.hp>0&&(phase===0&&(!selected.used||partner(selected))||phase===1&&selected.retreat===round);let limit=active&&!unloading&&!units.some(v=>v.travel)?allowance(selected):0;const field=limit?movementField(selected):null,range=field?.costs;for(const t of tiles){let near=!!range&&dist(selected,t)<=limit;let green=near&&range.has(t)&&formationPlan(selected,t,true)!==null;let red=near&&!green&&(blocked(selected,t)||t.rock||units.some(v=>v!==selected&&flying(v)===flying(selected)&&v.hp>0&&visibleUnit(v,side)&&dist(v,t)===0));t.mesh.material.emissive.setHex(units.some(u=>u.name==='Maxim'&&u.hp>0&&u.aura>round&&dist(u,t)===1)?0x555000:units.some(u=>u.name==='Manaia'&&u.s===(mode==='online'?role:mode==='solo'?0:side)&&u.hp>0&&u.rage>round&&dist(u,t)===1)?0x663300:eyesReveal(t,mode==='online'?role:mode==='solo'?0:side)?0x331155:0);if(t.batch){t.batch.setColorAt(t.index,t.mesh.material.color.clone().add(t.mesh.material.emissive));t.batch.instanceColor.needsUpdate=true}if((green||red)&&!t.moveMark){let g=new T.Group();world.add(g);g.position.set(t.x,.09,t.z);let fill=new T.Mesh(new T.CircleGeometry(.94,6),new T.MeshBasicMaterial({color:0x9cff92,transparent:true,opacity:.43,depthWrite:false,side:T.DoubleSide}));fill.rotation.x=-Math.PI/2;g.add(fill);let cross=new T.Group();g.add(cross);cross.position.y=.12;for(let angle of [-Math.PI/4,Math.PI/4]){let bar=new T.Mesh(new T.BoxGeometry(.6,.026,.097),new T.MeshBasicMaterial({color:0xec5950,depthTest:true,depthWrite:false}));bar.rotation.y=angle;bar.renderOrder=90;cross.add(bar)}t.moveMark={g,fill,cross}}if(t.moveMark){t.moveMark.g.position.y=.09+footing(t);t.moveMark.g.visible=!!(green||red);t.moveMark.fill.visible=!!green;if(green)t.moveMark.fill.material.color.setHex(routeTint(selected,t,field));t.moveMark.cross.visible=!!red}}$('next').disabled=setup||finished;}
 // One bounded, weighted search per highlight refresh. Intermediate rocks and
 // trees may be crossed by specific classes without becoming valid destinations.
 function movementField(u,solo=false){
  const origin=tile(u.q,u.r),limit=pointsLeft(u)
- const costs=new Map(),prev=new Map()
+ const costs=new Map(),prev=new Map(),harm=new Map(),peril=perils(u)
  const retreat=phase===1&&u.retreat===round&&(u.i===7||u.name==='Jackson')
  if(!solo&&partner(u)&&phase===0&&!u.travel&&u.hp>0){
   const group=pairField(u,partner(u))
@@ -112,14 +115,16 @@ function movementField(u,solo=false){
    if(!b||dist(a,b)!==1)continue
    const next=cost+edgeCost(u,a,b)
    if((u.spent||0)+next>(b.water?waterReach(u.i):landLimit(u)))continue
-   if(next>limit||next>=(costs.get(b)??Infinity)||blocked(u,b)||!edgeAllowed(u,a,b))continue
+   const known=costs.get(b)??Infinity,wounds=(harm.get(a)||0)+(peril.get(b)||0)
+   // Of two equally short routes the one with fewer known hazards wins.
+   if(next>limit||next>known||next===known&&wounds>=(harm.get(b)||0)||blocked(u,b)||!edgeAllowed(u,a,b))continue
    // Hazard damage belongs to entry, never to passability. AI weighs it below.
    const v=occupied.get(b)
    if(v&&v.i!==GHOST&&!crushable(u,v,b)){
     if(phase!==0||!b.building||!foot(u)||v.s===u.s)continue
     if((hero(v)&&v.hp>1||v.i===9&&!v.duck)&&!retreatTile(v,b))continue
    }
-   costs.set(b,next);prev.set(b,a);buckets[next].push(b)
+   costs.set(b,next);prev.set(b,a);harm.set(b,wounds);if(next!==known)buckets[next].push(b)
   }
  }
  costs.delete(origin)
@@ -260,7 +265,7 @@ function actNow(u,v){if(frozen(u)||phase===1&&u.harried===round)return;if(ship(u
  if(u.name===ALEX)return alexandraStrike(u,v)
  if(ship(u))return laser(u,v)
  if(u.name==='Arjun')return blades(u,v)
- if(phase===1&&v.s!==u.s&&tile(v.q,v.r)?.building&&!flying(v)&&!isToa(u)){shootHouse(u,tile(v.q,v.r));return;}if(isGuardian(u))return lash(u,v,v);if(isQueen(u))return cutOrDart(u,v);if(u.name==='Jackson'){if(u.used||u.s!==side||phase!==1||v.s===u.s||!foot(v)||dist(u,v)!==1||!visibleUnit(v,u.s))return;let a=die(),b=die();faceUnit(u,tile(v.q,v.r));{const foe=divert(u,v);combatFX('melee',u,foe,foe);combatFX('melee',v,u,u);hurt(foe,a===6?2:1)}hurt(u,b===6?2:1);u.exposed=round+1;u.spent=0;u.used=true;if(u.hp>0)u.retreat=round;showRoll({id:Date.now()+'-'+(++rollSerial),s:u.s,attacker:attackLabel(u),defender:targetLabel(v,u.s),melee:true,a,b,hit:false,damage:true,jackson:true});say('Jackson strike: '+(a===6?2:1)+' HP; retaliation: '+(b===6?2:1)+' HP');if(!fielded(v.s)||!fielded(u.s))finished=true;return;}if(u.used||u.s!==side||u.i===8||v.name==='Tom'&&(vehicle(u))||v.i===8&&combatStyle==='melee')return;let d=dist(u,v);if(phase===1&&u.i===1&&foot(v)&&!v.buried&&v.s===side&&d<=1&&(v.hp<v.max||v.poison)){delete v.poison;v.hp=Math.min(v.max,v.hp+1);u.used=true;say(`${u.name} healed ${v.name}`);return}if(phase===1&&u.i===2&&v.s===side&&vehicle(v)&&d<=1&&v.hp<v.max){v.hp++;u.used=true;say(`${u.name} repaired ${v.name}`);return}if(v.s===side||phase===0)return;if(!visibleUnit(v,u.s)||stranded(u))return;if(briefs[u.i])return standardAttack(u,v);let melee=d===1&&combatStyle==='melee';let range=melee?1:aiRange(u);if(d>range||d===0&&!flying(v)||(combatStyle==='melee'&&d!==1))return;let terrain=melee?[]:shotPath(u,v);if(terrain.some(t=>t.rock||t.building)){say('Shot blocked by rocks');return}const foe=divert(u,v);revealAttack(u,melee);faceUnit(u,tile(foe.q,foe.r));let a=die(),b=die(),hit=melee?(a>b||(a===b&&effectiveAtk(u)>effectiveAtk(foe))):a!==1&&a+(u.aim===round?2:0)>= (tile(v.q,v.r).cover||terrain.some(screens)||effects.some(e=>e.kind==='sand'&&(dist(e,v)<=1||terrain.some(t=>dist(t,e)===0)))?5:4)+(effects.some(e=>e.kind==='smoke'&&dist(e,v)<=2)?2:0)-(u.i===3?1:0);if(!melee&&terrain.some(t=>t.tree))hit=hit&&a===6;let fenceRoll=!melee&&hit&&terrain.some(t=>t.fence)?die():null;if(fenceRoll!==null&&fenceRoll<=3)hit=false;if(v.i===EAGLE||v.i===RIDER&&vehicle(u))hit=a===6;if(v.i===GHOST)hit=false;let wound=die(),need=Math.max(2,Math.min(6,4+effectiveDef(foe)-effectiveAtk(u)));combatFX(melee?'melee':u.i===6?'tank':u.i===3?'sniper':'rifle',u,foe,hit&&wound>=need?foe:null);if(!(hit&&wound>=need))emitMiss(foe);if(hit&&wound>=need){hurt(foe,(u.i===6&&!melee?2:1)+Number(fury(u))+(effects.some(e=>e.kind==='ammo'&&e.s===u.s&&dist(e,u)===1)?1:0),false,true)}showRoll({id:Date.now()+'-'+(++rollSerial),s:u.s,attacker:attackLabel(u),defender:targetLabel(foe,u.s),melee,a,b,wound,need,hit,fenceRoll,damage:hit&&wound>=need,amount:(u.i===6&&!melee?2:1)+Number(fury(u))+(effects.some(e=>e.kind==='ammo'&&e.s===u.s&&dist(e,u)===1)?1:0)});u.cloak=0;u.revealed=round+1;u.used=true;say(`${attackLabel(u)} → ${targetLabel(foe,u.s)}: ${a}${melee?' vs '+b:''}; wound ${wound} (needs ${need}). ${hit&&wound>=need?'Damage!':'No damage.'}`);if(!fielded(1-u.s)){finished=true;say(`${side?'Red':'Blue'} wins!`)}}
+ if(phase===1&&v.s!==u.s&&tile(v.q,v.r)?.building&&!flying(v)&&!isToa(u)){shootHouse(u,tile(v.q,v.r));return;}if(isGuardian(u))return lash(u,v,v);if(isQueen(u))return cutOrDart(u,v);if(u.name==='Jackson'){if(u.used||u.s!==side||phase!==1||v.s===u.s||!foot(v)||dist(u,v)!==1||!visibleUnit(v,u.s))return;let a=die(),b=die();faceUnit(u,tile(v.q,v.r));{const foe=divert(u,v);combatFX('melee',u,foe,foe);combatFX('melee',v,u,u);hurt(foe,a===6?2:1)}hurt(u,b===6?2:1);u.exposed=round+1;u.spent=0;u.used=true;if(u.hp>0)u.retreat=round;showRoll({id:Date.now()+'-'+(++rollSerial),s:u.s,attacker:attackLabel(u),defender:targetLabel(v,u.s),melee:true,a,b,hit:false,damage:true,jackson:true});say('Jackson strike: '+(a===6?2:1)+' HP; retaliation: '+(b===6?2:1)+' HP');if(!fielded(v.s)||!fielded(u.s))finished=true;return;}if(u.used||u.s!==side||u.i===8||v.name==='Tom'&&(vehicle(u))||v.i===8&&combatStyle==='melee')return;let d=dist(u,v);if(phase===1&&u.i===1&&foot(v)&&!v.buried&&v.s===side&&d<=1&&(v.hp<v.max||v.poison)){delete v.poison;v.hp=Math.min(v.max,v.hp+1);u.used=true;say(`${u.name} healed ${v.name}`);return}if(phase===1&&u.i===2&&v.s===side&&vehicle(v)&&d<=1&&v.hp<v.max){v.hp++;u.used=true;say(`${u.name} repaired ${v.name}`);return}if(v.s===side||phase===0)return;if(!visibleUnit(v,u.s)||stranded(u))return;if(briefs[u.i])return standardAttack(u,v);let melee=d===1&&combatStyle==='melee';let range=melee?1:aiRange(u);if(d>range||d===0&&!flying(v)||(combatStyle==='melee'&&d!==1))return;let terrain=melee?[]:shotPath(u,v);if(terrain.some(t=>t.rock||t.building)){say(terrain.some(t=>t.smoke)?'Smoke blocks the line of sight':'Shot blocked by rocks');return}const foe=divert(u,v);revealAttack(u,melee);faceUnit(u,tile(foe.q,foe.r));let a=die(),b=die(),hit=melee?(a>b||(a===b&&effectiveAtk(u)>effectiveAtk(foe))):a!==1&&a>= (tile(v.q,v.r).cover||terrain.some(screens)||effects.some(e=>e.kind==='sand'&&(dist(e,v)<=1||terrain.some(t=>dist(t,e)===0)))?5:4)-(u.i===3?1:0);if(!melee&&terrain.some(t=>t.tree))hit=hit&&a===6;let fenceRoll=!melee&&hit&&terrain.some(t=>t.fence)?die():null;if(fenceRoll!==null&&fenceRoll<=3)hit=false;if(v.i===EAGLE||v.i===RIDER&&vehicle(u))hit=a===6;if(v.i===GHOST)hit=false;let wound=die(),need=Math.max(2,Math.min(6,4+effectiveDef(foe)-effectiveAtk(u)));combatFX(melee?'melee':u.i===6?'tank':u.i===3?'sniper':'rifle',u,foe,hit&&wound>=need?foe:null);if(!(hit&&wound>=need))emitMiss(foe);if(hit&&wound>=need){hurt(foe,(u.i===6&&!melee?2:1)+Number(fury(u))+(effects.some(e=>e.kind==='ammo'&&e.s===u.s&&dist(e,u)===1)?1:0),false,true)}showRoll({id:Date.now()+'-'+(++rollSerial),s:u.s,attacker:attackLabel(u),defender:targetLabel(foe,u.s),melee,a,b,wound,need,hit,fenceRoll,damage:hit&&wound>=need,amount:(u.i===6&&!melee?2:1)+Number(fury(u))+(effects.some(e=>e.kind==='ammo'&&e.s===u.s&&dist(e,u)===1)?1:0)});u.cloak=0;u.revealed=round+1;u.used=true;say(`${attackLabel(u)} → ${targetLabel(foe,u.s)}: ${a}${melee?' vs '+b:''}; wound ${wound} (needs ${need}). ${hit&&wound>=need?'Damage!':'No damage.'}`);if(!fielded(1-u.s)){finished=true;say(`${side?'Red':'Blue'} wins!`)}}
 const ray=new T.Raycaster();let suppressTap=false;renderer.domElement.addEventListener('pointerup',e=>{if(suppressTap||e.button!==0)return;if(setup||finished||phase===2||(mode==='solo'&&side===1)||(mode==='online'&&(!conn?.open||side!==role)))return;let rect=renderer.domElement.getBoundingClientRect();ray.setFromCamera(new T.Vector2((e.clientX-rect.left)/rect.width*2-1,-(e.clientY-rect.top)/rect.height*2+1),camera);let hits=ray.intersectObjects(world.children,true);let v=hits.map(h=>h.object.userData.unit).find(u=>u&&u.hp>0&&visibleUnit(u,side)&&(u.g.visible||u.stones?.visible));
 const garrison=hits.map(h=>h.object.userData.tile).find(t=>t?.building||t?.bunker&&t.hp)
 if(!v){
@@ -300,7 +305,8 @@ if(ability!==null&&selected){if(selected.name==='Arjun'){say('Confirm Kukris Tor
  else if(key==='knife'||key==='venom')selectKnife(selected,t)
  else if(key==='split')castAbility(selected,t)
  else if(abilityIssue(selected,ability,t))say(abilityIssue(selected,ability,t))
- else placement={u:selected,a:ability,t,rot:0}
+ else if(standard(selected)&&[5,7].includes(key)){if(dist(selected,t)===1)placement={u:selected,a:ability,t:cell(selected),rot:straight(cell(selected),cell(t))}}
+ else placement={u:selected,a:ability,t,rot:standard(selected)&&key===2?[0,1,2,3,4,5].find(k=>spreeFits(selected,cell(t),k)):0}
 }update();sync();return}let structure=hits.map(h=>h.object.userData.tile).find(Boolean);
 if(structure?.spears&&!v&&ability===null){say('Permanent spears · no ground passage');return}
 if(phase===1&&selected&&combatStyle==='siege'&&!structure?.hp&&v?.s!==side)return;
@@ -319,7 +325,6 @@ function friendlyUnits(){
  const viewer=feedbackViewer()
  return units.filter(u=>u.s===viewer&&u.hp>0&&!u.carrier)
 }
-const shotgunAim=2,shotgunSide=3
 function showSelection(u){
  marker.visible=!!u&&u.hp>0&&!setup&&!finished
  if(marker.visible)marker.position.copy(u.g.position)
@@ -342,9 +347,8 @@ function showSelection(u){
  if(marker.visible&&u.suppressed===round)$('detail').textContent+=' · Suppressed'
  if(marker.visible&&u.bonusHP)$('detail').textContent+=' · +1 Toughen Up'
  if(marker.visible&&u.name==='Birendra'&&phase===1)$('detail').textContent+=commandReady(u)?' · Command ready':' · Command unavailable'
- if(marker.visible&&u.i===0&&ability===2){
-  $('detail').textContent+=` · Shotgun Spree · Aim ${shotgunAim}+ · Sides ${shotgunSide}+ · 1 HP per hit, including allies`
- }
+ if(marker.visible)$('detail').textContent+=coreStatus(u)
+
 }
 function refreshUnitFinder(){
  $('styleSwitch').hidden=setup||finished
@@ -397,7 +401,7 @@ $('compass').onclick=()=>{angle=panX=panY=panZ=0;zoom=1.5;cam()};function cam(){
   camera.fov=42;camera.near=.1;camera.far=150
   camera.position.set(panX+Math.sin(angle)*24*zoom,panY+25*zoom,panZ+Math.cos(angle)*24*zoom)
  }
- camera.updateProjectionMatrix();camera.lookAt(panX,panY,panZ)}$('rotate').onclick=()=>{angle+=Math.PI/3;cam()};$('next').onclick=()=>{if(mode==='solo'&&side===1)return;if(mode==='online'&&(!conn?.open||side!==role))return;next()};$('start').onclick=reset;$('map').onchange=reset;$('f1').onchange=reset;$('f2').onchange=reset;window.addEventListener('resize',resize);if(!headless){resize();reset()}renderer.setAnimationLoop(()=>{let tm=performance.now()*.001;animateExpansion(tm);animatePacific(tm);animateNaval(tm);animateMadagascar(tm);animateToa(tm);animateMalagasy(tm);if(!setup&&!finished&&!quiet)for(const u of units)if(u.hp>0&&u.g.visible){
+ camera.updateProjectionMatrix();camera.lookAt(panX,panY,panZ)}$('rotate').onclick=()=>{angle+=Math.PI/3;cam()};$('next').onclick=()=>{if(mode==='solo'&&side===1)return;if(mode==='online'&&(!conn?.open||side!==role))return;next()};$('start').onclick=reset;$('map').onchange=reset;$('f1').onchange=reset;$('f2').onchange=reset;window.addEventListener('resize',resize);if(!headless){resize();reset()}renderer.setAnimationLoop(()=>{let tm=performance.now()*.001;animateExpansion(tm);animatePacific(tm);animateNaval(tm);animateMadagascar(tm);animateToa(tm);animateMalagasy(tm);animateCore(tm);if(!setup&&!finished&&!quiet)for(const u of units)if(u.hp>0&&u.g.visible){
   breathe(u,tm)
   if(vehicle(u)&&graphics.value!=='low')exhaust(u,tm,look.retro)
  }
@@ -432,13 +436,13 @@ function scheduleAI(){clearTimeout(aiTimer);if(mode!=='solo'||setup||finished||p
   if(amphibious(u)&&u.travel)u.deployOnArrival=true
  }else aiCombat(u);
  ability=null;update();if(!fielded(0)||!fielded(1)){finished=true;update();return}}aiTimer=setTimeout(step,phase===1?850:Math.max(100,u.travel?.duration||100))}aiTimer=setTimeout(step,1200)}
-function snapshot(){return {schema:61,savedLog,diceHistory,revision,wildlifeEnabled,fauna:[...species],bunkers:tiles.filter(t=>t.bunker).map(t=>({...coord(t),...t.bunker,hp:t.hp})),attacker,held,unlocked:[...unlocked],props:tiles.filter(t=>t.prop).map(t=>t.drained?[t.q,t.r,t.hp,1]:[t.q,t.r,t.hp]),forts:tiles.filter(t=>t.kind&&!t.bunker&&!t.prop).map(t=>[t.q,t.r,t.hp]),map:$('map').value,f1:$('f1').value,f2:$('f2').value,picks,setup,finished,side,phase,round,lastRoll,combatEvents:fxEvents||[],victoryMode,priority,vp,winnerText,flagState,objectives:objectives.map(({g,...o})=>o),houses:tiles.filter(t=>t.houseHP!==undefined).map(t=>({q:t.q,r:t.r,hp:t.houseHP})),effects:effects.map(({g,...e})=>e),units:units.map(({uid,campaignId,buried,entrance,handler,originalMax,impact,poison,recovery,possessed,nativeSide,suppressed,evasion,lastAction,nation,partner,master,channel,redacted,tough,bonusHP,bonusSpent,fired,command,patrolEnd,pursuit,lastActivation,carrier,duck,i,s,q,r,hp,used,aim,cloak,cool,stun,armour,shield,scan,def,max,spent,retreat,aura,nukeUsed,immobile,rage,rageHP,eyes,eyesUntil,escort,escortIds,exposed,revealed,reviveRound,appearance,travel,g,observed,motion,deployed,frozen,veil,unveiled,challenge,rooted,disabled,hellas,harried,frenzy,fed,regen,wounds,grip,gripRound,gripped,haste,hasteUntil,honked})=>({uid,campaignId,buried,entrance,handler,originalMax,impact,poison,recovery,possessed,nativeSide,suppressed,evasion,lastAction,nation,partner,master,channel,redacted,tough,bonusHP,bonusSpent,fired,command,patrolEnd,pursuit,lastActivation,carrier,duck,i,s,q,r,hp,used,aim,cloak,cool,stun,armour,shield,scan,def,max,spent,retreat,aura,nukeUsed,immobile,rage,rageHP,eyes,eyesUntil,escort,escortIds,exposed,revealed,reviveRound,appearance,observed,deployed,frozen,veil,unveiled,challenge,rooted,disabled,hellas,harried,frenzy,fed,regen,wounds,grip,gripRound,gripped,haste,hasteUntil,honked,travel:motion||(travel?{route:travel.route,origin:travel.origin}:null),facing:g.rotation.y})),log:$('log').textContent}}
+function snapshot(){return {schema:61,savedLog,diceHistory,revision,wildlifeEnabled,fauna:[...species],bunkers:tiles.filter(t=>t.bunker).map(t=>({...coord(t),...t.bunker,hp:t.hp})),attacker,held,unlocked:[...unlocked],props:tiles.filter(t=>t.prop).map(t=>t.drained?[t.q,t.r,t.hp,1]:[t.q,t.r,t.hp]),forts:tiles.filter(t=>t.kind&&!t.bunker&&!t.prop).map(t=>[t.q,t.r,t.hp]),map:$('map').value,f1:$('f1').value,f2:$('f2').value,picks,setup,finished,side,phase,round,lastRoll,combatEvents:fxEvents||[],victoryMode,priority,vp,winnerText,flagState,objectives:objectives.map(({g,...o})=>o),houses:tiles.filter(t=>t.houseHP!==undefined).map(t=>({q:t.q,r:t.r,hp:t.houseHP})),effects:effects.map(({g,...e})=>e),units:units.map(({uid,campaignId,buried,entrance,handler,originalMax,impact,poison,recovery,possessed,nativeSide,suppressed,evasion,lastAction,nation,partner,master,channel,redacted,tough,bonusHP,bonusSpent,fired,command,patrolEnd,pursuit,lastActivation,carrier,duck,i,s,q,r,hp,used,aim,cloak,cool,stun,armour,shield,scan,def,max,spent,retreat,aura,nukeUsed,immobile,rage,rageHP,eyes,eyesUntil,escort,escortIds,exposed,revealed,reviveRound,appearance,travel,g,observed,motion,deployed,frozen,veil,unveiled,challenge,rooted,disabled,hellas,harried,frenzy,fed,regen,wounds,grip,gripRound,gripped,haste,hasteUntil,honked,ward})=>({ward,uid,campaignId,buried,entrance,handler,originalMax,impact,poison,recovery,possessed,nativeSide,suppressed,evasion,lastAction,nation,partner,master,channel,redacted,tough,bonusHP,bonusSpent,fired,command,patrolEnd,pursuit,lastActivation,carrier,duck,i,s,q,r,hp,used,aim,cloak,cool,stun,armour,shield,scan,def,max,spent,retreat,aura,nukeUsed,immobile,rage,rageHP,eyes,eyesUntil,escort,escortIds,exposed,revealed,reviveRound,appearance,observed,deployed,frozen,veil,unveiled,challenge,rooted,disabled,hellas,harried,frenzy,fed,regen,wounds,grip,gripRound,gripped,haste,hasteUntil,honked,travel:motion||(travel?{route:travel.route,origin:travel.origin}:null),facing:g.rotation.y})),log:$('log').textContent}}
 function sync(){if(!conn?.persistent&&mode==='online'&&role===0&&conn?.open&&!applying&&!remoteAction&&!setup){revision++;conn.send({kind:'state',state:guestView()})}}
 function receive(st){if(st.schema&&st.schema!==61)throw Error("Incompatible battle version");savedLog=st.savedLog||[];diceHistory=st.diceHistory||[];const focus=selected?.uid;let prior=units.map(u=>({q:u.q,r:u.r,hp:u.hp,redacted:u.redacted,visible:identified(u,feedbackViewer())}));applying=true;try{revision=st.revision??0;wildlifeEnabled=wildlifeSetting(st);species=[...savedFauna(st)];$('map').value=st.map;$('f1').value=st.f1;$('f2').value=st.f2;picks=st.picks.map(p=>defs.map(d=>p[d.i]||0));setup=st.setup;finished=st.finished;side=st.side;phase=st.phase;round=st.round;victoryMode=st.victoryMode||'annihilation';priority=st.priority??0;vp=st.vp||[0,0];winnerText=st.winnerText||'';attacker=st.attacker;held=st.held;build();for(const b of st.bunkers||[]){
  const t=cell(b)
  if(!t.bunker)installBunker(t,cell(b.door),b.max,b.owner)
  damageStructure(t,b.max-b.hp,true)
-}for(let [q,r,h] of st.forts||[])damageStructure(tile(q,r),8-h,true);restock(st.props||[]);unlocked=[0,1].map(s=>!!st.unlocked?.[s]);objectives=[];if(setup){if(role===0)roster();else $('roster').textContent='Host is preparing armies.'}else{$('roster').innerHTML='';for(const v of st.units){spawn(v.i,v.s,v.q,v.r,v.appearance);let u=units.at(-1);u.hp=v.hp;if(Number.isFinite(v.facing))u.g.rotation.y=v.facing;Object.assign(u,{wounds:v.wounds??undefined,grip:v.grip,gripRound:v.gripRound,gripped:v.gripped,haste:v.haste,hasteUntil:v.hasteUntil,honked:v.honked,rooted:v.rooted,disabled:v.disabled,hellas:v.hellas,harried:v.harried,frenzy:v.frenzy,fed:v.fed,regen:v.regen,challenge:v.challenge,veil:v.veil,unveiled:v.unveiled,deployed:v.deployed,frozen:v.frozen,observed:v.observed,uid:v.uid??u.uid,campaignId:v.campaignId,buried:v.buried,entrance:v.entrance,handler:v.handler,originalMax:v.originalMax,impact:v.impact,poison:v.poison,recovery:v.recovery,possessed:v.possessed,nativeSide:v.nativeSide,suppressed:v.suppressed,evasion:v.evasion,lastAction:v.lastAction,nation:v.nation,partner:v.partner,master:v.master,channel:v.channel,redacted:v.redacted,tough:v.tough,bonusHP:v.bonusHP,bonusSpent:v.bonusSpent,fired:v.fired,command:v.command,patrolEnd:v.patrolEnd,pursuit:v.pursuit,lastActivation:v.lastActivation,carrier:v.carrier,duck:v.duck,used:v.used,aim:v.aim,cloak:v.cloak,cool:v.cool,stun:v.stun,armour:v.armour,shield:v.shield,scan:v.scan,spent:v.spent,retreat:v.retreat,aura:v.aura,nukeUsed:v.nukeUsed,immobile:v.immobile,rage:v.rage,rageHP:v.rageHP,eyes:v.eyes,eyesUntil:v.eyesUntil,escort:v.escort,escortIds:v.escortIds,exposed:v.exposed,revealed:v.revealed,reviveRound:v.reviveRound,def:v.def??u.def,max:v.max??u.max});u.g.visible=u.hp>0;let old=prior[units.length-1];const later=(st.combatEvents||[]).some(e=>(['toa','malagasy'].includes(e.kind)&&(e.victim===u.uid||e.healed&&e.uid===u.uid)||e.victims?.some(x=>x.uid===u.uid))&&!fxSeen?.has(e.id));if(old&&!setup&&!later&&old.visible&&old.hp!==u.hp&&identified(u,feedbackViewer()))reportHP(u,old.hp);u.feedbackHP=later&&old?old.hp:u.hp;if(old&&!old.redacted&&v.travel&&old.hp>0&&(old.q!==v.q||old.r!==v.r)){let origin=tile(old.q,old.r);if(origin){u.g.position.set(origin.x,footing(origin),origin.z);animateTravel(u,tile(v.q,v.r),v.travel.route,origin,hurledAt(st,u.uid))}}}for(const e of st.effects||[])addEffect(e);for(const h of st.houses||[]){let t=tile(h.q,h.r);if(t?.building){t.houseHP=h.hp;if(h.hp<=0)collapseHouse(t)}}}if(!setup)initObjectives(st.objectives,st.flagState);if(side===role&&focus)selected=units.find(v=>v.uid===focus&&v.s===role&&v.hp&&!v.carrier)||null;receiveFX(st.combatEvents);say(st.log);if(st.lastRoll&&st.lastRoll.id!==lastRoll?.id)showRoll(st.lastRoll);update()}finally{applying=false}}
+}for(let [q,r,h] of st.forts||[])damageStructure(tile(q,r),8-h,true);restock(st.props||[]);unlocked=[0,1].map(s=>!!st.unlocked?.[s]);objectives=[];if(setup){if(role===0)roster();else $('roster').textContent='Host is preparing armies.'}else{$('roster').innerHTML='';for(const v of st.units){spawn(v.i,v.s,v.q,v.r,v.appearance);let u=units.at(-1);u.hp=v.hp;if(Number.isFinite(v.facing))u.g.rotation.y=v.facing;Object.assign(u,{ward:v.ward??undefined,wounds:v.wounds??undefined,grip:v.grip,gripRound:v.gripRound,gripped:v.gripped,haste:v.haste,hasteUntil:v.hasteUntil,honked:v.honked,rooted:v.rooted,disabled:v.disabled,hellas:v.hellas,harried:v.harried,frenzy:v.frenzy,fed:v.fed,regen:v.regen,challenge:v.challenge,veil:v.veil,unveiled:v.unveiled,deployed:v.deployed,frozen:v.frozen,observed:v.observed,uid:v.uid??u.uid,campaignId:v.campaignId,buried:v.buried,entrance:v.entrance,handler:v.handler,originalMax:v.originalMax,impact:v.impact,poison:v.poison,recovery:v.recovery,possessed:v.possessed,nativeSide:v.nativeSide,suppressed:v.suppressed,evasion:v.evasion,lastAction:v.lastAction,nation:v.nation,partner:v.partner,master:v.master,channel:v.channel,redacted:v.redacted,tough:v.tough,bonusHP:v.bonusHP,bonusSpent:v.bonusSpent,fired:v.fired,command:v.command,patrolEnd:v.patrolEnd,pursuit:v.pursuit,lastActivation:v.lastActivation,carrier:v.carrier,duck:v.duck,used:v.used,aim:v.aim,cloak:v.cloak,cool:v.cool,stun:v.stun,armour:v.armour,shield:v.shield,scan:v.scan,spent:v.spent,retreat:v.retreat,aura:v.aura,nukeUsed:v.nukeUsed,immobile:v.immobile,rage:v.rage,rageHP:v.rageHP,eyes:v.eyes,eyesUntil:v.eyesUntil,escort:v.escort,escortIds:v.escortIds,exposed:v.exposed,revealed:v.revealed,reviveRound:v.reviveRound,def:v.def??u.def,max:v.max??u.max});u.g.visible=u.hp>0;let old=prior[units.length-1];const later=(st.combatEvents||[]).some(e=>(['toa','malagasy'].includes(e.kind)&&(e.victim===u.uid||e.healed&&e.uid===u.uid)||e.victims?.some(x=>x.uid===u.uid))&&!fxSeen?.has(e.id));if(old&&!setup&&!later&&old.visible&&old.hp!==u.hp&&identified(u,feedbackViewer()))reportHP(u,old.hp);u.feedbackHP=later&&old?old.hp:u.hp;if(old&&!old.redacted&&v.travel&&old.hp>0&&(old.q!==v.q||old.r!==v.r)){let origin=tile(old.q,old.r);if(origin){u.g.position.set(origin.x,footing(origin),origin.z);animateTravel(u,tile(v.q,v.r),v.travel.route,origin,hurledAt(st,u.uid))}}}for(const e of st.effects||[])addEffect(e);for(const h of st.houses||[]){let t=tile(h.q,h.r);if(t?.building){t.houseHP=h.hp;if(h.hp<=0)collapseHouse(t)}}}if(!setup)initObjectives(st.objectives,st.flagState);if(side===role&&focus)selected=units.find(v=>v.uid===focus&&v.s===role&&v.hp&&!v.carrier)||null;receiveFX(st.combatEvents);say(st.log);if(st.lastRoll&&st.lastRoll.id!==lastRoll?.id)showRoll(st.lastRoll);update()}finally{applying=false}}
 function enter(m){mode=m;$('menu').hidden=true;reset();for(const id of ['map','f1','f2','start'])$(id).disabled=m==='online';resize();beginBuilder()}
 function describeBattle(row){
  const {config:c,round:r,phase:p,seat,turn,finished,joined,ready}=row
@@ -556,6 +560,7 @@ function visibleUnit(u,s){if(u.carrier||u.redacted)return false;
  if(isAnaconda(u)&&lurking(u))return u.hp<=0||detected(u,s,wild.snake.ghost.sight)
  if(u.s===NEUTRAL||challenging(u,round))return true
  if(u.veil&&!detected(u,s)&&!(victoryMode==='ctf'&&flagState?.carrier!=null&&units[flagState.carrier]===u))return false
+ if(shadowedBy(u)&&!detected(u,s)&&!(victoryMode==='ctf'&&flagState?.carrier!=null&&units[flagState.carrier]===u))return false
  if(u.i===SNAKE)return eyesReveal(u,s)||eagleDetect(u.motionTile||u,s)||units.some(v=>v.s===s&&v.hp&&!v.buried&&!v.carrier&&dist(u.motionTile||u,v)<=(v.scan>round?10:v.i===DRONE?6:v.i===3?4:1))
  if(eagleDetect(u.motionTile||u,s))return true
  if(submerged(u))return eyesReveal(u,s)||units.some(v=>v.s===s&&v.hp>0&&(v.i===DRONE&&dist(v,u)<=6||v.scan>round&&dist(v,u)<=10))
@@ -563,7 +568,7 @@ function visibleUnit(u,s){if(u.carrier||u.redacted)return false;
  if(highlander(u)&&tile(u.q,u.r)?.tree)return exposed(u,s)
  if(u.i===GURKHA&&!escortLeader(u))return true
  if(victoryMode==='ctf'&&flagState?.carrier!=null&&units[flagState.carrier]===u)return true;if(u.s===s)return true;if(u.name==='Jackson')return u.exposed>=round;if(escortLeader(u)&&!(u.revealed>=round))return false;if(eyesReveal(u,s))return true;return units.some(v=>v.s===s&&v.hp>0&&v.i===8&&dist(v,u)<=6)|| u.s===s||units.some(v=>v.s===s&&v.hp>0&&v.scan>round&&dist(v,u)<=10)||(!(u.cloak>round)&&!tile(u.q,u.r)?.bush&&!(tile(u.q,u.r)?.jungle&&tile(u.q,u.r)?.tree))||units.some(v=>v.s===s&&v.hp>0&&!v.buried&&!v.carrier&&dist(u,v)<=5)}
-function addEffect(e){let t=tile(e.q,e.r);if(!t)return;if(e.kind==='spears'){t.spears=true;t.block=true;const g=new T.Group();effects.push({...e,g});if(!headless)showSpears(g,t);return}if(e.kind==='baobab'||e.kind==='roots')return growth(t,e);if(e.kind==='cleared')wither(t,'baobab');if(e.kind==='fire'||e.kind==='oil')wither(t,'roots');if(!headless&&e.kind==='dirt')return earth(t,e);if(e.from&&['sand','flat'].includes(e.kind))return installSand(e,t);if(e.kind==='brokenBridge')breakDeck(t);if(e.kind==='crater'&&t.building)collapseHouse(t);if(e.kind==='quarried'){t.rock=false;t.block=!!(t.water||t.tree||t.fence||t.building);t.cover=!!(t.tree&&t.baobab||t.bush||t.fence)}
+function addEffect(e){let t=tile(e.q,e.r);if(!t)return;if(['wire','tripwire','smoke'].includes(e.kind)){const g=new T.Group();effects.push({...e,g});if(!headless)showDeployed(g,t,e.kind);return}if(e.kind==='spears'){t.spears=true;t.block=true;const g=new T.Group();effects.push({...e,g});if(!headless)showSpears(g,t);return}if(e.kind==='baobab'||e.kind==='roots')return growth(t,e);if(e.kind==='cleared')wither(t,'baobab');if(e.kind==='fire'||e.kind==='oil')wither(t,'roots');if(!headless&&e.kind==='dirt')return earth(t,e);if(e.from&&['sand','flat'].includes(e.kind))return installSand(e,t);if(e.kind==='brokenBridge')breakDeck(t);if(e.kind==='crater'&&t.building)collapseHouse(t);if(e.kind==='quarried'){t.rock=false;t.block=!!(t.water||t.tree||t.fence||t.building);t.cover=!!(t.tree&&t.baobab||t.bush||t.fence)}
 if(e.kind==='cleared'||e.kind==='quarried'){if(!headless)clearScenery(t);if(e.kind==='quarried'){if(t.stones){world.remove(t.stones);t.stones=null}effects.push({...e,g:new T.Group()});return}for(const m of t.treeMeshes||[])world.remove(m);for(let m of t.foliage||[])world.remove(m);t.tree=t.fence=t.bush=false;t.block=!!(t.water||t.rock||t.fence||t.building);t.cover=!!(t.rock||t.bush||t.fence);effects.push({...e,g:new T.Group()});return}if(headless){effects.push({...e,g:new T.Group()});return}let g=new T.Group();world.add(g);g.position.set(t.x,0,t.z);let color={sand:0xc2ac7d,heal:0x79ad83,smoke:0xb8c3c6,mine:0x394239,trap:0x494939,barrier:0x55595a,ammo:0xa78a48}[e.kind];if(e.kind==='fire')flames(g,t);else if(e.kind==='oil')slick(g,t);else if(e.kind==='ice')iceField(g,t);else if(e.kind==='poop')droppings(g,t);else if(e.from&&['sand','flat'].includes(e.kind))return installSand(e,t);if(['brokenBridge','ice','fire','oil','poop'].includes(e.kind)){}else if(['crater','grenadeScar','scorch'].includes(e.kind)){blastScar(g,e.kind)}else if(e.kind==='radiation'){let m=new T.Mesh(new T.CircleGeometry(.97,6),new T.MeshBasicMaterial({color:0x00bfff,transparent:true,opacity:.43,depthWrite:false,side:T.DoubleSide}));m.rotation.x=-Math.PI/2;m.position.y=.065;g.add(m)}else if(e.kind==='mine'){mesh(new T.CylinderGeometry(.22,.22,.07,12),color,0,.045,0,g)}else if(e.kind==='smoke'){for(let i=0;i<7;i++){let b=mesh(new T.SphereGeometry(.38,10,8),color,Math.cos(i*2.4)*.36,.3+i*.085,Math.sin(i*2.4)*.36,g);b.material.transparent=true;b.material.opacity=.32;b.material.depthWrite=false;b.castShadow=false}}else if(e.kind==='sand'){for(let row=0;row<2;row++)for(let i=0;i<3-row;i++){let b=mesh(new T.SphereGeometry(.25,10,6),color,(i-(2-row)/2)*.43,.13+row*.19,0,g);b.scale.set(1,.48,.72)}}else if(e.kind==='heal'){mesh(new T.BoxGeometry(.9,.48,.72),0x526443,0,.24,0,g);let roof=mesh(new T.CylinderGeometry(0,.66,.42,4),0x71805b,0,.67,0,g);roof.rotation.y=Math.PI/4;mesh(new T.BoxGeometry(.34,.34,.025),0xf0eee0,0,.3,.38,g);mesh(new T.BoxGeometry(.22,.065,.03),0xa52b2b,0,.3,.4,g);mesh(new T.BoxGeometry(.065,.22,.03),0xa52b2b,0,.3,.4,g)}else if(e.kind==='ammo'){for(let j=0;j<3;j++){let x=j===2?0:(j-.5)*.48,y=j===2?.48:.16;mesh(new T.BoxGeometry(.45,.3,.42),0x8c784c,x,y,0,g);for(let z of [-.16,.16])mesh(new T.BoxGeometry(.47,.32,.045),0x514b35,x,y,z,g)}}else if(e.kind==='barrier'){for(let a of [-Math.PI/4,Math.PI/4]){let b=mesh(new T.BoxGeometry(.13,1.05,.13),0x4c5354,0,.38,0,g);b.rotation.z=a}let b=mesh(new T.BoxGeometry(.13,1.05,.13),0x4c5354,0,.38,0,g);b.rotation.x=Math.PI/3}else if(e.kind==='trap'){mesh(new T.BoxGeometry(.32,.1,.25),0x454738,0,.06,0,g);mesh(new T.CylinderGeometry(.055,.055,.09,8),0x85774b,0,.14,0,g)}else mesh(new T.BoxGeometry(.8,.45,.65),color,0,.25,0,g);fieldKit(g,e.kind,mesh);if(look.retro)blocky(g,.05);effects.push({...e,g})}
 function hurt(u,n,forced=false,airHit=false,below=false){
  if(u.buried&&!below)return
@@ -585,21 +590,36 @@ function hurt(u,n,forced=false,airHit=false,below=false){
  if(!forced&&u.i===9&&n>=u.hp&&!u.duck){
   u.duck=true;n=u.hp-1;emitFX({kind:'duck',uid:u.uid})
  }
- if(n>0)u.shield=false;if(u.i===WOLF)u.wounds=(u.wounds??u.max-u.hp)+Math.min(n,u.hp);u.hp=Math.max(0,u.hp-n);if(revenge)spartanImpact(u,offense.attacker);if(u.hp&&u.handler&&u.hp/u.originalMax<=mb.escape)freed(u);if(!u.hp){if(mounted(u))emitFX({kind:'fall',uid:u.uid});if(isToa(u))emitFX({kind:'toa',action:'fall',uid:u.uid,...coord(u)});if(isMalagasy(u)||isLemur(u))emitFX({kind:'malagasy',action:'fall',uid:u.uid,...coord(u)});delete u.rooted;delete u.disabled;delete u.honked;releaseLinks(u);detachPair(u);u.g.visible=false;if(native(u))emitFX({kind:'wild',action:'fall',uid:u.uid,...coord(u)});if(u.i===WOLF||u.grip||u.gripped)tendWildlife();if(u.name==='Birendra')refreshToughness();if(amphibious(u))evacuate(u);if(ship(u)||isCarrier(u))navalEvent('sink',u,u,{wet:!!cell(u).water});if(isChameleon(u))slain(u);if(flagState?.carrier!=null&&units[flagState.carrier]===u){flagState.q=u.q;flagState.r=u.r;flagState.carrier=null;}}u.cloak=0}
-function land(u){if(flying(u)||u.i===GHOST||u.i===SHARK)return;for(const e of effects.filter(e=>(e.kind==='trap'||e.kind==='mine')&&e.s!==u.s&&foot(u)&&dist(e,u)===0)){hurt(u,e.kind==='mine'?2:1);if(e.kind==='trap')u.stun=round+1;world.remove(e.g);effects=effects.filter(x=>x!==e)}if(tile(u.q,u.r).water)u.cloak=0;flagPickup(u)}
-// The two flanks must touch both the shooter and the aim hex. At a map edge
-// a missing flank is never replaced with a shot behind the shooter.
-function shotgunArc(u,t){
- const from=tile(u.q,u.r),aim=tile(t.q,t.r)
- const arc=[{hex:aim,lane:'Aim',need:shotgunAim}]
- for(const p of tiles){
-  if(dist(from,p)!==1||dist(aim,p)!==1)continue
-  const cross=(aim.x-from.x)*(p.z-from.z)-(aim.z-from.z)*(p.x-from.x)
-  arc.push({hex:p,lane:cross<0?'Left':'Right',need:shotgunSide})
+ if(n>0)u.shield=false;if(u.i===WOLF)u.wounds=(u.wounds??u.max-u.hp)+Math.min(n,u.hp);u.hp=Math.max(0,u.hp-n);if(revenge)spartanImpact(u,offense.attacker);if(u.hp&&u.handler&&u.hp/u.originalMax<=mb.escape)freed(u);if(!u.hp){if(mounted(u))emitFX({kind:'fall',uid:u.uid});if(isToa(u))emitFX({kind:'toa',action:'fall',uid:u.uid,...coord(u)});if(isMalagasy(u)||isLemur(u))emitFX({kind:'malagasy',action:'fall',uid:u.uid,...coord(u)});delete u.rooted;delete u.disabled;delete u.honked;releaseLinks(u);detachPair(u);u.g.visible=false;if(native(u))emitFX({kind:'wild',action:'fall',uid:u.uid,...coord(u)});if(u.i===WOLF||u.grip||u.gripped)tendWildlife();if(u.name==='Birendra')refreshToughness();if(amphibious(u))evacuate(u);if(ship(u)||isCarrier(u))navalEvent('sink',u,u,{wet:!!cell(u).water});if(isChameleon(u))slain(u);if(flagState?.carrier!=null&&units[flagState.carrier]===u){flagState.q=u.q;flagState.r=u.r;flagState.carrier=null;}}u.cloak=0;expose(u)}
+function land(u){
+ if(flying(u)||u.i===GHOST||u.i===SHARK)return
+ for(const e of effects.filter(e=>!dist(e,u))){
+  if(e.kind==='wire'){
+   if(vehicle(u)){removeEffect(e);emitFX({kind:'infantry',action:'crush',...coord(e)})}
+   else if(foot(u)&&u.hp>0){hurt(u,core.wire.damage);emitFX({kind:'infantry',action:'snag',uid:u.uid,...coord(e),...discreet(u)})}
+   continue
+  }
+  if(!concealed.includes(e.kind)||e.s===u.s||!(foot(u)||e.kind==='tripwire'&&vehicle(u)))continue
+  removeEffect(e)
+  if(e.kind==='tripwire')emitFX({kind:'infantry',action:'tripped',...coord(e)})
+  hurt(u,e.kind==='tripwire'?core.tripwire[foot(u)?'foot':'vehicle']:e.kind==='mine'?2:1)
+  if(e.kind==='trap')u.stun=round+1
  }
- return arc
+ if(cell(u).water)u.cloak=0
+ flagPickup(u)
 }
+function removeEffect(e){world.remove(e.g);e.g?.traverse(m=>{m.geometry?.dispose();m.material?.dispose?.()});effects=effects.filter(x=>x!==e)}
+// Three hexes, each with its own number to reach. Solid obstacles and smoke shield a hex.
+function spreeLanes(u,t,rot){
+ return triangle(t,rot).map((hex,j)=>{
+  const path=shotPath(u,hex),open=!path.some(p=>p.rock||p.building)
+  const cover=hex.cover||path.some(p=>p.tree||p.fence||screens(p))||effects.some(e=>e.kind==='sand'&&(dist(e,hex)<=1||path.some(p=>!dist(p,e))))
+  return {hex,open,lane:['Aim','Hex 2','Hex 3'][j],need:(j?core.spree.side:core.spree.center)+(cover?core.spree.cover:0)}
+ })
+}
+const spreeFits=(u,t,rot)=>{const list=spreeLanes(u,t,rot);return list.length===3&&list.every(x=>x.hex!==cell(u))&&list.some(x=>x.open)}
 function shotgunOutcome(shot){
+ if(shot.blocked)return 'Blocked'
  if(!shot.target)return 'No contact'
  if(!shot.amount)return 'Miss'
  return (shot.ally?'Ally ':'')+'−'+shot.amount+' HP'
@@ -639,13 +659,16 @@ function abilityIssue(u,a,p,rot=null){
   return v&&!flying(v)?'':'Choose a visible enemy or structure.'
  }
  switch(key){
-  case 0:return !near(4)?'Out of range.':t.hp&&!clearShot(u,t)?'Shot blocked.':''
-  case 1:return buildable(u,t)&&!sandBetween(cell(u),t)?'':'Choose an empty adjacent hex.'
-  case 3:case 5:case 7:case 8:case 'Anti-Personnel Mine':return buildable(u,t)?'':'Choose an empty adjacent hex.'
-  case 2:return d===1?'':'Aim at an adjacent hex.'
+  case 0:return !near(4)?'Out of range.':t.hp&&!clearShot(u,t,false)?'Shot blocked.':''
+  case 'wire':case 'tripwire':case 'Anti-Personnel Mine':return buildable(u,t)?'':'Choose an empty adjacent hex.'
+  case 5:case 7:return d>1?'Choose a direction next to this unit.':(rot===null?[0,1,2,3,4,5]:[heading(u,t,rot)]).some(k=>ringSites(u,key,k).some(x=>x.ok))?'':'No free hex in this direction.'
+  case 2:return !near(core.spree.range)?'Out of range.':(rot===null?[0,1,2,3,4,5]:[rot]).some(k=>spreeFits(u,t,k))?'':rot===null?'Shot blocked.':'Rotate or choose another hex.'
+  case 'healAura':case 'repairAura':return recoveryIssue(u,key,t)
   case 4:return near(4)&&(rot===null?[0,1,2].some(n=>smokeArea(t,n).length===3):smokeArea(t,rot).length===3)?'':'Rotate or choose another hex.'
   case 6:return aimed(10)
-  case 9:case 10:case 19:case 20:return ''
+  case 9:return aimed(core.laser.range)
+  case 10:return t===cell(u)||units.some(w=>escortable(u,w)&&cell(w)===t)?'':'Choose an adjacent ally on foot, or this scout to hide alone.'
+  case 19:case 20:return ''
   case 18:return near(16)&&(rot===null?[0,1,2,3,4,5].some(n=>dualArea(u,t,n).length===2):dualArea(u,t,rot).length===2)?'':'Rotate to select two valid impact hexes.'
   case 22:return !pointsLeft(u)?'No movement remaining.':near(8)&&v&&directTarget(u,v)&&clearShot(u,t)?'':'Choose a visible enemy with a clear shot.'
   case 23:return v&&!directTarget(u,v)?v.name+' cannot be targeted by vehicles.':aimed(10)
@@ -675,7 +698,7 @@ function castNow(u,t){if(frozen(u)){say(iced(u)?'Frozen by the satellite.':u.gri
 if(rushing.includes(skillKey(u,ability))&&u.immobile===round){say('Stunned by a roar. No movement this round.');return false}if(phase===1&&u.harried===round)return;if(u.suppressed===round&&skillKey(u,ability)!=='mole')return;let a=ability,d=dist(u,t),key=skillKey(u,a);
 if(key==='Enemy Eyes')t=targetAt(u,t)||t
 const issue=abilityIssue(u,a,t,placement?.rot??0);if(issue){say(issue);return false}
-if(requesting()&&!(u.i===9&&a===0))return requestOrder('ability',u,t,null,a);if(greek(u))return greekCast(u,a,cell(t),key);if(u.i===6&&a===-2)return shellGround(u,cell(t));if(isMalagasy(u)||isLemur(u))return malagasyCast(u,t,a);if(ship(u))return navalCast(u,t,a);if(steppeActor(u))return stepOrder(u,a,t,placement||{});if(hopper(u)||summoned(u))return seaCast(u,t,a);if(highlander(u))return mountainAbility(u,a,t);if(u.carrier||u.travel||u.used||u.s!==side||u.hp<=0||phase!==1||(foot(u)&&tile(u.q,u.r).water)||u.cool?.[a]>round)return;if(briefs[u.i])return special(u,a,t);if(tile(t.q,t.r)?.hp&&[0,6,23].includes(key))return fireStructure(u,tile(t.q,t.r),key);let before=units.map(v=>({v,hp:v.hp,q:v.q,r:v.r}));let aimed=null,shots,rolls=[],rollDie=()=>{let n=die();rolls.push(n);return n};let attempted=new Set();let mark=p=>units.filter(v=>v.hp>0&&!flying(v)&&dist(v,p)===0).forEach(v=>attempted.add(v));let ok=false;let put=(kind,until=0,p=t)=>addEffect({kind,s:u.s,q:p.q,r:p.r,until,from:kind==='sand'?coord(u):undefined});let damage=blastAt;let empty=!groundAt(t)&&!effects.some(e=>!inert(e)&&dist(e,t)===0)&&!cell(t).block;
+if(requesting()&&!(u.i===9&&a===0))return requestOrder('ability',u,t,null,a);if(greek(u))return greekCast(u,a,cell(t),key);if(u.i===6&&a===-2)return shellGround(u,cell(t));if(isMalagasy(u)||isLemur(u))return malagasyCast(u,t,a);if(ship(u))return navalCast(u,t,a);if(steppeActor(u))return stepOrder(u,a,t,placement||{});if(hopper(u)||summoned(u))return seaCast(u,t,a);if(highlander(u))return mountainAbility(u,a,t);if(u.carrier||u.travel||u.used||u.s!==side||u.hp<=0||phase!==1||(foot(u)&&tile(u.q,u.r).water)||u.cool?.[a]>round)return;if(briefs[u.i])return special(u,a,t);if(tile(t.q,t.r)?.hp&&[0,6,23].includes(key))return fireStructure(u,tile(t.q,t.r),key);let before=units.map(v=>({v,hp:v.hp,q:v.q,r:v.r}));let aimed=null,told=null,shots,rolls=[],rollDie=()=>{let n=die();rolls.push(n);return n};let attempted=new Set();let mark=p=>units.filter(v=>v.hp>0&&!flying(v)&&dist(v,p)===0).forEach(v=>attempted.add(v));let ok=false;let put=(kind,until=0,p=t)=>addEffect({kind,s:u.s,q:p.q,r:p.r,until,from:kind==='sand'?coord(u):undefined});let damage=blastAt;let empty=!groundAt(t)&&!effects.some(e=>!inert(e)&&dist(e,t)===0)&&!cell(t).block;
 if(u.name==='Manaia'&&a===0){u.rage=round+2;ok=true}if(u.name==='Manaia'&&a===2&&t.s!==undefined&&t.s!==u.s&&visibleUnit(t,u.s)){u.eyes=units.indexOf(t);u.eyesUntil=round+2;ok=true}if(u.name==='Jackson'&&a===1){u.escort=round+2;u.escortIds=units.map((v,j)=>({v,j})).filter(({v})=>escortable(u,v)).slice(0,2).map(x=>x.j);ok=true}if(u.name==='Jackson'&&a===2&&d===1&&empty){put('mine');ok=true}if(u.name==='Tom'&&a===1&&d===1){let v=units.find(v=>v.hp>0&&v.s!==u.s&&vehicle(v)&&visibleUnit(v,u.s)&&dist(v,t)===0);if(v){if(!intercept(v)){hurt(v,2);v.immobile=round+1}ok=true}}
 if(u.name==='Tom'&&a===2&&d>0&&d<=18&&!shotPath(u,t).some(p=>p.rock||p.building)){let v=units.find(v=>v.hp>0&&v.s!==u.s&&foot(v)&&dist(v,t)===0&&visibleUnit(v,u.s));if(v){aimed=divert(u,v);hurt(aimed,1);ok=true}}
 if(u.name==='Jack'&&a===0&&d>0&&d<=18&&!effects.some(e=>e.kind==='crater'&&dist(e,t)===0)){const shield=cell(t).bunker&&cell(t).hp;if(tile(t.q,t.r).hp)damageStructure(tile(t.q,t.r),8);else put('crater');for(const v of units.filter(v=>v.hp&&!v.carrier&&(!shield||v.buried)&&cell(v)===cell(t)))if(!evadeStrike(v))hurt(v,2,false,false,true);ok=true}
@@ -683,29 +706,38 @@ if(u.name==='Jack'&&a===1&&d===1&&!tile(t.q,t.r).hp&&!groundAt(t)&&!airAt(t)&&!u
 if(u.name==='Jack'&&a===2&&d===1&&u.hp>1){let v=transferable(u,t);if(v){u.hp--;v.hp++;delete v.poison;ok=true}}
 
 if(key===0&&d<=4&&d>0){if(!effects.some(e=>['grenadeScar','crater'].includes(e.kind)&&dist(e,t)===0))put('grenadeScar');let roll=rollDie();tiles.filter(p=>dist(p,t)<=1).forEach(mark);if(roll>=3){for(const p of tiles.filter(p=>dist(p,t)<=1))damage(p,dist(p,t)===0?2:1)}ok=true}
-if(key===1&&d===1&&empty){put('sand');ok=true}
-if(key===2&&d===1){
- faceUnit(u,tile(t.q,t.r))
- shots=shotgunArc(u,t).map(({hex,lane,need})=>{
-  const target=groundAt(hex)
-  const visible=target&&identified(target,u.s)
+if((key==='wire'||key==='tripwire')&&buildable(u,cell(t))&&!groundAt(cell(t))){put(key);deployFX(u,key,[cell(t)]);ok=true}
+if(key===2){
+ const lanes=spreeLanes(u,t,placement?.rot??0)
+ faceUnit(u,cell(t))
+ shots=lanes.map(({hex,open,lane,need})=>{
+  if(!open)return {lane,need:7,roll:null,blocked:true,target:null,amount:0}
+  const target=groundAt(hex),visible=target&&identified(target,u.s)
   const hp=target?.hp,roll=rollDie()
   mark(hex)
-  if(roll>=need)damage(hex,1)
-  // Resolve the area attack normally, but never identify concealed occupants.
+  if(roll>=need)damage(hex,core.spree.damage)
+  // Every open hex is rolled, so an empty result never tells whether somebody hides there.
   return {lane,need,roll,target:visible?target.name:null,ally:!!visible&&target.s===u.s,amount:visible?hp-target.hp:0}
  })
- showRoll({id:Date.now()+'-'+(++rollSerial),s:u.s,shots})
+ emitFX({kind:'infantry',action:'spree',uid:u.uid,...coord(t),cells:lanes.map((x,j)=>({...coord(x.hex),open:x.open,hit:shots[j].amount>0}))})
+ showRoll({id:Date.now()+'-'+(++rollSerial),s:u.s,shots:shots.filter(x=>!x.blocked)})
  ok=true
 }
-if(key===3&&d===1&&empty){put('heal',round+3);ok=true}
-if(key===4&&d<=4&&d>0){let area=smokeArea(t,placement?.rot??0);if(area.length!==3)return;area.forEach(p=>put('smoke',round+2,p));ok=true}
-if(key===5&&d===1&&empty){put('trap');ok=true}
+if(key==='healAura'||key==='repairAura'){told=recover(u,key,cell(t));ok=true}
+if(key===4&&d<=4&&d>0){let area=smokeArea(t,placement?.rot??0);if(area.length!==3)return;for(const p of area){const old=effects.find(e=>e.kind==='smoke'&&!dist(e,p));if(old)old.until=Math.max(old.until,round+core.smoke.rounds);else put('smoke',round+core.smoke.rounds,p)}deployFX(u,'smoke',area);ok=true}
+if(key===5||key===7){
+ const kind=key===5?'trap':'barrier',sites=ringSites(u,key,heading(u,cell(t),placement?.rot??0)).filter(x=>x.ok&&!groundAt(x.t)).map(x=>x.t)
+ for(const p of sites)put(kind,0,p)
+ if(sites.length){deployFX(u,kind,sites);told=(key===5?'Bear Trap · ':'Vehicle Barricade · ')+sites.length+' of 3 placed';ok=true}
+}
 if(key===6&&d<=10&&d>0&&!shotPath(u,t).some(p=>p.rock||p.building)){let v=units.find(v=>v.hp>0&&!flying(v)&&v.s!==u.s&&dist(v,t)===0&&visibleUnit(v,side));if(v)attempted.add(v);aimed=divert(u,v);if(rollDie()>=3)aimed!==v?hurt(aimed,2):blastAt(t,v&&vehicle(v)?3:2);ok=true}
-if(key===7&&d===1&&empty){put('barrier');ok=true}
-if(key===8&&d===1&&empty){put('ammo',round+3);ok=true}
-if(key===9){u.aim=round+1;ok=true}
-if(key===10){u.cloak=round+3;ok=true}
+if(key===9){told=callStrike(u,cell(t),rollDie());rolls=[];ok=true}
+if(key===10){
+ const v=cell(t)===cell(u)?null:units.find(w=>escortable(u,w)&&cell(w)===cell(t))
+ u.cloak=round+core.aura.rounds;u.ward=v?.uid
+ emitFX({kind:'infantry',action:'hide',uid:u.uid,...coord(u),mate:v?.uid,secret:u.s})
+ told='Invisibility Aura · '+(v?v.name+' hides with the scout':'the scout hides alone');ok=true
+}
 if(u.name==='Boris'&&a===0&&d>0&&d<=12){let c=tile(t.q,t.r),ns=tiles.filter(p=>dist(p,c)===1&&dist(p,u)<=12);let pairs=ns.flatMap(p=>ns.filter(z=>dist(p,z)===1).map(z=>[p,z]));pairs.sort((a,b)=>dist(a[0],u)+dist(a[1],u)-dist(b[0],u)-dist(b[1],u));if(pairs.length){for(const p of [c,...pairs[0]]){let v=groundAt(p);let path=shotPath(u,p);mark(p);if(v&&!path.some(x=>x.rock||x.building)&&rollDie()>=(path.some(x=>x.tree)?6:4)&&(!path.some(x=>x.fence)||rollDie()>3)&&rollDie()>=Math.max(2,Math.min(6,4+effectiveDef(v)-effectiveAtk(u))))hurt(v,1)}ok=true}}if(u.name==='Boris'&&a===1&&d===1&&tile(t.q,t.r).tree){put('cleared');ok=true}if(u.name==='Boris'&&a===2&&d>0&&d<=18&&!u.nukeUsed){let c=tile(t.q,t.r),ns=tiles.filter(p=>dist(p,c)===1&&dist(p,u)<=18).sort((a,b)=>dist(a,u)-dist(b,u));if(ns.length>=4){let area=[c,...ns.slice(0,4)];const sheltered=new Set(area.filter(p=>p.bunker&&p.hp))
  const struck=units.filter(v=>v.hp&&!v.carrier&&!flying(v)&&(!sheltered.has(cell(v))||v.buried)&&area.includes(cell(v)))
  const escaped=new Set(struck.filter(evadeStrike))
@@ -714,17 +746,19 @@ if(key===19){u.shield=true;u.armour=round+1;u.def=7;u.max++;u.hp=Math.min(u.max,
 if(key===20){u.scan=round+1;ok=true}
 if(key===22&&d>0&&d<=8&&moveLimit(u)>(u.spent||0)){let v=units.find(v=>v.hp>0&&v.s!==u.s&&dist(v,t)===0&&visibleUnit(v,side));if(v&&directTarget(u,v)){combatStyle='shoot';act(u,v);if(u.used){u.retreat=round;ok=true}}}
 if(key===23&&d>0&&d<=10&&!shotPath(u,t).some(p=>p.rock||p.building)){faceUnit(u,tile(t.q,t.r));let path=shotPath(u,t),roll=rollDie();mark(t);{const v=targetAt(u,t);aimed=v&&!(t.bunker&&t.hp)?divert(u,v):v}if(roll>=(targetAt(u,t)?.i===RIDER||path.some(p=>p.tree)?6:4)&&(!path.some(p=>p.fence)||rollDie()>3)&&!units.some(v=>v.name==='Arjun'&&v.hp>0&&!dist(v,t)))aimed&&aimed!==targetAt(u,t)?hurt(aimed,2):damage(t,2);ok=true}
-if(!ok&&u.name==='Maxim'&&a===2)say('Last Stand requires an adjacent, unoccupied friendly tank wreck on passable terrain.');if(ok){for(const b of before)if(attempted.has(b.v)&&b.hp===b.v.hp&&visibleUnit(b.v,u.s))emitMiss(b.v);let fx=u.name==='Boris'?(a===0?'burst':a===2?'nuke':null):u.name==='Tom'?(a===2?'sniper':a===1?'melee':null):u.name==='Jack'?(a===0?'airstrike':null):u.i===8?'grenade':({0:'grenade',2:'burst',6:'rocket',18:'tank',23:'rocket'}[key]);if(fx){combatFX(fx,u,aimed||t,null);for(let b of before)if(b.v.hp<b.hp&&b.v!==u&&identified(b.v,u.s))impactFX(b,b.v.i,fx==='nuke'?1100:350)}u.cool??={};u.cool[a]=round+cooldown(u,a);u.used=true;ability=null;
-if(shots)say('Shotgun Spree · '+shots.map(s=>s.lane+' '+s.roll+' '+shotgunOutcome(s)).join(' · '))
+if(!ok&&u.name==='Maxim'&&a===2)say('Last Stand requires an adjacent, unoccupied friendly tank wreck on passable terrain.');if(ok){for(const b of before)if(attempted.has(b.v)&&b.hp===b.v.hp&&visibleUnit(b.v,u.s))emitMiss(b.v);let fx=u.name==='Boris'?(a===0?'burst':a===2?'nuke':null):u.name==='Tom'?(a===2?'sniper':a===1?'melee':null):u.name==='Jack'?(a===0?'airstrike':null):u.i===8?'grenade':({0:'grenade',6:'rocket',18:'tank',23:'rocket'}[key]);if(fx){combatFX(fx,u,aimed||t,null);for(let b of before)if(b.v.hp<b.hp&&b.v!==u&&identified(b.v,u.s))impactFX(b,b.v.i,fx==='nuke'?1100:350)}u.cool??={};u.cool[a]=round+cooldown(u,a);u.used=true;ability=null;
+if(shots)say('Shotgun Spree · '+shots.map(s=>s.lane+' '+(s.roll??'')+' '+shotgunOutcome(s)).join(' · '))
+else if(secretKeys.includes(key))say(told||u.name+' used '+skillsFor(u.name,u.i)[a],u.s)
+else if(told)say(told)
 else if(key===22)say($('log').textContent+(pointsLeft(u)?' · Tap a green hex to ride on, '+pointsLeft(u)+' MP left':''))
 else say(u.name+' used '+skillsFor(u.name,u.i)[a]+(rolls.length?' · D6 '+rolls.join(', '):''))
 if(!fielded(1-side)){finished=true;say((side?'Red':'Blue')+' wins!')}}else say('Invalid target. Select another hex.')}
 const panel=document.createElement('div');panel.style.cssText='display:flex;gap:5px;flex-wrap:wrap;padding:4px';$('detail').after(panel);canvas.style.touchAction='none';
-const marker=new T.Group();scene.add(marker);const ring=new T.Mesh(new T.RingGeometry(.53,.65,32),new T.MeshBasicMaterial({color:0xffe45c,side:T.DoubleSide,depthTest:false}));ring.rotation.x=-Math.PI/2;ring.position.y=.08;ring.renderOrder=99;marker.add(ring);const arrow=new T.Mesh(new T.ConeGeometry(.22,.42,8),new T.MeshBasicMaterial({color:0xffe45c,depthTest:false}));arrow.rotation.z=Math.PI;arrow.position.y=1.65;arrow.renderOrder=99;marker.add(arrow);marker.visible=false;const oldUpdate=update;update=function(){if(deploying&&(deploying!==selected||phase!==1||side!==deploying.s||deploying.used))deploying=null;if(unloading&&(!selected||unloading.carrier!==selected.uid||phase!==0))unloading=null;if(selected?.i!==9||ability!==0)splitTargets=[];if(!setup&&(!finished||!winnerText)&&!applying&&!requesting()){let alive=[0,1].map(s=>fielded(s));if(!alive[0]||!alive[1]){finished=true;winnerText=alive[0]?'Blue wins':alive[1]?'Red wins':'Draw'}}if(finished&&!setup)sober(true);refreshRage();refreshToughness();refreshFlag();if(headless){refreshObjectives();return}oldUpdate();if(!setup&&!finished){let status=$('status');status.replaceChildren();for(const [label,bg,border] of [['ROUND '+round,'#302819','#bba064'],[side?'RED':'BLUE',side?'#801f25':'#153d80',side?'#ff6464':'#649aff'],[phases[phase].toUpperCase(),'#302819','#bba064']]){let el=document.createElement('span');el.textContent=label;el.style.cssText='display:inline-block;padding:4px 8px;margin:2px;border-radius:4px;color:white;font-weight:bold;background:'+bg+';border:1px solid '+border;status.append(el)}if(victoryMode==='siege'){if(!controlsCourt())held=false;status.append(' · '+(attacker?'Red':'Blue')+' attack · Hold courtyard 1 full round ('+(held?'holding':controlsCourt()?'entering':'0/1')+') or eliminate · Defend through 15')}else if(victoryMode!=='annihilation')status.append(' '+vp.join(' : '))}if(!setup&&!finished&&mode==='solo'&&side===1&&phase!==2&&['Nepal',ISLANDS,MN,MG,GR].includes($('f2').value)){
+const marker=new T.Group();scene.add(marker);const ring=new T.Mesh(new T.RingGeometry(.53,.65,32),new T.MeshBasicMaterial({color:0xffe45c,side:T.DoubleSide,depthTest:false}));ring.rotation.x=-Math.PI/2;ring.position.y=.08;ring.renderOrder=99;marker.add(ring);const arrow=new T.Mesh(new T.ConeGeometry(.22,.42,8),new T.MeshBasicMaterial({color:0xffe45c,depthTest:false}));arrow.rotation.z=Math.PI;arrow.position.y=1.65;arrow.renderOrder=99;marker.add(arrow);marker.visible=false;const oldUpdate=update;update=function(){if(deploying&&(deploying!==selected||phase!==1||side!==deploying.s||deploying.used))deploying=null;if(unloading&&(!selected||unloading.carrier!==selected.uid||phase!==0))unloading=null;if(selected?.i!==9||ability!==0)splitTargets=[];if(!setup&&(!finished||!winnerText)&&!applying&&!requesting()){let alive=[0,1].map(s=>fielded(s));if(!alive[0]||!alive[1]){finished=true;winnerText=alive[0]?'Blue wins':alive[1]?'Red wins':'Draw'}}if(finished&&!setup)sober(true);refreshRage();refreshToughness();tendWards();refreshFlag();if(headless){refreshObjectives();return}oldUpdate();if(!setup&&!finished){let status=$('status');status.replaceChildren();for(const [label,bg,border] of [['ROUND '+round,'#302819','#bba064'],[side?'RED':'BLUE',side?'#801f25':'#153d80',side?'#ff6464':'#649aff'],[phases[phase].toUpperCase(),'#302819','#bba064']]){let el=document.createElement('span');el.textContent=label;el.style.cssText='display:inline-block;padding:4px 8px;margin:2px;border-radius:4px;color:white;font-weight:bold;background:'+bg+';border:1px solid '+border;status.append(el)}if(victoryMode==='siege'){if(!controlsCourt())held=false;status.append(' · '+(attacker?'Red':'Blue')+' attack · Hold courtyard 1 full round ('+(held?'holding':controlsCourt()?'entering':'0/1')+') or eliminate · Defend through 15')}else if(victoryMode!=='annihilation')status.append(' '+vp.join(' : '))}if(!setup&&!finished&&mode==='solo'&&side===1&&phase!==2&&['Nepal',ISLANDS,MN,MG,GR].includes($('f2').value)){
  const stance=factions[$('f2').value].doctrines||{defensive:'Mountain Fortress',balanced:'Highland Patrol',aggressive:'Kukri Offensive'}
  $('status').append(' · '+stance[aiPosture])
 }
-refreshHouses();refreshObjectives();refreshWrecks();battleResult();targetOverlay();refreshUnitFinder();panel.replaceChildren();if(course&&(selected!==course.u||phase!==0||finished||side!==course.u.s))clearCourse();if(placement&&(placement.u!==selected||placement.a!==ability||!(selected?.name===hunter&&ability===2)&&!(ability===2&&selected&&commandReady(selected))&&(selected?.used||phase!==1)))placement=null;let viewer=mode==='online'?role:mode==='solo'?0:side;for(const u of units)u.g.visible=!u.buried&&u.hp>0&&visibleUnit(u,viewer)&&!!(u.travel||!tile(u.q,u.r)?.building||!foot(u));renderMountainUnits(viewer);clearFootprints();for(const t of tiles){if(!t.bush||!t.foliage)continue;let occupied=units.some(u=>u.hp>0&&u.q===t.q&&u.r===t.r&&identified(u,viewer));for(const a of t.foliage){a.scale.set(occupied?1.18:1,occupied?1.65:.7,occupied?1.18:1);a.position.y=occupied?.62:.22}}for(const u of units){let base=u.g.children[0];if(base?.material&&base.userData.isBase){base.material.depthTest=base.material.depthWrite=true;base.renderOrder=0}}for(const e of effects)e.g.visible=(e.kind!=='trap'&&e.kind!=='mine')||e.s===viewer||eagleDetect(e,viewer)||e.kind==='mine'&&units.some(u=>u.s===viewer&&u.hp>0&&u.i===3&&dist(u,e)<=4)||eyesReveal(e,viewer)||e.kind==='trap'&&units.some(u=>u.s===viewer&&u.hp>0&&((u.i===2||u.i===3)&&dist(u,e)<=3||u.scan>round&&dist(u,e)<=10||u.i===8&&dist(u,e)<=6));if(setup||finished||phase===2||!selected||selected.s!==side||selected.hp<=0||selected.carrier)return;if(selected.name===hunter&&ability===2){
+refreshHouses();refreshObjectives();refreshWrecks();battleResult();targetOverlay();refreshUnitFinder();panel.replaceChildren();if(course&&(selected!==course.u||phase!==0||finished||side!==course.u.s))clearCourse();if(placement&&(placement.u!==selected||placement.a!==ability||!(selected?.name===hunter&&ability===2)&&!(ability===2&&selected&&commandReady(selected))&&(selected?.used||phase!==1)))placement=null;let viewer=mode==='online'?role:mode==='solo'?0:side;for(const u of units)u.g.visible=!u.buried&&u.hp>0&&visibleUnit(u,viewer)&&!!(u.travel||!tile(u.q,u.r)?.building||!foot(u));renderMountainUnits(viewer);clearFootprints();for(const t of tiles){if(!t.bush||!t.foliage)continue;let occupied=units.some(u=>u.hp>0&&u.q===t.q&&u.r===t.r&&identified(u,viewer));for(const a of t.foliage){a.scale.set(occupied?1.18:1,occupied?1.65:.7,occupied?1.18:1);a.position.y=occupied?.62:.22}}for(const u of units){let base=u.g.children[0];if(base?.material&&base.userData.isBase){base.material.depthTest=base.material.depthWrite=true;base.renderOrder=0}}for(const e of effects)e.g.visible=obstacleSeen(e,viewer);coreIndicators(viewer);if(setup||finished||phase===2||!selected||selected.s!==side||selected.hp<=0||selected.carrier)return;if(selected.name===hunter&&ability===2){
  if(placement)confirmPreview(placement);else control('Cancel',cancelTarget)
  return
 }if(navalPanel(selected))return
@@ -764,11 +798,19 @@ function showRoll(r){lastRoll=r;if(headless){if(!applying)diceHistory=[...diceHi
  }
  add(r.priority?'Blue':r.melee?'Attack roll':'Hit roll',r.a,r.s);if(r.melee)add(r.priority?'Red':r.jackson?'Retaliation':'Opponent roll',r.b,1-r.s);if(r.fenceRoll!=null)add('Fence cover',r.fenceRoll,1-r.s);if(r.hit&&r.wound!=null)add('Wound (needs '+r.need+')',r.wound,r.s);let result=document.createElement('div');result.style.cssText='margin-top:8px;font-weight:bold;color:'+(r.damage?'#9ce4ad':'#e9c38b');result.textContent=r.priority?(r.a>r.b?'BLUE':'RED')+' WINS PRIORITY':r.jackson?'Strike '+(r.a===6?2:1)+' HP / retaliation '+(r.b===6?2:1)+' HP':r.damage?(r.amount?r.amount+' HP damage!':'Damage inflicted!'):r.dodged?'Dodged':r.fenceRoll!=null&&r.fenceRoll<=3?'Fence stopped the shot':r.hit?'Hit, but no wound':r.melee?'Opponent wins duel':'Miss';diceOverlay.append(result);diceTimer=setTimeout(()=>diceOverlay.style.display='none',1900)}
 
-function shotPath(u,v){let a=tile(u.q,u.r),b=tile(v.q,v.r);if(!a||!b)return [];let out=[];let dx=b.x-a.x,dz=b.z-a.z,den=dx*dx+dz*dz;for(const t of tiles){if(t===a||t===b)continue;let p=((t.x-a.x)*dx+(t.z-a.z)*dz)/den;if(p<=0||p>=1||t.prop==='tanker'&&b.prop==='tanker')continue;if(Math.hypot(t.x-a.x-p*dx,t.z-a.z-p*dz)<.86){let y=.85+height(a)*(1-p)+height(b)*p;
+function shotPath(u,v,fog=true){let a=tile(u.q,u.r),b=tile(v.q,v.r);if(!a||!b)return [];let out=[];let dx=b.x-a.x,dz=b.z-a.z,den=dx*dx+dz*dz;for(const t of tiles){if(t===a||t===b)continue;let p=((t.x-a.x)*dx+(t.z-a.z)*dz)/den;if(p<=0||p>=1||t.prop==='tanker'&&b.prop==='tanker')continue;if(Math.hypot(t.x-a.x-p*dx,t.z-a.z-p*dz)<.86){let y=.85+height(a)*(1-p)+height(b)*p;
 if(t.prop&&t.hp)out.push(t.prop==='tanker'?{...t,rock:true}:t)
 else if(t.works)out.push(t.works==='pipes'?t:{...t,rock:true})
 else if(t.hp){if(t.bunker||t.level>=y)out.push({...t,rock:true})}
-else if(y<(t.building?1.85:t.tree?1.65:1.15))out.push(t)}}return out}
+else if(y<(t.building?1.85:t.tree?1.65:1.15))out.push(t)}}
+if(fog)for(const e of effects)if(e.kind==='smoke'&&between(a,b,cell(e)))out.push({...cell(e),rock:true,smoke:true})
+return out}
+// Smoke blocks a line that starts, ends or passes there, at any height and for both sides.
+function between(a,b,t){
+ if(t===a||t===b)return true
+ const dx=b.x-a.x,dz=b.z-a.z,p=((t.x-a.x)*dx+(t.z-a.z)*dz)/(dx*dx+dz*dz)
+ return p>0&&p<1&&Math.hypot(t.x-a.x-p*dx,t.z-a.z-p*dz)<.86
+}
 
 var flowTexture,fallStreams;
 function terrainTexture(snow,water=false,amazon=false){return surfaceTexture(water?'water':snow?'snow':amazon?'jungle':'grass')}
@@ -869,12 +911,17 @@ function abilityButtons(u,readonly=false){
     placement=null;ability=a
     if(['athens','rally','fury','wallGuard','fear','challenge','finalroar','honk','stunroar','stampede'].includes(data.key)||data.key==='mole'&&!u.buried)placement={u,a,t:cell(u),rot:0}
     else if(data.self)castAbility(u,u)
+    else placement=corePlacement(u,a)
     update();sync()
    })
   })
   if(data.art)b.insertAdjacentHTML('afterbegin',emblem(data.art))
   b.dataset.skill=data.key;b.style.background=data.color;b.style.color='white'
  })
+ if(passives[u.i]){
+  const data=info(u,'trait'),b=control(data.name,()=>inspectAbility(u,'trait','',null))
+  b.insertAdjacentHTML('afterbegin',emblem(data.art));b.dataset.skill='trait';b.style.background=data.color;b.style.color='white'
+ }
 }
 function confirmPreview(p){
  const data=info(p.u,p.a)
@@ -894,7 +941,8 @@ function confirmPreview(p){
  }
  if(data.key==='sprint')$('detail').textContent+=p.landing?' · Strike '+p.landing.q+', '+p.landing.r:' · Select a red target'
  if(data.key==='sparta'&&targetAt(p.u,p.t))$('detail').textContent+=' · '+kickPlan(p.u,targetAt(p.u,p.t),true).why
- const blockedArea=data.key==='sprint'&&!p.landing||data.key==='lance'&&!p.exit||needsLanding&&!p.landing||data.key==='suppress'&&suppression(p.u,p.t,p.rot).length!==3||
+ const coreBlocked=corePreview(p,data.key)
+ const blockedArea=coreBlocked||data.key==='sprint'&&!p.landing||data.key==='lance'&&!p.exit||needsLanding&&!p.landing||data.key==='suppress'&&suppression(p.u,p.t,p.rot).length!==3||
   data.key===18&&dualArea(p.u,p.t,p.rot).length!==2||data.key==='extract'&&!flameLine(p.u,p.rot).length||data.key==='firebomb'&&triangle(p.t,p.rot).length!==3||data.key==='bunker'&&!bunkerSite(p.u,p.t,p.rot)||['spitter','poop'].includes(data.key)&&!cloud(p.u,data.key,cell(p.t),p.rot).length||data.key==='stampede'&&!chargeLane(p.u,p.rot).length
  control(data.confirm,()=>{
   if(p!==placement||p.u!==selected)return
@@ -904,7 +952,7 @@ function confirmPreview(p){
 }
 function eyesReveal(p,s){return units.some(v=>v.name==='Manaia'&&v.s===s&&v.hp>0&&v.eyesUntil>round&&units[v.eyes]?.hp>0&&dist(units[v.eyes],p)<=6)}
 function escortLeader(u){return units.find(v=>v.name==='Jackson'&&v.s===u.s&&v.hp>0&&v.escort>round&&v.escortIds?.includes(units.indexOf(u))&&dist(v,u)===1)}
-function formationPlan(u,t){if(u.name!=='Jackson'||u.escort<=round||!u.escortIds)return [];let o=tile(u.q,u.r),out=[];for(const j of u.escortIds){let v=units[j];if(!v||v.hp<=0||v.carrier||dist(v,u)!==1)continue;let p=tile(v.q,v.r);let dest=tiles.find(h=>Math.hypot(h.x-(p.x+t.x-o.x),h.z-(p.z+t.z-o.z))<.1);if(!dest||blocked(v,dest)||dest.rock&&!climbs(v)||dest.tree&&!highlander(v)||v.used||!Number.isFinite(movementCost(v,dest)))return null;out.push([v,dest])}return out}
+function formationPlan(u,t,check=false){if(u.ward&&u.name!=='Jackson')return check?[]:companionPlan(u,t);if(u.name!=='Jackson'||u.escort<=round||!u.escortIds)return [];let o=tile(u.q,u.r),out=[];for(const j of u.escortIds){let v=units[j];if(!v||v.hp<=0||v.carrier||dist(v,u)!==1)continue;let p=tile(v.q,v.r);let dest=tiles.find(h=>Math.hypot(h.x-(p.x+t.x-o.x),h.z-(p.z+t.z-o.z))<.1);if(!dest||blocked(v,dest)||dest.rock&&!climbs(v)||dest.tree&&!highlander(v)||v.used||!Number.isFinite(movementCost(v,dest)))return null;out.push([v,dest])}return out}
 function refreshRage(){for(const u of units){let active=acceptsBuff(u)&&u.hp>0&&units.some(v=>v!==u&&v.name==='Manaia'&&v.s===u.s&&v.hp>0&&v.rage>round&&dist(v,u)===1);if(active&&!u.rageHP){u.rageHP=1;u.max++;u.hp++}else if(!active&&u.rageHP){u.rageHP=0;u.max--;if(u.hp>0)u.hp=Math.max(1,u.hp-1)}}}
 
 var placement;var resultScreen;function battleResult(){if(!finished||setup){resultScreen?.remove();resultScreen=null;return}if(resultScreen)return;let alive=[0,1].map(s=>fielded(s));let w=/blue/i.test(winnerText)?0:/red/i.test(winnerText)?1:/draw/i.test(winnerText)?null:alive[0]&&!alive[1]?0:alive[1]&&!alive[0]?1:null;let viewer=mode==='online'?role:0;let faction=w===null?'':$(w?'f2':'f1').value;let art=victoryArt[faction]&&pictures(victoryArt[faction]);let el=document.createElement('div');resultScreen=el;el.style.cssText='position:fixed;inset:0;z-index:10000;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;padding:24px;box-sizing:border-box;color:white;text-align:center;background-color:#111';if(art){
@@ -928,7 +976,7 @@ function smokeArea(t,rot){let c=tile(t.q,t.r),a=rot*Math.PI/3;return [c,...[a,a+
  showAura()
  const u=selected, active=!setup&&!finished&&u&&u.hp>0&&u.s===side&&(!u.used||ability===2&&commandReady(u))&&phase===1&&(mode!=='online'||side===role);
  const preview=placement&&placement.u===u?info(u,ability):null
- const greekPreview=active?greekMarks(u):null
+ const greekPreview=active?greekMarks(u)||coreMarks(u):null
  const fireLine=u?.i===11&&placement?.u===u?suppression(u,placement.t,placement.rot):null
  let range=0,color=0xe34c46,shoot=false,self=false;
  if(active){
@@ -941,7 +989,7 @@ function smokeArea(t,rot){let c=tile(t.q,t.r),a=rot*Math.PI/3;return [c,...[a,a+
  else if(u.name==='Manaia'){range=a===2?N+M:0;color=0xa66eea}
  else if(u.name==='Jackson'){range=a===2?1:0;color=0xf0a33d}
  else if(u.i===8){range=1}
- else{range=({0:4,1:1,2:1,3:1,4:4,5:1,6:10,7:1,8:1,18:16,22:8,23:10})[key]||0;color=[0,4,5].includes(key)?0xf0a33d:[1,7].includes(key)?0x4c9fe8:[3,8].includes(key)?0x58d98a:0xe34c46}
+ else{range=({0:4,6:10,18:16,22:8,23:10})[key]||0;color=key===0?0xf0a33d:0xe34c46}
  }}
  for(const t of tiles){let show=!!active&&range>0&&dist(u,t)>0&&dist(u,t)<=range;
  if(show&&(shoot||ability!==null&&([6,23].includes(skillKey(u,ability))||u.name==='Tom'&&ability===2))&&shotPath(u,t).some(p=>p.rock||p.building))show=false;
@@ -949,7 +997,7 @@ function smokeArea(t,rot){let c=tile(t.q,t.r),a=rot*Math.PI/3;return [c,...[a,a+
  if(show&&u.name==='Maxim'&&ability===2)show=units.some(w=>w.i===6&&w.hp<=0&&w.s===u.s&&!dist(w,t)&&!blocked(w,t))&&!units.some(w=>w.hp>0&&!dist(w,t))
  if(placement&&placement.u===u&&u.name==='Maxim'){show=sandArea(u,placement.t,placement.rot).includes(t);color=0xffd75a}
  if(show&&u.name==='Manaia'&&ability===2)show=units.some(v=>v.s!==u.s&&v.hp>0&&dist(v,t)===0&&identified(v,u.s));
- if(placement&&placement.u===u&&u.i===6&&placement.a===0){show=dualArea(u,placement.t,placement.rot).includes(t);color=0xe34c46}if(placement&&placement.u===u&&u.i===1){show=smokeArea(placement.t,placement.rot).includes(t);color=0xffd75a}if(active&&ability!==null&&!fireLine&&briefs[u.i])show=validSpecial(u,ability,t)&&!(u.i===9&&ability===0&&disguised(targetAt(u,t),u.s))
+ if(placement&&placement.u===u&&u.i===6&&placement.a===0){show=dualArea(u,placement.t,placement.rot).includes(t);color=0xe34c46}if(active&&ability!==null&&!fireLine&&briefs[u.i])show=validSpecial(u,ability,t)&&!(u.i===9&&ability===0&&disguised(targetAt(u,t),u.s))
  if(unloading)show=exitTile(selected,t,unloading)
  if(fireLine)show=fireLine.includes(t)
  if(active&&u.name==='Birendra'&&ability===2){show=!!commandTarget(u,t);color=0x75edab}
@@ -965,7 +1013,6 @@ function smokeArea(t,rot){let c=tile(t.q,t.r),a=rot*Math.PI/3;return [c,...[a,a+
   const center=cell(placement.t)
   show=center===t
   if(preview.key===0)show=dist(t,center)<=1
-  if(preview.key===2)show=shotgunArc(u,center).some(x=>x.hex===t)
   if(preview.key==='Russian Nuke'||preview.key==='Minigun Barrage'){
    const nuke=preview.key==='Russian Nuke'
    const ns=center.neighbors.filter(p=>dist(u,p)<=(nuke?18:12))
@@ -1165,28 +1212,30 @@ function steppeCombat(u){
  return wildlife(u)||[RIDER,GHOST,SNAKE].includes(u.i)
 }
 
-function aiMove(u){if(isLemur(u))return lemurMove(u);if(!u.carrier&&!veilIssue(u)&&!aiEnemies().some(v=>dist(u,v)<=adaptation.sight))activateVeil(u);if(u.carrier||!allowance(u))return;if(isCarrier(u)&&carrierMove(u))return;if(ship(u))return navalMove(u);if(steppeMove(u)||oceanMove(u))return;if(victoryMode==='siege'&&u.i!==8)return siegeMove(u);if(victoryMode==='ctf'&&flagState&&units.some(v=>v.s===1&&flagEligible(v))&&aiFlagMove(u))return;let e=aiEnemies(),friends=aiFriends(),doc=adaptiveDoctrine(),near=tiles.filter(t=>dist(u,t)>0&&dist(u,t)<=moveLimit(u)),goal=objectives.filter(o=>o.owner!==1||e.some(v=>dist(v,o)<=1)).sort((a,b)=>dist(u,a)-dist(u,b))[0];let target=e.slice().sort((a,b)=>dist(u,a)-dist(u,b))[0]||goal||patrol(u);let anchor=goal||target;if(u.i===2&&$('f2').value==='Russia'){let tank=friends.filter(v=>v.i===6).sort((a,b)=>dist(u,a)-dist(u,b))[0];if(tank)anchor=tank}if(u.name==='Arjun')anchor=e.filter(foot).sort((a,b)=>dist(a,u)-dist(b,u))[0]||goal||patrol(u);if(u.name==='Maxim'){let wreck=units.find(v=>v.s===1&&v.i===6&&v.hp<=0&&!friends.some(w=>dist(w,v)===0));if(wreck)anchor=wreck}if(u.i===1){let injured=friends.filter(v=>v!==u&&foot(v)&&v.hp<v.max).sort((a,b)=>dist(u,a)-dist(u,b))[0];if(injured)anchor=injured}let hunt=!goal&&round>=8&&(!e.length||friends.length<=4||e.length<=3)
+function aiMove(u){if(isLemur(u))return lemurMove(u);if(!u.carrier&&!veilIssue(u)&&!aiEnemies().some(v=>dist(u,v)<=adaptation.sight))activateVeil(u);if(u.carrier||!allowance(u))return;if(isCarrier(u)&&carrierMove(u))return;if(ship(u))return navalMove(u);if(steppeMove(u)||oceanMove(u))return;if(victoryMode==='siege'&&u.i!==8)return siegeMove(u);if(victoryMode==='ctf'&&flagState&&units.some(v=>v.s===1&&flagEligible(v))&&aiFlagMove(u))return;let e=aiEnemies(),friends=aiFriends(),doc=adaptiveDoctrine(),near=tiles.filter(t=>dist(u,t)>0&&dist(u,t)<=moveLimit(u)),goal=objectives.filter(o=>o.owner!==1||e.some(v=>dist(v,o)<=1)).sort((a,b)=>dist(u,a)-dist(u,b))[0];let target=e.slice().sort((a,b)=>dist(u,a)-dist(u,b))[0]||goal||patrol(u);let anchor=goal||target;if(u.i===2&&$('f2').value==='Russia'){let tank=friends.filter(v=>v.i===6).sort((a,b)=>dist(u,a)-dist(u,b))[0];if(tank)anchor=tank}if(u.name==='Arjun')anchor=e.filter(foot).sort((a,b)=>dist(a,u)-dist(b,u))[0]||goal||patrol(u);if(u.name==='Maxim'){let wreck=units.find(v=>v.s===1&&v.i===6&&v.hp<=0&&!friends.some(w=>dist(w,v)===0));if(wreck)anchor=wreck}if(u.i===1){let injured=friends.filter(v=>v!==u&&foot(v)&&v.hp<v.max).sort((a,b)=>dist(u,a)-dist(u,b))[0];if(injured)anchor=injured}if(u.i===2){let broken=friends.filter(v=>vehicle(v)&&v.hp<v.max&&dist(u,v)<=10).sort((a,b)=>dist(u,a)-dist(u,b))[0];if(broken)anchor=broken}let hunt=!goal&&round>=8&&(!e.length||friends.length<=4||e.length<=3)
 let route=(hopper(u)||amphibious(u)||hunt||goal&&anchor===goal)&&u.i!==8?distanceField(u,anchor):null
-let score=t=>{let distance=route?.get(tile(t.q,t.r))??dist(t,anchor),enemyDist=e.length?Math.min(...e.map(v=>dist(v,t))):99;let cover=t.bush||t.jungle&&t.tree||t.building?doc.cover:0;let value=(u.i===1&&friends.some(v=>v.hellas?.bleed&&dist(v,t)<=2)?14:0)+toaScore(u,t,e,friends)+malagasyScore(u,t,e,friends)+steppePosition(u,t,e,friends)+coastScore(u,t,e,doc)+mountainScore(u,t,e,friends,doc)-distance*doc.advance+cover+(u.i===9||u.i===10?Math.max(0,6-enemyDist)*(u.i===10?1.7:1.15):0)+posturePosition(u,t,e,friends,goal,doc);if(goal&&u.i!==8)value+=Math.max(0,4-dist(t,goal))*doc.objective+(dist(t,goal)<=1?4:0);if(hunt&&u.i!==8){
+const mate=shadowedBy(u);let score=t=>{let distance=route?.get(tile(t.q,t.r))??dist(t,anchor),enemyDist=e.length?Math.min(...e.map(v=>dist(v,t))):99;let cover=t.bush||t.jungle&&t.tree||t.building?doc.cover:0;let value=(u.i===1&&friends.some(v=>v.hellas?.bleed&&dist(v,t)<=2)?14:0)+toaScore(u,t,e,friends)+malagasyScore(u,t,e,friends)+steppePosition(u,t,e,friends)+coastScore(u,t,e,doc)+mountainScore(u,t,e,friends,doc)-distance*doc.advance+cover+(u.i===9||u.i===10?Math.max(0,6-enemyDist)*(u.i===10?1.7:1.15):0)+posturePosition(u,t,e,friends,goal,doc);if(goal&&u.i!==8)value+=Math.max(0,4-dist(t,goal))*doc.objective+(dist(t,goal)<=1?4:0);if(hunt&&u.i!==8){
  let range=aiRange(u)
  let clear=e.some(v=>directTarget(u,v)&&dist(t,v)<=range&&!shotPath(t,v).some(p=>p.rock||p.building))
  if(clear)value+=6
  else value-=distance*1.35
 }
-if(u.i===3&&enemyDist<7&&!hunt)value-=7-enemyDist;if(!hunt&&u.hp<=2&&u.name!=='Jackson'&&enemyDist<4)value-=4-enemyDist;if(u.i===8)value+=Math.max(0,8-enemyDist);if(isCarrier(u)&&t.water)value-=60;if(oiled(t))value-=8;if(aiDifficulty==='Elite')value-=e.filter(v=>dist(v,t)<=aiRange(v)&&!shotPath(v,t).some(p=>p.rock||p.building)).length*.55;return value};const field=movementField(u),reachableTiles=field.costs
+if(u.i===3&&enemyDist<7&&!hunt)value-=7-enemyDist;if(mate&&dist(mate,t)<=1)value+=3.2;if(vehicle(u)&&fieldwork('wire',t))value-=1;if(!hunt&&u.hp<=2&&u.name!=='Jackson'&&enemyDist<4)value-=4-enemyDist;if(u.i===8)value+=Math.max(0,8-enemyDist);if(isCarrier(u)&&t.water)value-=60;if(oiled(t))value-=8;if(aiDifficulty==='Elite')value-=e.filter(v=>dist(v,t)<=aiRange(v)&&!shotPath(v,t).some(p=>p.rock||p.building)).length*.55;return value};const field=movementField(u),reachableTiles=field.costs,peril=perils(u)
  const risk=t=>{
-  if(fireproof(u)||fury(u,t)||flying(u)||u.buried)return 0
+  if(flying(u)||u.buried)return 0
+  const safe=fireproof(u)||fury(u,t)
   let loss=0
   for(let p=t;field.prev?.has(p);p=field.prev.get(p)){
-   if(burns(u)&&burning(p))loss++
-   if(oiled(p))loss+=oilfield.oil.damage
+   const fire=!safe&&burns(u)&&burning(p)?1:0
+   loss+=fire+Math.max(0,(peril.get(p)||0)-(burns(u)&&burning(p)?1:0))
+   if(!safe&&oiled(p))loss+=oilfield.oil.damage
   }
   return loss>=u.hp?100:loss*5
  };let current=score(tile(u.q,u.r)),best=null,bestScore=current;for(const t of near){let val=score(t)+aiNoise()-risk(t);if(val>bestScore&&reachableTiles.has(t)){best=t;bestScore=val}}if(!best&&aiPosture!=='defensive'&&u.i!==1&&u.i!==2){let fallback=near.filter(t=>dist(t,goal||target)<dist(u,goal||target)&&reachableTiles.has(t)&&risk(t)<100).sort((a,b)=>risk(a)-risk(b)+dist(a,goal||target)-dist(b,goal||target));best=fallback[0]||null}if(!best&&(hunt||goal||aiPosture!=='defensive'))best=aiDetour(u,goal||target,near);if(!best)return;if(best.building&&foot(u)){enterHouse(u,best);return}performMove(u,best)}
-function aiCombat(u){if(u.carrier||u.used||u.hp<=0)return;if(isLemur(u))return lemurCombat(u);if(ship(u))return navalCombat(u);if(u.suppressed===round||steppeCombat(u)||oceanCombat(u))return;if(u.name==='Arjun')return arjunOrders(u);if(attacker===1&&victoryMode==='siege'&&breach(u))return;let e=aiEnemies(),friends=aiFriends(),actions=[],add=(score,fn,kind='attack')=>actions.push({score:score*postureWeight(kind)+aiNoise(),fn}),cast=(a,t,score)=>{if(!(u.cool?.[a]>round)&&!shielded(t))add(score,()=>{ability=a;castAbility(u,t);ability=null},abilityKind(u,a))};for(const v of units)if(native(v)&&v.s===NEUTRAL&&v.hp>0&&!v.buried&&dist(u,v)<=5&&visibleUnit(v,1)&&(v.i!==CROC||u.nation!==ISLANDS)&&(v.i!==BEAR||units.find(w=>w.uid===v.pursuit)?.s!==0||dist(u,v)<2))e.push(v);for(const v of units)if(divine(v)&&v.hp&&dist(v,u)<=aiRange(u))e.push(v);if(greek(u))greekOrders(u,e,friends,add);const inferno1=lizard();if(inferno1&&visibleUnit(inferno1,1)&&dist(u,inferno1)<=aiRange(u))e.push(inferno1);for(const o of barrelOrders(u,e,friends))add(o.score,()=>fireStructure(u,o.t,null));if(isMalagasy(u))malagasyOrders(u,e,friends,add);for(const v of suspects()){const d=dist(u,v),wary=friends.some(w=>vehicle(w)&&dist(w,v)<=6);if(d>0&&d<=aiRange(u)&&directTarget(u,v)&&u.i!==DRONE&&clearShot(u,v))add(wary?1.5:.5,()=>{combatStyle=u.name==='Jackson'?'melee':'shoot';act(u,v)})}if(briefs[u.i])specialOrders(u,e,friends,add);let adj=tiles.filter(t=>dist(u,t)===1&&!t.block&&!friends.some(v=>dist(v,t)===0)&&!e.some(v=>dist(v,t)===0)&&!effects.some(x=>dist(x,t)===0&&(x.kind!=='mine'&&x.kind!=='trap'||x.s===1||x.g.visible)));let empty=adj[0];let area=(t,r)=>e.filter(v=>dist(v,t)<=r).length-friends.filter(v=>dist(v,t)<=r).length*1.5;for(const v of e){let d=dist(u,v),clear=!shotPath(u,v).some(p=>p.rock||p.building);if(d>0&&directTarget(u,v)&&d<=aiRange(u)&&u.i!==8&&!(v.name==='Tom'&&!foot(u))&&!(u.name==='Jackson'&&!foot(v))&&(clear||d===1)){let score=(v.i===RIDER?(vehicle(u)?-1:3):0)+(u.i===6?3:1.8)+(v.hp<=2?1.5:0)+(v.i===4||v.i===5?.5:0)+(isChameleon(v)?unlocked[1]?-.6:1+(v.max-v.hp)*.35:0)+(isCarrier(v)&&passengers(v).length?1.4:0)+(isToa(u)?1.4:0)-(champion(u,v)!==v?1.2+(v.hp<=2?1.5:0):0);add(score,()=>{combatStyle=u.name==='Jackson'?'melee':'shoot';act(u,v)})}if(aiDifficulty==='Recruit'||flying(v))continue;if(u.i===0&&d<=4&&d>0&&area(v,1)>0)cast(0,v,area(v,1)*2.1);if(u.i===0&&d===1)cast(2,v,2.4);if(u.i===2&&d<=10&&d>0&&clear)cast(0,v,vehicle(v)?5:3);if(u.name==='Tom'&&d===1&&(vehicle(v)))cast(1,v,6);if(u.name==='Tom'&&d<=18&&d>0&&clear&&foot(v))cast(2,v,v.hp===1?5:3);if(u.name==='Jack'&&d<=18&&d>0&&!effects.some(x=>x.kind==='crater'&&dist(x,v)===0))cast(0,v,4+(v.hp<=2?1:0));if(u.name==='Boris'&&d<=12&&d>0&&clear&&area(v,1)>1)cast(0,v,area(v,1)*2);if(u.name==='Boris'&&!u.nukeUsed&&d<=18&&d>0&&area(v,1)>=3)cast(2,v,area(v,1)*2);if(u.name==='Manaia'&&d<=18&&u.eyesUntil<=round||u.name==='Manaia'&&!u.eyesUntil)cast(2,v,2);if(u.i===7&&directTarget(u,v)&&d<=10&&d>0&&clear)cast(2,v,3.8);if(u.i===8&&d===1)cast(0,v,5)}
+function aiCombat(u){if(u.carrier||u.used||u.hp<=0)return;if(isLemur(u))return lemurCombat(u);if(ship(u))return navalCombat(u);if(u.suppressed===round||steppeCombat(u)||oceanCombat(u))return;if(u.name==='Arjun')return arjunOrders(u);if(attacker===1&&victoryMode==='siege'&&breach(u))return;let e=aiEnemies(),friends=aiFriends(),actions=[],veiled=u.i===RECON&&u.cloak>round||!!shadowedBy(u),add=(score,fn,kind='attack')=>actions.push({score:score*postureWeight(kind)+aiNoise()-(veiled&&kind==='attack'?2.6:0),fn}),cast=(a,t,score)=>{if(!(u.cool?.[a]>round)&&!shielded(t))add(score,()=>{ability=a;castAbility(u,t);ability=null},abilityKind(u,a))};for(const v of units)if(native(v)&&v.s===NEUTRAL&&v.hp>0&&!v.buried&&dist(u,v)<=5&&visibleUnit(v,1)&&(v.i!==CROC||u.nation!==ISLANDS)&&(v.i!==BEAR||units.find(w=>w.uid===v.pursuit)?.s!==0||dist(u,v)<2))e.push(v);for(const v of units)if(divine(v)&&v.hp&&dist(v,u)<=aiRange(u))e.push(v);if(greek(u))greekOrders(u,e,friends,add);const inferno1=lizard();if(inferno1&&visibleUnit(inferno1,1)&&dist(u,inferno1)<=aiRange(u))e.push(inferno1);for(const o of barrelOrders(u,e,friends))add(o.score,()=>fireStructure(u,o.t,null));if(isMalagasy(u))malagasyOrders(u,e,friends,add);for(const v of suspects()){const d=dist(u,v),wary=friends.some(w=>vehicle(w)&&dist(w,v)<=6);if(d>0&&d<=aiRange(u)&&directTarget(u,v)&&u.i!==DRONE&&clearShot(u,v))add(wary?1.5:.5,()=>{combatStyle=u.name==='Jackson'?'melee':'shoot';act(u,v)})}if(briefs[u.i])specialOrders(u,e,friends,add);let adj=tiles.filter(t=>dist(u,t)===1&&!t.block&&!friends.some(v=>dist(v,t)===0)&&!e.some(v=>dist(v,t)===0)&&!effects.some(x=>dist(x,t)===0&&obstacleSeen(x,1)));let empty=adj[0];let area=(t,r)=>e.filter(v=>dist(v,t)<=r).length-friends.filter(v=>dist(v,t)<=r).length*1.5;for(const v of e){let d=dist(u,v),clear=!shotPath(u,v).some(p=>p.rock||p.building);if(d>0&&directTarget(u,v)&&d<=aiRange(u)&&u.i!==8&&!(v.name==='Tom'&&!foot(u))&&!(u.name==='Jackson'&&!foot(v))&&(clear||d===1)){let score=(v.i===RIDER?(vehicle(u)?-1:3):0)+(u.i===6?3:1.8)+(v.hp<=2?1.5:0)+(v.i===4||v.i===5?.5:0)+(isChameleon(v)?unlocked[1]?-.6:1+(v.max-v.hp)*.35:0)+(isCarrier(v)&&passengers(v).length?1.4:0)+(isToa(u)?1.4:0)-(champion(u,v)!==v?1.2+(v.hp<=2?1.5:0):0);add(score,()=>{combatStyle=u.name==='Jackson'||d===1&&!clear?'melee':'shoot';act(u,v)})}if(aiDifficulty==='Recruit'||flying(v))continue;if(u.i===0&&d<=4&&d>0&&area(v,1)>0)cast(0,v,area(v,1)*2.1);if(u.i===2&&d<=10&&d>0&&clear)cast(0,v,vehicle(v)?5:3);if(u.name==='Tom'&&d===1&&(vehicle(v)))cast(1,v,6);if(u.name==='Tom'&&d<=18&&d>0&&clear&&foot(v))cast(2,v,v.hp===1?5:3);if(u.name==='Jack'&&d<=18&&d>0&&!effects.some(x=>x.kind==='crater'&&dist(x,v)===0))cast(0,v,4+(v.hp<=2?1:0));if(u.name==='Boris'&&d<=12&&d>0&&clear&&area(v,1)>1)cast(0,v,area(v,1)*2);if(u.name==='Boris'&&!u.nukeUsed&&d<=18&&d>0&&area(v,1)>=3)cast(2,v,area(v,1)*2);if(u.name==='Manaia'&&d<=18&&u.eyesUntil<=round||u.name==='Manaia'&&!u.eyesUntil)cast(2,v,2);if(u.i===7&&directTarget(u,v)&&d<=10&&d>0&&clear)cast(2,v,3.8);if(u.i===8&&d===1)cast(0,v,5)}
 for(const v of friends){if(v===u||dist(u,v)!==1||v.hp>=v.max)continue;if(u.i===1&&foot(v)||u.i===2&&(vehicle(v)))add(4+(v.max-v.hp)*.4,()=>act(u,v),'support');if(u.name==='Jack'&&u.hp>2&&foot(v)&&v.hp===1)cast(2,v,4)}
-if(aiDifficulty!=='Recruit'){let adjacent=friends.filter(v=>v!==u&&dist(u,v)===1);if(u.name==='Maxim'){for(const v of units.filter(v=>v.s===1&&v.i===6&&v.hp<=0&&dist(u,v)===1))cast(2,tile(v.q,v.r),12);if(adjacent.length>=2)cast(1,u,4);if(empty&&e.length&&dist(u,e[0])<12)cast(0,e[0],2.2)}if(u.name==='Manaia'&&adjacent.length>=2)cast(0,u,4);if(u.name==='Jack'&&empty&&!friends.some(v=>v.i===8))cast(1,empty,5);if(u.name==='Jackson'){if(adjacent.length>=1)cast(1,u,3);if(empty&&e.some(v=>dist(v,empty)<6))cast(2,empty,2.5)}if(u.i===1&&empty&&adjacent.filter(v=>v.hp<v.max&&foot(v)).length>=1)cast(0,empty,3.5);if(u.i===2&&empty&&adjacent.length>=2)cast(2,empty,3);if(u.i===3&&e.length&&e.some(v=>dist(u,v)<=18))cast(0,u,1.5);if(u.i===6&&u.hp<=5&&e.filter(v=>dist(u,v)<=aiRange(v)).length>=2)cast(1,u,4);if(u.i===6&&e.length===0&&tiles.some(p=>p.bush&&dist(u,p)<=10))cast(2,u,1.8);if(empty&&aiPosture==='defensive'){if(u.i===0)cast(1,empty,3);if(u.i===1&&e.length)cast(1,empty,2.5);if(u.i===2)cast(1,empty,2.5)}if(u.i===3&&aiPosture==='defensive'&&!(u.cloak>round))cast(1,u,3);if(u.name==='Boris'&&aiPosture==='aggressive'){let tree=tiles.find(t=>t.tree&&dist(u,t)===1);if(tree)cast(1,tree,1.8)}}
-actions.sort((a,b)=>b.score-a.score);for(const a of actions){if(u.used||u.hp<=0||finished)break;a.fn()}}
+if(aiDifficulty!=='Recruit'){let adjacent=friends.filter(v=>v!==u&&dist(u,v)===1);if(u.name==='Maxim'){for(const v of units.filter(v=>v.s===1&&v.i===6&&v.hp<=0&&dist(u,v)===1))cast(2,tile(v.q,v.r),12);if(adjacent.length>=2)cast(1,u,4);if(empty&&e.length&&dist(u,e[0])<12)cast(0,e[0],2.2)}if(u.name==='Manaia'&&adjacent.length>=2)cast(0,u,4);if(u.name==='Jack'&&empty&&!friends.some(v=>v.i===8))cast(1,empty,5);if(u.name==='Jackson'){if(adjacent.length>=1)cast(1,u,3);if(empty&&e.some(v=>dist(v,empty)<6))cast(2,empty,2.5)}if(u.i===6&&u.hp<=5&&e.filter(v=>dist(u,v)<=aiRange(v)).length>=2)cast(1,u,4);if(u.i===6&&e.length===0&&tiles.some(p=>p.bush&&dist(u,p)<=10))cast(2,u,1.8);if(standard(u))coreOrders(u,e,friends,add);if(u.name==='Boris'&&aiPosture==='aggressive'){let tree=tiles.find(t=>t.tree&&dist(u,t)===1);if(tree)cast(1,tree,1.8)}}
+actions.sort((a,b)=>b.score-a.score);for(const a of actions){if(u.used||u.hp<=0||finished||veiled&&a.score<0)break;a.fn()}}
 
 var aiPosture='balanced',aiHistory=new Map(),aiObservedRound=-1;
 const postureProfiles={
@@ -1338,7 +1387,7 @@ function combatFX(kind,u,t,v){if(ship(u))return navalEvent('laser',u,t,{hit:v?v.
 function impactFX(t,i,delay){let b=tile(t.q,t.r);if(b)emitFX({kind:'impact',tx:b.x,tz:b.z,hit:i,delay})}
 function receiveFX(events){if(headless)return;fxSeen??=new Set();for(let e of events||[]){if(fxSeen.has(e.id))continue;fxSeen.add(e.id);if(Date.now()-Number(e.id.split('-')[0])<8000)playFX(e)}}
 function playFX(e){if(e.kind==='greek')return showGreekFX(e);if(e.kind==='soil'){const p=cell(e);if(p)fxBurst(p.x,p.z,.12,.43,0xae7647,e.step*165);return}
- if(e.kind==='wild')return natureFX(e);if(e.kind==='toa')return toaFX(e);if(e.kind==='malagasy')return malagasyFX(e);if(e.kind==='naval')return navalFX(e);if(e.kind==='inferno')return infernoFX(e);if(e.kind==='industry')return industryFX(e);if(e.kind==='fall')return fallMounted(e);if(['fear','lance'].includes(e.kind))return stepFX(e);if(e.kind==="bow")return bowFX(e);if(e.kind==='collision'||e.kind==='oceanAction')return seaFX(e);if(e.kind==='mountain')return mountainPose(e);if(e.kind==='motion'||e.kind==='duck')return actionPose(e);let {kind,x,z,tx,tz,hit}=e
+ if(e.kind==='infantry')return coreFX(e);if(e.kind==='wild')return natureFX(e);if(e.kind==='toa')return toaFX(e);if(e.kind==='malagasy')return malagasyFX(e);if(e.kind==='naval')return navalFX(e);if(e.kind==='inferno')return infernoFX(e);if(e.kind==='industry')return industryFX(e);if(e.kind==='fall')return fallMounted(e);if(['fear','lance'].includes(e.kind))return stepFX(e);if(e.kind==="bow")return bowFX(e);if(e.kind==='collision'||e.kind==='oceanAction')return seaFX(e);if(e.kind==='mountain')return mountainPose(e);if(e.kind==='motion'||e.kind==='duck')return actionPose(e);let {kind,x,z,tx,tz,hit}=e
  const aimDelay=kind==='tank'&&!quiet?140:0
  if(['rifle','sniper','tank','burst','rocket','shotgun'].includes(kind)){
   const actor=units.find(v=>v.g.visible&&Math.hypot(v.g.position.x-x,v.g.position.z-z)<.1)
@@ -1375,7 +1424,7 @@ function animateTravel(u,t,saved,origin=u,delay=0){let route=saved||u.route||[];
  const job={route,origin:{q:origin.q,r:origin.r},duration:duration+delay,start,run:duration}
  if(amphibious(u)||ship(u)||swimmer(u))job.water=[job.origin,...route].map(p=>tile(p.q,p.r)).filter(h=>h?.water)
  u.travel=job
- if(highlander(u)||hopper(u)||u.i===EAGLE||u.i===SHARK||isChameleon(u)||isAnaconda(u)||u.veil)u.motionTile=tile(job.origin.q,job.origin.r)
+ if(highlander(u)||hopper(u)||u.i===EAGLE||u.i===SHARK||isChameleon(u)||isAnaconda(u)||u.veil||shadowedBy(u))u.motionTile=tile(job.origin.q,job.origin.r)
  function pose(blend,cycle,slope,turn,progress){
   for(const leg of legs){
    const stride=Math.sin(cycle)*leg.userData.stride
@@ -1457,13 +1506,14 @@ function distanceField(u,goal){
   if(d<best&&!blocked(u,t)&&(!t.rock||climbs(u))&&!t.building){dest=t;best=d}
  }
  if(!dest)return new Map()
+ const peril=perils(u)
  // Reverse weighted search. Never route through the back of a pillbox.
  const costs=new Map([[dest,0]]),buckets=[[dest]]
  for(let d=0;d<buckets.length;d++)for(const a of buckets[d]||[]){
   if(costs.get(a)!==d)continue
   for(const b of a.neighbors){
    if(costs.get(b)<=d+1||b.building||blocked(u,b)||!edgeAllowed(u,b,a))continue
-   const next=d+edgeCost(u,b,a)+(oiled(a)?4:0)
+   const next=d+edgeCost(u,b,a)+(oiled(a)?4:0)+(peril.get(a)||0)*2
    if(next>=(costs.get(b)??Infinity))continue
    costs.set(b,next);(buckets[next]??=[]).push(b)
   }
@@ -1484,7 +1534,7 @@ const classBadges={
 }
 function healthCaption(u,label){
  if(u.i===GHOST)return '∞'
- const badge=stone(u)?'◆':u.hellas?.emp>=round?'ϟ':u.hellas?.bleed?'🩸':u.hellas?.venom?'☠':guarding(u)?'⬟':fury(u)?'🔥':divine(u)?'Ψ':u.i===HOP?'Λ':iced(u)?'❄':u.disabled>=round?'⚙✕ '+(u.disabled-round+1):u.frenzy?'🌀 '+(u.frenzy.until-round+1):u.rooted?'⚓︎🌱':u.harried===round||u.harried===round+1?'✋':u.poison?'☠':u.possessed?'✧':u.suppressed===round?'⚠':classBadges[u.i]
+ const badge=stone(u)?'◆':u.hellas?.emp>=round?'ϟ':u.hellas?.bleed?'🩸':u.hellas?.venom?'☠':guarding(u)?'⬟':fury(u)?'🔥':divine(u)?'Ψ':u.i===HOP?'Λ':u.i===RECON&&u.cloak>round||shadowedBy(u)?'◌':iced(u)?'❄':u.disabled>=round?'⚙✕ '+(u.disabled-round+1):u.frenzy?'🌀 '+(u.frenzy.until-round+1):u.rooted?'⚓︎🌱':u.harried===round||u.harried===round+1?'✋':u.poison?'☠':u.possessed?'✧':u.suppressed===round?'⚠':classBadges[u.i]
  return badge?badge+' '+label:label
 }
 function guardMark(node,on){
@@ -1716,7 +1766,7 @@ function fireStructureNow(u,t,key){if(u.i===RIDER||wildlife(u)||u.buried||u.supp
  let range=key===0?4:key===null?aiRange(u):10
  if(isToa(u)){say('The taiaha cannot break structures.');return false}
  if(requesting())return requestOrder('structure',u,t)
- if(u.name==='Arjun'||u.carrier||u.used||u.hp<=0||phase!==1||side!==u.s||summoned(u)||u.name==='Jackson'||!dist(u,t)||dist(u,t)>range||stranded(u)||shotPath(u,t).some(p=>p.rock||p.building))return false
+ if(u.name==='Arjun'||u.carrier||u.used||u.hp<=0||phase!==1||side!==u.s||summoned(u)||u.name==='Jackson'||!dist(u,t)||dist(u,t)>range||stranded(u)||shotPath(u,t,key!==0).some(p=>p.rock||p.building))return false
  let roll=die(),hit=roll>=([0,6].includes(key)?3:4)
  let amount=hit?Math.min(t.hp,key===6||u.i===6?3:key===0||key===23?2:ship(u)?naval.laser.damage:1):0
  combatFX(key===0?'grenade':key!==null?'rocket':u.i===6?'tank':'burst',u,t)
@@ -1876,13 +1926,16 @@ function performMove(u,t){
  }
  const plan=formationPlan(u,t)
  if(!plan){say('Formation cannot fit here');return false}
- const moves=[[u,t],...plan].map(([v,d])=>{
+ const moves=[[u,t],...plan].map(([v,d,spent,path])=>{
+  if(path)return {v,cost:spent,route:path}
   const cost=movementCost(v,d)
   return {v,cost,route:v.route?.slice()}
  })
  if(moves.some(m=>!Number.isFinite(m.cost)||!m.route?.length))return false
  for(const {v,route} of moves){
   const origin={q:v.q,r:v.r},travelled=[]
+  // The leader may have been stopped on the way. Nobody following ends up on the same hex.
+  if(v!==u)while(route.length&&groundAt(tile(route.at(-1).q,route.at(-1).r),undefined,v))route.pop()
   for(const p of route){
    const h=tile(p.q,p.r)
    if(v.buried||v.i===WORM){trail(h);emitFX({kind:'soil',...coord(h),step:travelled.length});spend(v,1);travelled.push(p);Object.assign(v,coord(p));continue}
@@ -1894,7 +1947,8 @@ function performMove(u,t){
     }
    }else{
     const hidden=groundAt(h,undefined,v)
-    if(hidden&&!visibleUnit(hidden,v.s)&&!crushable(v,hidden,h))break
+    // Found only on the last step, it still holds its hex.
+    if(hidden&&(!visibleUnit(hidden,v.s)||hidden.s!==v.s&&p===route.at(-1))&&!crushable(v,hidden,h))break
     if(vehicle(v))crushBags(cell(v),h)
    }
    if(v.i===6&&h.tree)for(const victim of units)if(!dist(victim,h)&&crushable(v,victim,h))hurt(victim,victim.hp,true)
@@ -1908,6 +1962,7 @@ function performMove(u,t){
    scald(v,h)
    if(v.hp>0)land(v)
    refreshToughness()
+   if(!plan.length&&!plan.follows)tendWards()
    if(!v.hp||v.stun>=round||finished)break
   }
   const dest=tile(v.q,v.r)
@@ -1923,6 +1978,7 @@ function performMove(u,t){
    if(v.i===GURKHA&&disguised(v,1-v.s))v.observed=round
   }
  }
+ tendWards()
  if(!finished&&u.hp)say(!identified(u,1-u.s)?'Movement complete':u.name+' · '+pointsLeft(u)+' movement left')
  return true
 }
@@ -2087,7 +2143,7 @@ function animateExpansion(tm){
  }
 }
 
-function clearShot(u,t){return !shotPath(u,t).some(p=>p.rock||p.building)}
+function clearShot(u,t,fog=true){return !shotPath(u,t,fog).some(p=>p.rock||p.building)}
 function suppression(u,t,rot){
  const area=smokeArea(t,rot)
  return area.filter(h=>dist(u,h)>0&&dist(u,h)<=weaponRange(u)&&clearShot(u,h))
@@ -2482,7 +2538,7 @@ function knifeLandings(u,v,preview=false){
   edgeAllowed(u,cell(u),t)&&edgeAllowed(u,t,cell(v))&&!groundAt(t,preview?u.s:null))
 }
 function safestLanding(u,v,choices){
- const risk=t=>(burning(t)?9:0)+effects.filter(e=>['trap','mine'].includes(e.kind)&&e.s!==u.s&&cell(e)===t&&obstacleSeen(e,u.s)).length*12+
+ const risk=t=>(burning(t)?9:0)+effects.filter(e=>(e.kind==='wire'||concealed.includes(e.kind)&&e.s!==u.s)&&cell(e)===t&&obstacleSeen(e,u.s)).length*12+
   units.filter(w=>w.s!==u.s&&w.hp&&visibleUnit(w,u.s)&&dist(w,t)<=2).length-(t.cover?1:0)
  return choices.sort((a,b)=>risk(a)-risk(b))[0]
 }
@@ -2588,7 +2644,7 @@ function volley(u,targets,action,title,center=targets[0],direct=false){
  for(const [j,v] of targets.entries()){
   const foe=stands.get(v),path=melee?[]:shotPath(u,v),roll=die(),duel=melee?die():0
   const cover=tile(v.q,v.r).cover||path.some(screens)||effects.some(e=>e.kind==='sand'&&(dist(e,v)<=1||path.some(t=>!dist(t,e))))
-  let need=(cover?5:4)+(effects.some(e=>e.kind==='smoke'&&dist(e,v)<=2)?2:0)
+  let need=cover?5:4
   if(path.some(p=>p.tree))need=Math.max(need,6)
   const fence=path.some(t=>t.fence)?die():0
   const evade=direct&&vehicle(u)&&v.i===RIDER
@@ -2688,6 +2744,7 @@ function validSnapshot(st){
   if(v.veil!=null&&(typeof v.veil!=='boolean'||v.veil&&(!foot(v)||!st.unlocked?.[v.s])))return false
   if(v.unveiled!=null&&(!Number.isInteger(v.unveiled)||v.unveiled>st.round))return false
   if(v.duck!=null&&(typeof v.duck!=='boolean'||v.i!==9))return false
+  if(v.ward!=null&&(v.i!==RECON||typeof v.ward!=='string'))return false
   if(v.spent>unitStats(v.i,names[v.s?st.f2:st.f1][v.i-4])[0]+(v.haste||0))return false
   const old=units[j]
   if(!setup&&old&&!v.redacted&&!old.redacted&&old.fired===st.round&&v.fired!==old.fired)return false
@@ -4145,7 +4202,25 @@ function installSand(e,t){
 function sandBetween(a,b){
  return effects.find(e=>e.kind==='sand'&&e.from&&(cell(e.from)===a&&cell(e)===b||cell(e.from)===b&&cell(e)===a))
 }
-function edgeCost(u,a,b){return u.buried||u.i===WORM?1:(fouled(u,b)?Math.max(wild.gaggle.poop.cost,stepCost(u,b)):b.roots&&!b.water&&!isGuardian(u)&&!flying(u)?Math.max(malagasy.guardian.roots.cost,stepCost(u,b)):stepCost(u,b))+(foot(u)&&sandBetween(a,b)?1:0)}
+function edgeCost(u,a,b){
+ if(u.buried||u.i===WORM)return 1
+ const foul=fouled(u,b)
+ const ground=foul?Math.max(wild.gaggle.poop.cost,stepCost(u,b)):b.roots&&!b.water&&!isGuardian(u)&&!flying(u)?Math.max(malagasy.guardian.roots.cost,stepCost(u,b)):stepCost(u,b)
+ // Smoke sets the price of a hex instead of adding to it. The same for every side.
+ return (!foul&&!flying(u)&&fieldwork('smoke',b)?core.smoke.cost:ground)+(foot(u)&&sandBetween(a,b)?1:0)+(vehicle(u)&&fieldwork('wire',b)?core.wire.crush:0)
+}
+function fieldwork(kind,t){return effects.find(e=>e.kind===kind&&e.q===t.q&&e.r===t.r)}
+// HP this unit would lose per hex, from what its own side knows. Never from hidden devices.
+function perils(u){
+ const map=new Map()
+ if(flying(u)||u.buried||!foot(u)&&!vehicle(u))return map
+ for(const e of effects){
+  const n=e.kind==='wire'?foot(u)?core.wire.damage:0:e.kind==='fire'?burns(u)&&e.until>round?1:0:
+   !concealed.includes(e.kind)||e.s===u.s||!obstacleSeen(e,u.s)?0:e.kind==='tripwire'?core.tripwire[foot(u)?'foot':'vehicle']:foot(u)?2:0
+  if(n){const t=cell(e);map.set(t,(map.get(t)||0)+n)}
+ }
+ return map
+}
 function crushBags(a,b){
  const e=sandBetween(a,b)
  if(!e)return
@@ -4325,6 +4400,8 @@ function pacificPanel(u){
   }
   if(flying(u))detail('Red path · aerial collision destroys both')
   else if(effects.some(e=>e.kind==='sand'))detail(vehicle(u)?'Amber · crush bags':foot(u)?'Amber · +1 MP per wall':'')
+  if(!flying(u)&&effects.some(e=>e.kind==='wire'))detail(vehicle(u)?'Amber · wire +'+core.wire.crush+' MP':foot(u)?'Amber · wire −'+core.wire.damage+' HP':'')
+  if(!flying(u)&&effects.some(e=>e.kind==='smoke'))detail('Grey · smoke '+core.smoke.cost+' MP')
  }
  if(placement?.u===u&&u.name==='Tavita')detail('Door '+(placement.rot+1)+'/6 · '+(bunkerSite(u,placement.t,placement.rot)?'green exit':'blocked'))
 }
@@ -4341,6 +4418,19 @@ function previewWall(){
  if(ghostWall){
   world.remove(ghostWall);ghostWall.traverse(m=>{m.geometry?.dispose();m.material?.dispose()});ghostWall=null
  }
+ if(placement&&standard(placement.u)){
+  const {u,a,t,rot}=placement,key=skillKey(u,a),kind={wire:'wire',tripwire:'tripwire',5:'trap',7:'barrier'}[key]
+  if(kind){
+   ghostWall=new T.Group();world.add(ghostWall)
+   for(const h of key===5||key===7?ringSites(u,key,rot).filter(x=>x.ok).map(x=>x.t):[cell(t)]){
+    const g=new T.Group();g.position.set(h.x,footing(h),h.z);ghostWall.add(g)
+    if(kind==='wire')wireModel(g,mesh,{retro:look.retro,ultra:false})
+    else if(kind==='tripwire')tripwireModel(g,mesh,{retro:look.retro})
+    else{fieldKit(g,kind,mesh);if(kind==='barrier')for(const [x,z] of [[0,-.785],[0,.785],[1.05,0]]){const b=mesh(new T.BoxGeometry(.13,1.05,.13),0x4c5354,0,.38,0,g);b.rotation.set(x,0,z)}}
+    g.traverse(m=>{if(m.isMesh){m.material.transparent=true;m.material.opacity=.6;m.castShadow=false;m.raycast=()=>{}}})
+   }
+  }
+ }
  if(placement?.u?.name==='Maxim'&&placement.a===0){
   const {u,t,rot}=placement
   ghostWall=new T.Group()
@@ -4350,13 +4440,15 @@ function previewWall(){
 }
 function routeTint(u,t,field){
  if(flying(u))return field.routes.get(t).some(p=>clash(u,airAt(cell(p))))?0xe3312a:0x50cc83
+ let grey=0x50cc83
  if(!field.prev)return 0x37c8ea
  while(field.prev.has(t)){
   const a=field.prev.get(t)
-  if(sandBetween(a,t))return 0xf0af32
+  if(sandBetween(a,t)||fieldwork('wire',t)&&(foot(u)||vehicle(u)))return 0xf0af32
+  if(fieldwork('smoke',t))grey=0xb9c6cc
   t=a
  }
- return 0x50cc83
+ return grey
 }
 
 // Neutral patrols use only water and the space under a deck.
@@ -4544,9 +4636,9 @@ function clearObstacle(u){
  if(e){world.remove(e.g);effects=effects.filter(x=>x!==e);u.used=true}
 }
 function obstacleSeen(e,s){
- if(!['trap','mine'].includes(e.kind)||e.s===s||eagleDetect(e,s)||eyesReveal(e,s))return true
- return units.some(u=>u.s===s&&u.hp&&!u.carrier&&(u.i===3&&dist(e,u)<=(e.kind==='mine'?4:3)||
-  e.kind==='trap'&&(u.i===2&&dist(e,u)<=3||u.scan>round&&dist(e,u)<=10||u.i===DRONE&&dist(e,u)<=6)))
+ if(!concealed.includes(e.kind)||e.s===s||eagleDetect(e,s)||eyesReveal(e,s))return true
+ return units.some(u=>u.s===s&&u.hp&&!u.carrier&&(e.kind==='tripwire'?dist(e,u)<=(u.i===ENGINEER?core.tripwire.engineer:core.tripwire.sight):
+  u.i===RECON&&dist(e,u)<=(e.kind==='mine'?4:3)||e.kind==='trap'&&(u.i===ENGINEER&&dist(e,u)<=3||u.scan>round&&dist(e,u)<=10||u.i===DRONE&&dist(e,u)<=6)))
 }
 function resolveOrder(m,seat=1){
  if(mode!=='online'||role!==0||setup||finished||side!==seat||phase===2||m.revision!==revision||m.round!==round||m.phase!==phase||units.some(v=>v.travel))return
@@ -4594,7 +4686,7 @@ function guestView(viewer=1){
   // passenger comes before its APC in the roster.
   const source=u.carrier?units.find(a=>a.uid===u.carrier):u
   const movement=source?.travel||source?.motion
-   if(movement&&[movement.origin,...movement.route].some(p=>hopper(source)&&cell(p).water||highlander(source)&&cell(p).tree||(source.veil||isChameleon(source))&&!detected({...source,...p,motionTile:null},viewer)||isAnaconda(source)&&!visibleUnit({...source,...p,motionTile:null},viewer)))v.travel=null
+   if(movement&&[movement.origin,...movement.route].some(p=>hopper(source)&&cell(p).water||highlander(source)&&cell(p).tree||(source.veil||shadowedBy(source)||isChameleon(source))&&!detected({...source,...p,motionTile:null},viewer)||isAnaconda(source)&&!visibleUnit({...source,...p,motionTile:null},viewer)))v.travel=null
    if(!source||!visibleUnit(source,viewer)){
    masked.add(v.uid)
    // Preserve the array slot for legacy flag, escort and revive references.
@@ -4605,9 +4697,15 @@ function guestView(viewer=1){
  for(const v of st.units){
   if(masked.has(v.pursuit))v.pursuit=null
   if(masked.has(v.partner))delete v.partner
+  if(masked.has(v.ward))delete v.ward
+  // A running recharge would tell that something lies hidden nearby.
+  if(v.cool&&v.s===1-viewer&&standard(v))v.cool=Object.fromEntries(Object.entries(v.cool).filter(([a])=>!secretKeys.includes(defs[v.i].keys[a])))
  }
  st.combatEvents=st.combatEvents.map(e=>e.victims||e.struck||e.moved?{...e,...Object.fromEntries(['victims','struck','moved','flung'].filter(k=>e[k]).map(k=>[k,e[k].filter(x=>!masked.has(x.uid||x))]))}:e)
  st.effects=st.effects.filter(e=>obstacleSeen(e,viewer))
+ st.combatEvents=st.combatEvents.filter(e=>e.secret==null||e.secret===viewer)
+ if(st.savedLog.at(-1)?.secret===1-viewer&&st.savedLog.at(-1).text===st.log)st.log='The enemy finished an order'
+ st.savedLog=st.savedLog.filter(line=>line.secret==null||line.secret===viewer)
  st.combatEvents=st.combatEvents.filter(e=>!masked.has(e.uid)&&!masked.has(units[e.unit]?.uid))
  if([...masked].some(id=>id[0]!==String(NEUTRAL))&&phase===0&&side!==viewer)st.log='Opponent movement'
  if(headless){
@@ -4690,7 +4788,8 @@ function hitNeed(u,v,arc=false){
  if(v.i===GHOST)return 7
  const path=arc?[]:shotPath(u,v)
  const cover=cell(v).cover||path.some(screens)||effects.some(e=>e.kind==='sand'&&(dist(e,v)<=1||path.some(t=>!dist(t,e))))
- let need=(cover?5:4)+(effects.some(e=>e.kind==='smoke'&&dist(e,v)<=2)?2:0)
+ // Smoke stops direct fire outright. Missiles from above keep their old penalty near it.
+ let need=(cover?5:4)+(arc&&effects.some(e=>e.kind==='smoke'&&dist(e,v)<=2)?2:0)
  if(path.some(t=>t.tree)||v.i===EAGLE||v.i===RIDER)need=Math.max(6,need)
  return need
 }
@@ -5068,7 +5167,7 @@ function engage(u,basic,fn,hostile=true){
  try{return fn()}
  finally{
   offense=outer
-  if(hostile&&trace()!==before)unveil(u)
+  if(hostile&&trace()!==before){unveil(u);if(standard(u))u.cloak=0;expose(u)}
   if(!outer)explain()
   if(!outer&&blocked.size)say($('log').textContent+' · Active Protection System intercepted the attack')
  }
@@ -5124,6 +5223,435 @@ function slain(u){
  say('Inferno Chameleon defeated · '+(side?'Red':'Blue')+' infantry unlocked Invisibility')
 }
 
+// ---------------------------------------------------------------- Core infantry
+// Assault, Medic, Engineer and Recon. Rules first, then marks, pictures and the computer.
+// The six directions around a unit, and which of them a deployable uses.
+// An effect on a unit the enemy cannot see belongs to its own side only.
+function discreet(u){return [0,1].includes(u.s)&&!visibleUnit(u,1-u.s)?{secret:u.s}:{}}
+function heading(u,p,rot){const t=cell(p);return t&&dist(u,t)===1?straight(cell(u),t):rot}
+// Every other hex for traps, so there is always a way out. Three in a row for barricades.
+function ringSites(u,key,rot){
+ return (key===5?[0,2,4]:[0,1,5]).map(k=>toward(cell(u),(rot+k)%6)).filter(Boolean).map(t=>({t,ok:buildable(u,t)}))
+}
+// One recovery system for both auras. Only who may be helped differs.
+function needy(u,key,v){
+ const a=core.recovery[key]
+ return v&&v!==u&&v.s===u.s&&v.hp>0&&v.hp<v.max&&!v.carrier&&!v.buried&&a.kinds.includes(defs[v.i].kind)&&dist(u,v)<=a.radius
+}
+const patients=(u,key)=>units.filter(v=>needy(u,key,v))
+function recoveryIssue(u,key,t){
+ if(patients(u,key).some(v=>cell(v)===t))return ''
+ return key==='healAura'?'Choose a wounded ally on foot within '+core.recovery[key].radius+'.':'Choose a damaged friendly vehicle within '+core.recovery[key].radius+'.'
+}
+function recover(u,key,t){
+ const v=patients(u,key).find(v=>cell(v)===t),before=v.hp
+ v.hp=Math.min(v.max,v.hp+core.recovery[key].amount)
+ if(key==='healAura')delete v.poison
+ emitFX({kind:'infantry',action:key,uid:v.uid,by:u.uid,healed:v.hp-before,...coord(v),...discreet(v)})
+ return (key==='healAura'?'Healing Aura · ':'Repair Aura · ')+v.name+' +'+(v.hp-before)+' HP'
+}
+// The marked hex decides everything. A shaky hand moves the bomb to a neighbour on the map.
+function callStrike(u,aim,roll){
+ const fate=shaky(roll),ring=aim.neighbors,hit=fate==='misplaced'?ring[Math.floor(Math.random()*ring.length)]:aim
+ const amount=core.laser[fate],before=new Map(units.map(v=>[v,v.hp])),walls=(hit.hp||0)+(hit.building?hit.houseHP:0)
+ faceUnit(u,aim)
+ if(hit.hp)damageStructure(hit,amount)
+ else{
+  for(const v of units.filter(v=>v.hp>0&&!v.carrier&&!flying(v)&&cell(v)===hit)){
+   if(v.buried)undergroundBlast(v)
+   else if(!evadeStrike(v))hurt(v,amount)
+  }
+  if(hit.building)arrowImpact(hit,amount)
+ }
+ const struck=units.filter(v=>v.hp<before.get(v)),known=struck.filter(v=>identified(v,u.s)||v.s===u.s),victim=known.find(v=>v.q===hit.q&&v.r===hit.r)||known[0]
+ const lost=victim?before.get(victim)-victim.hp:0,rubble=walls-((hit.hp||0)+(hit.building?hit.houseHP:0))
+ const result=victim?victim.name+' −'+lost+' HP'+(victim.s===u.s?' (friendly)':''):rubble>0?'structure −'+rubble+' HP':'no damage seen'
+ emitFX({kind:'infantry',action:'beam',uid:u.uid,...coord(aim)})
+ emitFX({kind:'infantry',action:'bomb',...coord(hit),aim:coord(aim),fate,victims:struck.filter(v=>visibleUnit(v,0)&&visibleUnit(v,1)).map(v=>({uid:v.uid,hp:before.get(v)}))})
+ const word={misplaced:'Misplaced, lands on '+hit.q+', '+hit.r,glancing:'Partial hit',direct:'Direct hit'}[fate]
+ showRoll({id:Date.now()+'-'+(++rollSerial),s:u.s,title:'Laser Pointer · Shaky Hands',damage:fate!=='misplaced',summary:word+' · '+result,shown:3600,
+  shots:[{lane:'D6',need:7,roll,target:word,amount:lost||Math.max(0,rubble)}]})
+ return 'Laser Pointer · D6 '+roll+' · '+word+' · '+result
+}
+// Invisibility Aura. The scout carries the ward, the companion only borrows it.
+function shadowedBy(u){
+ return foot(u)&&!(u.revealed>=round)?units.find(v=>v.ward===u.uid&&v.i===RECON&&v.hp>0&&!v.carrier&&v.cloak>round&&v.s===u.s&&dist(u.motionTile||u,v.motionTile||v)<=core.aura.radius):undefined
+}
+function wardOf(u){return u.ward&&units.find(v=>v.uid===u.ward)}
+function tendWards(){
+ for(const u of units)if(u.ward){
+  const v=wardOf(u)
+  if(!v||v.hp<=0||v.carrier||v.buried||v.s!==u.s||u.hp<=0||u.carrier||!(u.cloak>round)||dist(u,v)>core.aura.radius||cell(v).water)delete u.ward
+ }
+}
+function expose(u){for(const v of units)if(v.ward&&(v===u||v.ward===u.uid))delete v.ward}
+// The companion walks along when it still can. Otherwise the scout goes alone.
+function companionPlan(u,t){
+ const v=wardOf(u),from=cell(u),o=v&&cell(v)
+ if(!v||v.used||v.carrier||phase!==0||dist(u,v)>core.aura.radius)return []
+ const keep={q:u.q,r:u.r}
+ Object.assign(u,coord(t))
+ let plan=[]
+ try{
+  const field=movementField(v),near=[o,...field.costs.keys()].filter(p=>dist(p,t)<=core.aura.radius&&p!==t&&!p.water)
+  const ideal={x:t.x+o.x-from.x,z:t.z+o.z-from.z},off=p=>Math.hypot(p.x-ideal.x,p.z-ideal.z)
+  const dest=near.sort((a,b)=>off(a)-off(b)||cellIndex(a)-cellIndex(b))[0]
+  if(dest&&dest!==o){const cost=movementCost(v,dest,field);plan=[[v,dest,cost,v.route.slice()]]}
+  else if(dest===o)plan=[]
+  plan.follows=!!dest
+ }finally{Object.assign(u,keep)}
+ return plan
+}
+function coreStatus(u){
+ const s=[],leader=shadowedBy(u)
+ if(u.i===RECON&&u.cloak>round)s.push('Hidden through round '+(u.cloak-1)+(u.ward?' with '+wardOf(u)?.name:''))
+ if(leader)s.push('Hidden by the scout · stay next to it')
+ if(fieldwork('smoke',u)&&!flying(u))s.push('In smoke · no aimed fire in or out')
+ return s.length?' · '+s.join(' · '):''
+}
+
+// ---- Marks and panels
+const unitHue={area:0x2f7d52,ok:0x7dff9a,warn:0xffb02e,bad:0x6b2a2a,hit:0xff5a3c,blue:0x4c9fe8,violet:0xb98cff}
+function coreMarks(u){
+ if(!standard(u)||ability===null||ability<0)return null
+ const key=skillKey(u,ability),marks=new Map(),p=placement?.u===u&&placement.a===ability?placement:null
+ if([0,6].includes(key))return null
+ if(key==='healAura'||key==='repairAura'){
+  for(const t of tiles)if(dist(u,t)<=core.recovery[key].radius)marks.set(t,key==='healAura'?unitHue.area:0x2b5c86)
+  for(const v of patients(u,key))marks.set(cell(v),p&&cell(p.t)===cell(v)?0xffffff:unitHue.ok)
+ }else if(key===5||key===7){
+  const rot=p?p.rot:0,sites=ringSites(u,key,rot)
+  for(const t of cell(u).neighbors)if(key===5)marks.set(t,0x2c4a3a)
+  for(const x of sites)marks.set(x.t,x.ok?key===5?unitHue.warn:unitHue.blue:unitHue.bad)
+ }else if(key===10){
+  marks.set(cell(u),p&&cell(p.t)===cell(u)?0xffffff:unitHue.violet)
+  for(const v of units)if(escortable(u,v))marks.set(cell(v),p&&cell(p.t)===cell(v)?0xffffff:unitHue.violet)
+ }else if(p&&key===2){
+  for(const x of spreeLanes(u,p.t,p.rot))marks.set(x.hex,x.open?unitHue.hit:0x55606a)
+ }else if(p&&key===4){
+  for(const t of smokeArea(p.t,p.rot))marks.set(t,0xdfe7ea)
+ }else if(p&&key===9){
+  for(const t of cell(p.t).neighbors)marks.set(t,0x8a5a1c)
+  marks.set(cell(p.t),0xff2f22)
+ }else if(p)marks.set(cell(p.t),key==='wire'?unitHue.blue:unitHue.warn)
+ else{
+  const range={wire:1,tripwire:1,2:core.spree.range,4:core.smoke.range,9:core.laser.range}[key]
+  for(const t of tiles)if(dist(u,t)>0&&dist(u,t)<=range&&!abilityIssue(u,ability,t))marks.set(t,key==='wire'?unitHue.blue:key===4?0xb9c6cc:key==='tripwire'?unitHue.warn:unitHue.hit)
+ }
+ return marks
+}
+function corePreview(p,key){
+ const u=p.u,say=text=>$('detail').textContent+=' · '+text
+ if(!standard(u))return false
+ const issue=abilityIssue(u,p.a,p.t,p.rot)
+ if(key===2){
+  const lanes=spreeLanes(u,p.t,p.rot)
+  say(lanes.map(x=>x.lane+' '+(x.open?x.need+'+':'blocked')).join(', ')+' · 1 HP per hit, allies too')
+  const mine=lanes.filter(x=>x.open&&groundAt(x.hex,u.s)?.s===u.s).length
+  if(mine)say('⚠ '+mine+' of your own in the cone')
+ }else if(key===4)say('Blocks aimed fire for both sides · '+core.smoke.cost+' MP to enter')
+ else if(key===5||key===7){
+  const n=ringSites(u,key,p.rot).filter(x=>x.ok).length
+  say(n+' of 3 '+(key===5?'traps':'barricades')+(key===5?' · three hexes stay open':''))
+ }else if(key==='wire')say('All troops on foot −'+core.wire.damage+' HP · vehicles +'+core.wire.crush+' MP')
+ else if(key==='tripwire')say('Hidden · '+core.tripwire.foot+' HP on foot, '+core.tripwire.vehicle+' HP vehicles')
+ else if(key==='healAura'||key==='repairAura'){const v=patients(u,key).find(v=>cell(v)===cell(p.t));if(v)say(v.name+' '+v.hp+' → '+Math.min(v.max,v.hp+core.recovery[key].amount)+' of '+v.max+' HP')}
+ else if(key===9){
+  const near=cell(p.t).neighbors.filter(t=>groundAt(t,u.s)?.s===u.s).length
+  say('D6: 1–'+core.laser.miss+' lands next to it, '+(core.laser.miss+1)+'–'+core.laser.partial+' '+core.laser.glancing+' HP, '+(core.laser.partial+1)+'–6 '+core.laser.direct+' HP'+(near?' · ⚠ '+near+' of your own next to the target':''))
+ }else if(key===10){
+  const v=units.find(v=>escortable(u,v)&&cell(v)===cell(p.t))
+  say(v?v.name+' hides too while next to the scout':'Hide alone · tap an adjacent ally to take it along')
+ }
+ return !!issue
+}
+// The choice the panel opens with, so one tap on Confirm is enough.
+function corePlacement(u,a){
+ const key=skillKey(u,a)
+ if(!standard(u))return null
+ if(key===10){
+  const v=units.filter(v=>escortable(u,v)).sort((x,y)=>unitCost(y.i,$(u.s?'f2':'f1').value)-unitCost(x.i,$(u.s?'f2':'f1').value))[0]
+  return {u,a,t:cell(v||u),rot:0}
+ }
+ if(key===5||key===7){
+  const count=k=>ringSites(u,key,k).filter(x=>x.ok).length,start=[0,1,2,3,4,5].map(k=>(k+(u.s?3:0))%6)
+  return {u,a,t:cell(u),rot:start.sort((x,y)=>count(y)-count(x))[0]}
+ }
+ return null
+}
+
+// ---- Pictures
+function showDeployed(g,t,kind){
+ world.add(g);g.position.set(t.x,footing(t),t.z)
+ const options={retro:look.retro,ultra,snow:$('map').value==='snow'}
+ if(kind==='wire')wireModel(g,mesh,options)
+ else if(kind==='tripwire')tripwireModel(g,mesh,options)
+ else smokeModel(g,options)
+ if(look.retro&&kind==='tripwire')blocky(g,.05)
+}
+function costTag(text){
+ const c=document.createElement('canvas');c.width=128;c.height=56
+ const x=c.getContext('2d');x.fillStyle='#10191dd9';x.beginPath();x.roundRect(2,2,124,52,14);x.fill();x.strokeStyle='#dfe7ea';x.lineWidth=3;x.stroke()
+ x.fillStyle='#fff';x.font='bold 32px Arial';x.textAlign='center';x.textBaseline='middle';x.fillText(text,64,30)
+ const m=new T.Sprite(new T.SpriteMaterial({map:new T.CanvasTexture(c),depthTest:false,transparent:true}))
+ m.scale.set(.95,.42,1);m.position.y=1.75;m.renderOrder=103;m.raycast=()=>{};m.name='cost';return m
+}
+// Cost of smoke while planning a move, and a red ring round every enemy device in view.
+function coreIndicators(viewer){
+ const u=selected,mine=u&&u.s===viewer&&u.hp>0&&!setup&&!finished
+ for(const e of effects){
+  if(e.kind==='smoke'){
+   let tag=e.g.getObjectByName('cost')
+   const show=mine&&phase===0&&!flying(u)&&pointsLeft(u)>0
+   if(show&&!tag)e.g.add(tag=costTag(core.smoke.cost+' MP'))
+   if(tag)tag.visible=!!show
+  }
+  if(concealed.includes(e.kind)&&e.s!==viewer&&e.g.visible&&!e.g.getObjectByName('alert')){
+   const ring=new T.Mesh(new T.RingGeometry(.62,.74,look.retro?6:28),new T.MeshBasicMaterial({color:0xff3a2a,transparent:true,opacity:.85,depthWrite:false,side:T.DoubleSide}))
+   ring.rotation.x=-Math.PI/2;ring.position.y=.09;ring.name='alert';ring.raycast=()=>{};e.g.add(ring)
+  }
+ }
+ // Radius of the selected support class: what it can help in combat, what it can find on the move.
+ let center=null,reach=0,color=0,dash=''
+ const key=mine&&standard(u)&&ability!==null&&ability>=0?skillKey(u,ability):null
+ if(mine&&u.i===MEDIC&&(phase===1||key))[center,reach,color]=[u,core.recovery.healAura.radius,0x62e08a]
+ else if(mine&&u.i===ENGINEER)[center,reach,color]=phase===1?[u,core.recovery.repairAura.radius,0x62b4ff]:[u,core.tripwire.engineer,0xffb02e]
+ else{const scout=mine?u.i===RECON&&u.cloak>round?u:shadowedBy(u):null;if(scout)[center,reach,color]=[scout,core.aura.radius,0xb98cff]}
+ const stamp=center?[center.q,center.r,reach,color,look.retro].join():''
+ if(stamp===coreRing.key&&(!coreRing.g||coreRing.g.parent===world))return
+ coreRing.key=stamp
+ if(coreRing.g){coreRing.g.removeFromParent();coreRing.g.geometry.dispose();coreRing.g.material.dispose();coreRing.g=null}
+ if(!center)return
+ const inside=new Set(tiles.filter(t=>dist(center,t)<=reach)),edge=[]
+ for(const t of inside){
+  const y=footing(t)+.105,c=(j,k=.97)=>[t.x+Math.sin(j*Math.PI/3)*k,y,t.z+Math.cos(j*Math.PI/3)*k]
+  for(let j=0;j<6;j++){
+   const f=(j+.5)*Math.PI/3,out=t.neighbors.find(n=>Math.hypot(n.x-t.x-Math.sin(f)*1.732,n.z-t.z-Math.cos(f)*1.732)<.3)
+   if(!out||!inside.has(out))edge.push(...c(j),...c(j+1),...c(j+1,.84),...c(j),...c(j+1,.84),...c(j,.84))
+  }
+ }
+ const geo=new T.BufferGeometry();geo.setAttribute('position',new T.Float32BufferAttribute(edge,3))
+ const m=new T.Mesh(geo,new T.MeshBasicMaterial({color,transparent:true,opacity:.75,depthWrite:false,side:T.DoubleSide}))
+ m.raycast=()=>{};m.renderOrder=3;m.name='supportRing';coreRing.g=m;world.add(m)
+}
+function animateCore(tm){
+ for(const e of effects){
+  if(e.kind==='smoke'&&!quiet)drift(e.g,tm)
+  const ring=concealed.includes(e.kind)&&e.g.visible&&e.g.getObjectByName?.('alert')
+  if(ring)ring.scale.setScalar(1+.12*Math.sin(tm*5))
+ }
+ if(coreRing.g)coreRing.g.material.opacity=.6+.18*Math.sin(tm*3)
+}
+function deployFX(u,what,sites){
+ emitFX({kind:'infantry',action:'deploy',what,uid:u.uid,...coord(sites[0]),cells:sites.map(coord),...concealed.includes(what)&&{secret:u.s}})
+}
+function coreSound(kind){
+ try{
+  if(!fxAudio)return
+  const c=fxAudio,t=c.currentTime,notes={heal:[[520,560,.24,.07,'sine'],[780,800,.34,.07,'sine',.16]],repair:[[240,210,.09,.1,'square'],[260,220,.09,.1,'square',.16],[520,700,.25,.05,'sine',.32]],
+   whistle:[[1500,420,.8,.06,'sine']],snap:[[900,300,.09,.08,'square']],wire:[[1800,900,.16,.03,'sawtooth'],[2300,1200,.14,.03,'sawtooth',.1]],hide:[[300,620,.5,.05,'triangle'],[450,930,.5,.03,'sine',.08]],hiss:[[5200,3600,.9,.03,'sawtooth']]}[kind]
+  for(const [a,b,length,volume,type,wait=0] of notes){
+   const o=c.createOscillator(),g=c.createGain();o.type=type
+   o.frequency.setValueAtTime(a,t+wait);o.frequency.exponentialRampToValueAtTime(b,t+wait+length)
+   g.gain.setValueAtTime(.0001,t+wait);g.gain.exponentialRampToValueAtTime(volume,t+wait+length*.15);g.gain.exponentialRampToValueAtTime(.0001,t+wait+length)
+   o.connect(g).connect(c.destination);o.start(t+wait);o.stop(t+wait+length)
+  }
+ }catch{}
+}
+function coreFX(e){
+ if(e.secret!=null&&e.secret!==feedbackViewer())return
+ const t=cell(e),u=units.find(v=>v.uid===e.uid),y=footing(t)
+ const later=(fn,ms)=>setTimeout(()=>{if(!setup)fn()},ms)
+ switch(e.action){
+  case 'deploy':{
+   coreSound(e.what==='smoke'?'hiss':'wire')
+   const from=u?.g.visible&&u.g.position.clone()
+   for(const [j,c] of e.cells.entries()){
+    const h=cell(c),g=effects.find(x=>x.kind===e.what&&!dist(x,h))?.g
+    if(!g)continue
+    const delay=j*110,throwing=e.what==='smoke'&&from?480:0
+    if(throwing){const can=fxMesh(new T.CylinderGeometry(.055,.055,.17,8),0x7d8b92);fxLife(can,throwing,(m,p)=>{m.position.set(from.x+(h.x-from.x)*p,.7+2.1*Math.sin(Math.PI*p),from.z+(h.z-from.z)*p);m.rotation.x=p*14},delay)}
+    const start=performance.now()+delay+throwing
+    g.scale.setScalar(.001)
+    requestAnimationFrame(function grow(now){
+     const p=clamp((now-start)/(e.what==='smoke'?900:340),0,1),k=1-(1-p)**3
+     g.scale.set(.2+.8*k,e.what==='smoke'?k:Math.max(.001,k+.18*Math.sin(Math.PI*p)),.2+.8*k)
+     if(p<=0)g.scale.setScalar(.001)
+     if(p<1)requestAnimationFrame(grow);else g.scale.setScalar(1)
+    })
+    fxBurst(h.x,h.z,.1+y,.5,e.what==='smoke'?0xe3e9eb:0xb39a6b,delay+throwing+120)
+   }
+   if(u)impulse(u,'hit');return
+  }
+  case 'crush':coreSound('wire');fxBurst(t.x,t.z,.25+y,.7,0xd5dde0);fxBurst(t.x,t.z,.12+y,.5,0x8a5a33,70);return
+  case 'snag':coreSound('snap');fxBurst(t.x,t.z,.4+y,.35,0xd63a2f);fxRing(t.x,.13+y,t.z,0xff6a4d,.7,420);return
+  case 'tripped':
+   coreSound('snap');fxBlast(t.x,t.z,1.45,90,false);fxBurst(t.x,t.z,.3+y,1.1,0x6b5a45,110);return
+  case 'spree':{
+   if(!u?.g.visible)return
+   impulse(u,'shot');setTimeout(()=>soundFX('tank'),20)
+   const a=u.g.position,yaw=Math.atan2(t.x-a.x,t.z-a.z),mx=a.x+.5*Math.sin(yaw),mz=a.z+.5*Math.cos(yaw)
+   flecks(world,look.retro,ultra,mx,mz,.7+a.y,.5,0xffd379)
+   for(const [j,c] of e.cells.entries()){
+    const h=cell(c),reach=c.open?1:.55
+    for(let n=0;n<7;n++){
+     const sx=(rand(n,j,3)-.5)*.95,sz=(rand(n,j,4)-.5)*.95,pellet=fxMesh(new T.SphereGeometry(look.retro?.05:.034,5,4),n%2?0xffe08a:0xff9c3a)
+     fxLife(pellet,190+n*9,(m,p)=>m.position.set(mx+(h.x+sx-mx)*p*reach,.68+a.y*(1-p)+(.25+footing(h)-.68)*p*p,mz+(h.z+sz-mz)*p*reach),j*120)
+    }
+    if(j)flecks(world,look.retro,ultra,mx,mz,.7+a.y,.38,0xffd379,j*120)
+    if(c.open){fxRing(h.x,.12+footing(h),h.z,c.hit?0xff5a3c:0xc9b28a,.95,460,170+j*120);fxBurst(h.x,h.z,.2+footing(h),c.hit?.65:.4,c.hit?0xc23a2a:0xb9a275,180+j*120)}
+   }
+   return
+  }
+  case 'healAura':case 'repairAura':{
+   const heal=e.action==='healAura',color=heal?0x6dffa0:0x7cc4ff,medic=units.find(v=>v.uid===e.by)
+   coreSound(heal?'heal':'repair')
+   if(medic?.g.visible){
+    const a=medic.g.position.clone(),n=heal?9:7
+    fxRing(a.x,.12+a.y,a.z,color,core.recovery[e.action].radius*1.6,760)
+    for(let j=0;j<n;j++){const m=fxMesh(heal?new T.BoxGeometry(.07,.07,.07):new T.BoxGeometry(.05,.05,.11),color);fxLife(m,420,(m,p)=>{m.position.set(a.x+(t.x-a.x)*p,.8+.9*Math.sin(Math.PI*p)+y*p,a.z+(t.z-a.z)*p);m.rotation.set(p*6,p*4,0);m.material.opacity=1-p*p},j*45)}
+   }
+   fxRing(t.x,.14+y,t.z,color,1,620,360)
+   later(()=>{
+    if(heal)for(const [w,h] of [[.1,.34],[.34,.1]]){const m=fxMesh(new T.BoxGeometry(w,h,.06),0xbfffd2);fxLife(m,850,(m,p)=>{m.position.set(t.x,1.1+y+p*.8,t.z);m.rotation.y=angle;m.material.opacity=1-p})}
+    else for(let j=0;j<6;j++)fxBurst(t.x+.4*Math.cos(j),t.z+.4*Math.sin(j),.4+y,.3,0xffdf7a,j*90)
+   },360);return
+  }
+  case 'beam':{
+   if(!u?.g.visible)return
+   const a=u.g.position.clone().setY(u.g.position.y+.85),beam=fxMesh(new T.CylinderGeometry(look.retro?.03:.014,look.retro?.03:.014,1,5),0xff2b1f),dot=fxMesh(new T.SphereGeometry(.09,8,6),0xff6a5c)
+   const aim=p=>new T.Vector3(t.x+.16*Math.sin(p*47)*(1-p*.4),.55+y+.07*Math.cos(p*61),t.z+.16*Math.cos(p*39)*(1-p*.4)),up=new T.Vector3(0,1,0)
+   fxLife(beam,1150,(m,p)=>{const b=aim(p),d=b.clone().sub(a);m.position.copy(a).addScaledVector(d,.5);m.scale.y=d.length();m.quaternion.setFromUnitVectors(up,d.normalize());m.material.opacity=.75+.25*Math.sin(p*90)})
+   fxLife(dot,1150,(m,p)=>m.position.copy(aim(p)));return
+  }
+  case 'bomb':{
+   const aim=cell(e.aim),fall=1000,wait=500
+   for(const v of e.victims||[])hold(v.uid,v.hp,wait+fall)
+   fxRing(aim.x,.14+footing(aim),aim.z,0xff3a2a,1,900)
+   later(()=>coreSound('whistle'),wait)
+   const bomb=bombModel(look.retro);scene.add(bomb);bomb.visible=false
+   const start=performance.now()+wait,drop=new T.Vector3(t.x-aim.x,0,t.z-aim.z)
+   requestAnimationFrame(function down(now){
+    const p=(now-start)/fall
+    if(p>=1||setup){scene.remove(bomb);bomb.traverse(m=>{m.geometry?.dispose();m.material?.dispose()});return}
+    bomb.visible=p>=0
+    const k=Math.max(0,p)
+    bomb.position.set(aim.x+drop.x*k*k,11*(1-k*k)+.3+y*k,aim.z+drop.z*k*k);bomb.rotation.set(0,k*3,-.25*(1-k))
+    requestAnimationFrame(down)
+   })
+   // Everything at the point of impact waits for the bomb, so nothing gives the result away.
+   later(()=>{
+    fxBlast(t.x,t.z,e.fate==='glancing'?1.15:1.6,0,false)
+    fxBurst(t.x,t.z,.35+y,1.2,0x6b5a45,40)
+    fxRing(t.x,.15+y,t.z,e.fate==='misplaced'?0xffb02e:0xff5a3c,1.2,1500)
+    const text=document.createElement('div')
+    text.textContent=e.fate==='misplaced'?'MISPLACED':e.fate==='glancing'?'PARTIAL HIT':'DIRECT HIT'
+    boardLabel(text,t,e.fate==='misplaced'?'#ffcf6b':'#ff9486')
+   },wait+fall);return
+  }
+  case 'hide':
+   coreSound('hide')
+   for(const v of [u,units.find(w=>w.uid===e.mate)])if(v?.g.visible){fxRing(v.g.position.x,.13+v.g.position.y,v.g.position.z,0xc7a6ff,1.05,900);fxBurst(v.g.position.x,v.g.position.z,.6+v.g.position.y,.6,0xb98cff,100);fxRing(v.g.position.x,.9+v.g.position.y,v.g.position.z,0xe6dbff,.7,700,180)}
+ }
+}
+// A word above one hex for a moment.
+function boardLabel(el,t,color){
+ if(!healthLayer)return
+ const p=new T.Vector3(t.x,1.5+footing(t),t.z).project(camera),r=renderer.domElement.getBoundingClientRect()
+ el.style.cssText='position:absolute;left:'+(r.left+(p.x+1)*r.width/2)+'px;top:'+(r.top+(1-p.y)*r.height/2)+'px;font:bold 15px Arial;letter-spacing:1px;color:'+color+';text-shadow:0 1px 3px #000,1px 0 #000,-1px 0 #000;transform:translate(-50%,-50%);transition:opacity .5s'
+ healthLayer.append(el);setTimeout(()=>el.style.opacity=0,1200);setTimeout(()=>el.remove(),1800)
+}
+
+// ---- Computer
+function coreOrders(u,e,friends,add){
+ const ready=a=>!(u.cool?.[a]>round),ground=e.filter(v=>!flying(v)),troops=ground.filter(foot),f1=$('f1').value,f2=$('f2').value
+ const order=(a,t,rot,score,kind)=>{
+  if(!ready(a)||abilityIssue(u,a,t,rot))return
+  add(score,()=>{if(u.used)return;ability=a;placement={u,a,t:cell(t),rot};castAbility(u,cell(t));ability=placement=null},kind)
+ }
+ const near=(p,n)=>ground.filter(v=>dist(v,p)<=n),closest=(p,list=ground)=>list.slice().sort((a,b)=>dist(a,p)-dist(b,p))[0]
+ // Hexes an enemy on its way here is likely to cross.
+ const route=t=>(t.bridge?1.6:0)+(t.street?.3:0)+.25*(6-t.neighbors.filter(n=>!n.block).length)+(objectives.some(o=>dist(o,t)<=2)?.8:0)
+ const inFront=(list,bonus)=>{
+  const foe=closest(u,list);if(!foe)return null
+  return cell(u).neighbors.filter(t=>buildable(u,t)&&dist(t,foe)<dist(u,foe)).map(t=>({t,n:route(t)+bonus(t)})).sort((a,b)=>b.n-a.n)[0]
+ }
+ const posture={defensive:1.2,balanced:.2,aggressive:-.8}[aiPosture]
+ if(u.i===ASSAULT){
+  if(ready(2)){
+   let best=null
+   for(const v of near(u,core.spree.range+1))for(const c of [cell(v),...cell(v).neighbors])if(dist(u,c)>0&&dist(u,c)<=core.spree.range)for(let rot=0;rot<6;rot++){
+    if(!spreeFits(u,c,rot))continue
+    const n=spreeLanes(u,c,rot).reduce((sum,x)=>{
+     const w=x.open&&groundAt(x.hex,1),p=(7-x.need)/6
+     return !w||shielded(w)?sum:sum+(w.s===1?-1.7*p*(w.hp===1?2:1):p*(w.hp===1?1.7:1))
+    },0)
+    if(!best||n>best.n)best={c,rot,n}
+   }
+   if(best?.n>.5)order(2,best.c,best.rot,best.n*2.5,'attack')
+  }
+  // Wire cuts both ways: never on a hex the own troops still have to cross.
+  const foes=troops.filter(v=>dist(u,v)<=9&&dist(u,v)>1)
+  const spot=ready(1)&&foes.length>1&&inFront(foes,t=>-1.1*friends.filter(v=>v!==u&&foot(v)&&dist(v,t)<=2).length)
+  if(spot?.n>-.5)order(1,spot.t,0,1.7+posture+spot.n*.5+Math.min(3,foes.length)*.2,'control')
+ }
+ if(u.i===MEDIC||u.i===ENGINEER){
+  const key=u.i===MEDIC?'healAura':'repairAura',a=u.i===MEDIC?0:2
+  // Next to a patient the free basic treatment does the same without a recharge.
+  for(const v of patients(u,key))if(dist(u,v)>1)order(a,v,0,2.9+(v.max-v.hp)*.35+(v.hp===1?1.2:0)+unitCost(v.i,f2)/260,'support')
+ }
+ if(u.i===MEDIC){
+  if(ready(1)){
+   // Lanes the enemy can use now against those the own army would lose.
+   const threats=[],own=[]
+   for(const v of ground)if(!wildlife(v))for(const w of friends)if(!flying(w)){
+    const d=dist(v,w)
+    if(d<2)continue
+    if(directTarget(v,w)&&d<=aiRange(v)&&!brawler(v)&&clearShot(v,w))threats.push([cell(v),cell(w),(vehicle(v)?1.7:1)*(w.hp<=2?1.5:1)])
+    if(directTarget(w,v)&&d<=aiRange(w)&&!brawler(w)&&clearShot(w,v))own.push([cell(w),cell(v),vehicle(w)?1.6:.9])
+   }
+   if(threats.length>1){
+    const sites=new Set(threats.slice(0,14).flatMap(([a,b])=>tiles.filter(t=>dist(t,u)>0&&dist(t,u)<=core.smoke.range&&between(a,b,t)&&dist(t,b)<=3)))
+    let best=null
+    for(const t of [...sites].slice(0,24))for(let rot=0;rot<3;rot++){
+     const area=smokeArea(t,rot);if(area.length!==3)continue
+     const cut=list=>list.reduce((n,[a,b,w])=>n+(area.some(p=>between(a,b,p))?w:0),0),n=cut(threats)-.9*cut(own)
+     if(!best||n>best.n)best={t,rot,n}
+    }
+    if(best?.n>=1.5)order(1,best.t,best.rot,1.5+posture*.5+best.n*.7,'control')
+   }
+  }
+  const foes=troops.filter(v=>dist(u,v)<=(aiPosture==='defensive'?9:6))
+  if(ready(2)&&foes.length){
+   const count=k=>ringSites(u,5,k).filter(x=>x.ok).reduce((n,x)=>n+1+route(x.t)*.3-Math.min(...foes.map(v=>dist(v,x.t)))*.02,0),rot=count(1)>count(0)?1:0
+   if(ringSites(u,5,rot).filter(x=>x.ok).length>1)order(2,u,rot,1.9+posture+Math.min(3,foes.length)*.25+(objectives.some(o=>dist(o,u)<=2)?1:0),'control')
+  }
+ }
+ if(u.i===ENGINEER&&ready(1)){
+  const armour=ground.filter(v=>vehicle(v)&&!ship(v)&&dist(u,v)<=13&&dist(u,v)>1),foe=closest(u,armour)
+  if(foe){
+   const rot=straight(cell(u),cell(foe)),ok=ringSites(u,7,rot).filter(x=>x.ok)
+   const own=friends.filter(v=>vehicle(v)&&!ship(v)&&dist(v,u)<=4&&dist(v,foe)>=dist(u,foe)).length
+   if(ok.length>1)order(1,u,rot,1.8+posture+ok.reduce((n,x)=>n+route(x.t),0)*.3-own*(aiPosture==='defensive'?.4:1.1),'control')
+  }
+ }
+ if(u.i===RECON){
+  if(ready(0))for(const v of near(u,core.laser.range)){
+   if(shielded(v)||v.i===RIDER)continue
+   // One bomb in three lands next to the target.
+   const risk=cell(v).neighbors.reduce((n,t)=>{const w=groundAt(t,1);return n+(!w?0:w.s===1?w.hp<=core.laser.misplaced?1.1:.55:-.2)},0)
+   order(0,v,0,2.3+unitCost(v.i,f1)/120+(v.hp<=core.laser.direct?.9:0)-risk,'attack')
+  }
+  const foe=closest(u),gap=foe?dist(u,foe):99
+  if(ready(1)&&!(u.cloak>round)&&foe&&gap>adaptation.sight&&gap<=18){
+   const mate=friends.filter(v=>escortable(u,v)).map(v=>({v,n:unitCost(v.i,f2)/110+(brawler(v)?1.2:0)+(hero(v)?.5:0)})).sort((a,b)=>b.n-a.n)[0]
+   order(1,mate?.v||u,0,(mate?1.4+Math.min(2.4,mate.n):1.3)+(aiPosture==='defensive'?1:0),'control')
+  }
+  const foes=ground.filter(v=>(foot(v)||vehicle(v))&&dist(u,v)<=10&&dist(u,v)>2),spot=ready(2)&&inFront(foes,()=>0)
+  if(spot)order(2,spot.t,0,2+posture*.7+spot.n*.6,'control')
+ }
+}
+
 // ---------------------------------------------------------------- Toa
 // The warrior who takes a targeted attack meant for v, or v itself. Never chains: an
 // attack on a Toa stays with that Toa. Area damage and hazards never ask.
@@ -5161,7 +5689,7 @@ function explain(){
 // Every step obeys normal movement, so nothing is dragged through walls, water or units.
 function hookRoutes(u,v,preview=false){
  const routes=new Map([[cell(v),[]]]),limit=dist(u,v)+1,out=new Map()
- const trapped=t=>effects.some(e=>['trap','mine'].includes(e.kind)&&e.s===u.s&&!dist(e,t))
+ const trapped=t=>effects.some(e=>(e.kind==='wire'||concealed.includes(e.kind)&&e.s===u.s)&&!dist(e,t))
  for(const [a,path] of routes){
   if(path.length>=limit)continue
   for(const t of a.neighbors){
@@ -6033,7 +6561,8 @@ function planInputMove(u,t){
  const steps=u.route,escort=partner(u)
  const crash=flying(u)?steps.findIndex(p=>clash(u,airAt(cell(p)))):-1
  const walls=steps.filter((p,j)=>sandBetween(cell(j?steps[j-1]:u),cell(p)))
- if(phase!==0||!escort&&crash<0&&(flying(u)||!walls.length))return performMove(u,t)
+ const wires=steps.filter(p=>fieldwork('wire',p)),warnings=coreWarnings(u,t,wires)
+ if(phase!==0||!escort&&crash<0&&!warnings.length&&(flying(u)||!walls.length))return performMove(u,t)
  clearCourse()
  const path=crash<0?steps:steps.slice(0,crash+1)
  const group=new T.Group()
@@ -6050,9 +6579,17 @@ function planInputMove(u,t){
  if(escort&&t.water)trace([escort,...path.map(p=>p.mate)],0x76ecff)
  world.add(group)
  const label=crash>=0?'Collide · lose both aircraft':escort&&t.water?'Swim · '+cost+' MP':
-   escort?'Separate and land · '+cost+' MP':vehicle(u)?'Crush '+walls.length+' · '+cost+' MP':
+   escort?'Separate and land · '+cost+' MP':warnings.length?warnings.join(' · ')+' · '+cost+' MP':vehicle(u)?'Crush '+walls.length+' · '+cost+' MP':
     'Cross · '+cost+' MP (+'+walls.length+')'
  course={u,t,group,label}
+}
+// Things worth a second tap before the order is given.
+function coreWarnings(u,t,wires){
+ const list=[],leader=shadowedBy(u)
+ if(wires.length)list.push(vehicle(u)?'Crush barbed wire (+'+wires.length*core.wire.crush+' MP)':foot(u)?'Cross barbed wire · −'+wires.length*core.wire.damage+' HP':'')
+ if(u.ward&&phase===0){const plan=companionPlan(u,t);if(!plan.follows)list.push(wardOf(u)?.name+' cannot follow and becomes visible')}
+ if(leader&&dist(leader,t)>core.aura.radius)list.push('Leave the Invisibility Aura')
+ return list.filter(Boolean)
 }
 function clearCourse(){
  if(!course)return

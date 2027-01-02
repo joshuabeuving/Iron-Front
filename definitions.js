@@ -6,6 +6,7 @@ import {CHAMELEON,infernoRows,infernoBriefs} from './chameleon.js'
 import {CARRIER,CARRIER_CAPACITY,isCarrier,carrierRows,carrierBriefs} from './carrier.js'
 import {TOA,toa,toaRows,toaBriefs} from './toa.js'
 import {MG,OIL_RAIDER,GUARDIAN,LEMUR,isLemur,isGuardian,malagasyFaction,malagasyRows,malagasyHeroes,malagasySkills,malagasyBriefs} from './malagasy.js'
+import {coreRows} from './infantry.js'
 import {YETI,SHARK,CROC,GAGGLE,BEAR,ANACONDA,wildRows,swims} from './wildlife.js'
 import {MN,RIDER,GHOST,SNAKE,steppeRows,steppeHeroes,steppeFaction,warlord,hunter} from './steppe.js'
 export {YETI,SHARK,CROC}
@@ -41,14 +42,10 @@ export const mountainSkills={
  Arjun:['Himalayan Blade · Two melee dice. Infantry and heroes only.','Hide in trees until an enemy approaches. Tanks crush tree occupants.','Spin against adjacent enemy infantry and heroes, including concealed troops. Each D6 deals 1 on 3–5 or 2 on 6. 3 rounds.','Vehicles cannot directly target Arjun. Area damage and hazards still apply.'],
  Gurkha:['Mountain infantry · Assault rifle and kukri.','Occupy trees to hide until an enemy is adjacent. Tanks crush tree occupants.','Enter and stop on rocks for 1 movement point.','Enemies see a moving, targetable rock until adjacent or you attack. Restores next round.']
 }
-const rows=[...greekRows,...steppeRows,...wildRows,...navalRows,...infernoRows,...carrierRows,...toaRows,...malagasyRows,
+const rows=[...coreRows,...greekRows,...steppeRows,...wildRows,...navalRows,...infernoRows,...carrierRows,...toaRows,...malagasyRows,
  [RAIDER,'Island Raider','infantry',100,[7,4,3,4],10,['hopper','drown','sabotage'],[0,3,3],['Island Hopper','Drowning','Sabotage']],
  [EAGLE,'Sea Eagle','companion',0,[12,2,4,3],3,['swoop'],[0],['Swoop Attack']],
  [GURKHA,'Gurkha','infantry',95,[7,4,3,4],10,['tree','climb','disguise'],[0,0,0],['I Am Groot','Mountain Born','Solid as a Rock']],
- [0,'Assault','infantry',60,[6,3,2,3],12,[0,1,2],[3,3,2],['Grenade Throw','Sandbag Barricade','Shotgun Spree']],
- [1,'Medic','infantry',65,[6,2,2,3],8,[3,4,5],[4,3,3],['Field Hospital','Smoke Grenade','Bear Trap']],
- [2,'Engineer','infantry',85,[5,3,2,3],8,[6,7,8],[2,3,4],['Bazooka','Vehicle Barricade','Ammo Station']],
- [3,'Recon','infantry',80,[7,2,2,3],18,[9,10,11],[3,7,0],['Laser Pointer','Ghillie Suit','Swimming']],
  [4,'Hero 1','hero',150,[3,4,3,6],12,[],[],[]],
  [5,'Hero 2','hero',175,[4,4,3,6],12,[],[],[]],
  [6,'Tank','vehicle',260,[4,5,5,8],16,[18,19,20],[3,3,4],['Dual Shell Strike','Reinforced Armour','Personnel Scan']],

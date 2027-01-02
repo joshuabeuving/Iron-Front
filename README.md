@@ -1,3 +1,7 @@
+# Iron Front v0.73 — Boots on the Ground
+
+New abilities for Assault, Medic, Engineer and Recon in every army. See [INFANTRY.md](INFANTRY.md) and the [changelog](CHANGELOG.md).
+
 # Iron Front v0.71 — Wildlife
 
 Iron Front is a Three.js tactical strategy game with standalone solo and local matches, asynchronous online matches and two-sided strategic campaigns.

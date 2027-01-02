@@ -62,7 +62,7 @@
    mode='local';setup=true;$('map').value=map;victoryMode=map==='fort'?'siege':'annihilation'
    build()
    if(kit){
-    const labels=['mine','trap','barrier','sand','ammo','heal','fire','ice','crater','smoke','radiation','oil']
+    const labels=['mine','trap','barrier','sand','ammo','heal','fire','ice','crater','smoke','radiation','oil','wire','tripwire']
     labels.forEach((kind,k)=>addEffect({q:19+k%4,r:11+Math.floor(k/4),kind,s:0}))
     el('col').value=21;el('row').value=12;el('size').value=260
     const center=tile(+el('col').value,+el('row').value)

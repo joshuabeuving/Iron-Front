@@ -92,8 +92,8 @@ const tests={
  let c=fixed(6,()=>shoot(b,1));c=same(c,{round:8});unit(c,0).used=false;assert.equal(unit(fixed(6,()=>shoot(c,1)),1).hp,4,'no cooldown')
  refused(()=>shoot(armed([['Tank',1,15,14]]),1),'range 6')
  const near=armed([['Tank',1,14,14]]);assert.equal(unit(fixed(6,()=>shoot(near,1)),1).hp,6)
- const cover=same(b);cover.effects.push({kind:'smoke',s:1,q:13,r:14,until:99})
- assert.equal(unit(fixed(5,()=>shoot(cover,1)),1).hp,8);assert.equal(unit(fixed(6,()=>shoot(cover,1)),1).hp,6)
+ const cover=same(b);cover.effects.push({kind:'smoke',s:1,q:13,r:14,until:99});refused(()=>fixed(6,()=>shoot(cover,1)),'laser through smoke')
+ cover.effects[cover.effects.length-1].r=15;assert.equal(unit(fixed(4,()=>shoot(cover,1)),1).hp,6,'smoke beside the line')
 },
 'laser needs line of sight, freeze and barrage do not'(){
  const g=rules();g.deploy({mode:'annihilation',attacker:0,map:'grass',wildlife:false},[0,1].map(()=>({faction:'Russia',picks:defs.map(d=>+(d.i===0))})))
